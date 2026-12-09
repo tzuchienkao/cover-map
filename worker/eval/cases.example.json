@@ -1,0 +1,26 @@
+[
+  {
+    "name": "範例1：綠色健康照護總覽",
+    "images": ["./fixtures/overview.png"],
+    "expected": [
+      { "id": "life", "value": 971.51, "tolerance": 5 },
+      { "id": "long_term_care", "value": 3474, "tolerance": 100 },
+      { "id": "cancer", "value": 6, "tolerance": 1 },
+      { "id": "critical_illness", "value": 3.81, "tolerance": 0.5 }
+    ]
+  },
+  {
+    "name": "範例2：安聯身故保障彈窗",
+    "images": ["./fixtures/allianz-life.png"],
+    "expected": [
+      { "id": "life", "value": 225, "tolerance": 1 }
+    ]
+  },
+  {
+    "name": "範例3：中壽模糊小額（允許標記 uncertain）",
+    "images": ["./fixtures/chinalife-1.png"],
+    "expected": [
+      { "id": "hospital_daily", "value": 500, "tolerance": 50, "allowUncertain": true }
+    ]
+  }
+]

@@ -1,0 +1,29 @@
+# Dependencies
+node_modules
+
+# Vite / Vue 3 build & cache
+dist
+dist-ssr
+.vite
+*.local
+*.tsbuildinfo
+
+# Cloudflare Workers / Wrangler
+.wrangler
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Logs
+logs
+*.log
+
+# Editor & OS
+.DS_Store
+.idea
+.fleet

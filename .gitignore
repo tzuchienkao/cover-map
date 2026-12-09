@@ -27,3 +27,7 @@ logs
 .DS_Store
 .idea
 .fleet
+
+# Eval test screenshots (personal data)
+worker/eval/fixtures/
+worker/eval/cases.json

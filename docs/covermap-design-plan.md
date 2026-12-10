@@ -15,7 +15,7 @@
 | G4 | `low` 與 `uncertain` 共用同一個 amber 樣式，使用者無法分辨「偏低」與「AI 不確定」。 | 狀態系統需拆成「達標程度」與「資料可信度」兩個維度。 |
 | G5 | 卡片樣式在 `PyramidView.vue` 中重複 4 次（頂／中／底／側），無共用元件。 | 先抽元件，後續換 Token 才不會漏改。 |
 | G6 | `mapfolio-vision.md` §3.4 TODO：Bento 網格、基準色票、字體、RWD 斷點尚未定義。 | 本規劃 Phase 1 直接補齊，並回寫至系列文件。 |
-| G7 | ~~沒有 Logo 向量檔~~ → 已提供於 `public/brand/`（見 §4）。 | 改為整合與補齊標準字。 |
+| G7 | ~~沒有 Logo 向量檔~~ → 已提供於 `frontend/public/brand/`，標準字也已補齊（見 §4）。 | 已解決。 |
 
 ---
 
@@ -194,11 +194,12 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 - **README / 頁尾**：放上同一段文字。
 - 範圍：不設計任何圖片編輯、塗抹或自動遮蔽功能；「看遮蔽範例」只是說明圖，不是工具。
 
-### 品牌資產現況（`public/brand/`）
+### 品牌資產現況（`frontend/public/brand/`）
 
 | 檔案 | 內容 |
 | :-- | :-- |
 | `logo-mapfolio-icon.svg` | Mapfolio 主圖形（僅圖形，不含「拾財探集 / Mapfolio」標準字） |
+| `logo-mapfolio-wordmark.svg` | 「拾財探集 / Mapfolio」標準字（含星芒點綴與分隔線） |
 | `icon-01-covermap.svg` ～ `icon-04-retiremap.svg` | 四個模組的書本圖鑑徽章（240×240） |
 | `tokens.css` | 各模組 primary / secondary / deep / page-edge，以及 ink-navy `#1E293B`、accent-star `#F59E42`、divider `#C7D2FE`、surface-white |
 
@@ -206,7 +207,9 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 - **F-1 色階**：以 `tokens.css` 為基準擴充，不另取色。`deep` 色階對白底的對比度：cover `#3B6CE0` 4.76、flow `#2B8463` 4.58、retire `#8464C4` 4.56，都可以當文字色；asset `#B37B1B` 只有 3.64，需要再加深一階才能當文字色（CoverMap MVP 不受影響）。
 - **F-2 / F-3**：深海軍藍 = `--mapfolio-ink-navy`，暖橘星芒 = `--mapfolio-accent-star`，已定案。
 - **B-1**：`public/brand/` 目前位於 repo 根目錄，但 Vite 只會提供 `frontend/public/` 底下的靜態檔，需要把檔案移到 `frontend/public/brand/`（或另設 `publicDir`）。資料夾目前尚未進版控。
-- **B-1b（新增）**：缺「拾財探集 / Mapfolio」標準字 SVG，Header 可以暫時用 Noto Sans TC 文字排版代替，或另外補檔。
+- **B-1b（已完成）**：「拾財探集 / Mapfolio」標準字已補上 `logo-mapfolio-wordmark.svg`（780×300，含「財」字星芒與左右長春花分隔線）。依 §1.1 品牌架構，標準字只用於系列背書位置（頁尾、未來的拾財探集品牌頁），CoverMap Header 仍以產品徽章＋產品名為主。
+  - 備用色已統一以 Token 為準（2026-12-10）：ink-navy `#1B2A48`→`#1E293B`、accent-star `#FB9241`→`#F59E42`、divider `#C0C5E8`→`#C7D2FE`。所有品牌 SVG 的備用色現在都和 `tokens.css` 一致，用 `<img>` 引用時顏色也正確。
+  - 規則：之後新增或修改品牌 SVG，`var(--mapfolio-*, #備用色)` 的備用色必須和 Token 相同。
 - **B-2**：徽章為 240px 細節稿，需要測試 16 / 32px 是否仍可辨識，必要時另做簡化版 favicon。
 - **Token 命名**：沿用既有的 `--mapfolio-*` 前綴，在 Tailwind `@theme` 中對映成 utility（例如 `bg-cover-primary`）。
 

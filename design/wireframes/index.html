@@ -802,11 +802,11 @@
             <span class="mk mk-abs left-3 top-3">②</span>
             <div class="mb-3 text-[11px] font-semibold text-slate-500">B · 解析失敗（P-4 Step 3）</div>
             <div class="rounded-lg border-2 border-slate-600 p-4 text-xs">
-              <div class="flex items-start gap-2"><span class="font-bold">×</span><div class="flex-1"><b>3 張中有 1 張無法解析</b><div class="mt-1 text-slate-500">IMG_0420：圖片太模糊或不是保單頁面。其他 2 張已成功，可先繼續。</div></div></div>
+              <div class="flex items-start gap-2"><span class="font-bold">×</span><div class="flex-1"><b>3 張中有 1 張無法解析</b><div class="mt-1 text-slate-500">IMG_0420：AI 沒有讀出可用的保單資料，可能是圖片太模糊或不是保單頁面。其他 2 張已成功，可先繼續。</div><div class="mt-1 text-[10px] text-slate-400">對應錯誤代碼：AI_NO_JSON、AI_PARSE_FAILED</div></div></div>
               <div class="mt-3 flex gap-2 pl-5"><span class="btn">重新上傳這張</span><span class="btn">略過，繼續下一步</span></div>
             </div>
             <div class="mt-3 rounded-lg border border-dashed border-slate-500 p-4 text-xs">
-              <div class="flex items-start gap-2"><span class="font-bold">!</span><div class="flex-1"><b>AI 服務暫時無法使用</b><div class="mt-1 text-slate-500">可能是網路中斷或今日額度已用完（錯誤碼 503）。已上傳的檔案未送出，資料沒有變動。</div></div></div>
+              <div class="flex items-start gap-2"><span class="font-bold">!</span><div class="flex-1"><b>AI 服務暫時無法使用</b><div class="mt-1 text-slate-500">可能是服務忙碌或今日額度已用完。尚未解析的檔案沒有送出，你的資料沒有變動。</div><div class="mt-1 text-[10px] text-slate-400">對應錯誤代碼：AI_CALL_FAILED；連線失敗（fetch 例外）也走這個樣式</div></div></div>
               <div class="mt-3 flex gap-2 pl-5"><span class="btn-p">重試</span><span class="btn-ghost">改用手動輸入</span></div>
             </div>
             <div class="mt-3 flex items-center gap-2 rounded border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-500"><span class="font-bold">⚡</span>離線中：可瀏覽與編輯，AI 解析暫停（Toast 樣式）</div>
@@ -819,8 +819,9 @@
               <div class="text-base font-bold">輸入 Passcode 以使用 AI 解析</div>
               <div class="mt-4 text-[11px] text-slate-500">Passcode</div>
               <div class="mt-1 flex gap-2"><span class="inp flex-1 border-2 border-slate-700 py-2">••••••</span><span class="btn">👁</span></div>
-              <div class="mt-1.5 text-[11px] font-semibold text-slate-700">× 通關密碼不正確，還可再試 4 次</div>
-              <div class="mt-3 rounded border border-dashed border-slate-400 p-2 text-[11px] text-slate-500">連續錯誤 5 次後鎖定 10 分鐘。沒有 Passcode？<u>先體驗 Demo</u></div>
+              <div class="mt-1.5 text-[11px] font-semibold text-slate-700">× 通關密碼不正確，請再確認一次</div>
+              <div class="mt-1 text-[10px] text-slate-400">對應錯誤代碼：UNAUTHORIZED（HTTP 401）</div>
+              <div class="mt-3 rounded border border-dashed border-slate-400 p-2 text-[11px] text-slate-500">AI 解析僅開放給持有 Passcode 的使用者。沒有 Passcode？<u>先體驗 Demo</u></div>
               <div class="mt-4 flex justify-end"><span class="btn-p">驗證並繼續</span></div>
             </div>
           </div>
@@ -843,8 +844,8 @@
     </div>
     <ul class="legend">
       <li><span class="mk">①</span>空狀態：保留金字塔虛線輪廓讓使用者理解最終樣貌，中央卡片提供三種起點（AI 解析／範例／匯入），空白區塊仍可點擊手動輸入。</li>
-      <li><span class="mk">②</span>解析失敗分兩級：單張失敗（不中斷整批、可重試或略過）與服務層失敗（明確說明資料未變動）；離線以 Toast 提示。文案避免技術用語，錯誤碼放次要位置。</li>
-      <li><span class="mk">③</span>Passcode 錯誤：欄位加粗框＋圖示文字錯誤訊息，顯示剩餘次數；提供 Demo 出口，避免死路。鎖定次數由 Worker 端決定。</li>
+      <li><span class="mk">②</span>解析失敗分兩級：單張失敗（AI_NO_JSON／AI_PARSE_FAILED，不中斷整批、可重試或略過）與服務層失敗（AI_CALL_FAILED 或連線失敗，明確說明資料未變動）；離線以 Toast 提示。畫面文案由前端依錯誤代碼對應，不直接顯示 Worker 回傳的訊息。</li>
+      <li><span class="mk">③</span>Passcode 錯誤：欄位加粗框＋圖示文字錯誤訊息；提供 Demo 出口，避免死路。MVP 不顯示剩餘次數（Worker 目前沒有嘗試次數記錄與頻率限制，見規劃文件 Worker 對齊待辦 W6）。</li>
       <li><span class="mk">④</span>骨架：結構與 P-2 相同（總覽 4 格＋三層＋支柱），使用 animate-pulse；localStorage 讀取通常極快，僅在 &gt; 200ms 時顯示，避免閃爍。</li>
     </ul>
   </section>

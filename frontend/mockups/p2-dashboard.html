@@ -21,7 +21,7 @@
   </head>
   <body class="bg-map-grid antialiased" data-module="cover">
     <!-- ============ 設計審閱工具列（非產品畫面） ============ -->
-    <div class="border-b border-dashed border-line-strong bg-white/80 text-caption text-ink-subtle backdrop-blur">
+    <div id="review-bar" class="border-b border-dashed border-line-strong bg-white/80 text-caption text-ink-subtle backdrop-blur">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-2 sm:px-6">
         <span class="font-semibold text-ink-muted">設計審閱</span>
         <span>P-2 Dashboard · Hi-fi v0.1 · 非產品畫面</span>
@@ -303,6 +303,8 @@
       const toggle = document.getElementById("toggle-demo");
       const banner = document.getElementById("demo-banner");
       toggle.addEventListener("change", () => banner.classList.toggle("hidden", !toggle.checked));
+      // 被其他精稿以 iframe 嵌入當背景時（?embed），隱藏審閱工具列
+      if (new URLSearchParams(location.search).has("embed")) document.getElementById("review-bar").remove();
     </script>
   </body>
 </html>

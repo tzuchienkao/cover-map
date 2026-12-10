@@ -15,11 +15,11 @@
     <!--
       CoverMap P-2 主畫面 · Hi-fi v0.2「圖鑑卡牌 × 手帳」
       - 卡片：A2 圖鑑卡牌（編號、狀態色塊、圖示、三點程度）
-      - 點綴：A1 手帳（紙膠帶、微傾斜、印章式燈號、暖色底頁），只用在固定位置
+      - 點綴：A1 手帳（紙膠帶、微傾斜、印章式燈號），只用在固定位置；底頁為滿版白色半透明底襯（同 P-1）
       - 排版：卡片本身排成金字塔（頂 1／中 2／底 3），右側壽險為責任支柱；不另畫三角形底圖
       - 分層名稱改成「什麼時候用得到」：老了需要照顧時／生大病時／看病住院時／留給家人的
       - 點任一張卡 → P-3 原地編輯
-      - 元件拆分：CollectionHeader / CoverPyramid / CoverCard / EmptyCoverCard / PillarCard / MfFooter
+      - 元件拆分：CollectionHeader / CoverPyramid / CoverCard（含空卡與支柱，見 shared/cards.js）/ MfFooter
     -->
   </head>
   <body class="bg-map-grid antialiased" data-module="cover">
@@ -38,9 +38,10 @@
       </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12">
-      <!-- 手帳底頁 -->
-      <div class="rounded-[32px] bg-star/5 px-4 py-6 ring-1 ring-star/20 sm:px-8 sm:py-8 lg:px-10">
+    <main class="pb-28 lg:pb-12">
+      <!-- 滿版白色半透明底襯（同 P-1） -->
+      <section class="border-b border-line/70 bg-surface/50">
+      <div class="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
         <!-- CollectionHeader -->
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -58,14 +59,12 @@
         </div>
 
         <!-- CoverPyramid -->
-        <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_180px] lg:gap-8">
-          <div class="space-y-5" id="pyramid"></div>
-          <div id="pillar"></div>
-        </div>
+        <div class="mt-6" id="cover-pyramid"></div>
       </div>
+      </section>
 
       <!-- 頁尾 -->
-      <footer class="mt-8 flex flex-col gap-2 text-caption text-ink-subtle sm:flex-row sm:items-center sm:justify-between">
+      <footer class="mx-auto mt-8 flex max-w-6xl px-4 sm:px-8 lg:px-10 flex-col gap-2 text-caption text-ink-subtle sm:flex-row sm:items-center sm:justify-between">
         <span>機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具及遮蔽責任</span>
         <a href="#" class="inline-flex items-center gap-1.5 self-start rounded-full py-0.5 pl-1 pr-2 text-ink-muted hover:bg-surface hover:text-ink sm:self-auto">
           <img src="/brand/logo-mapfolio-icon.svg" alt="" class="h-5 w-5" />
@@ -84,102 +83,10 @@
     </nav>
 
     <script type="module">
-      const ICON = {
-        medical: '<path d="M12 6v12M6 12h12" />',
-        bed: '<path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /><circle cx="7" cy="11" r="1.5" />',
-        bandage: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)" /><path d="M10.5 10.5h.01M13.5 13.5h.01" />',
-        heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />',
-        care: '<circle cx="12" cy="5.5" r="2.5" /><path d="M12 8.5v6M8.5 21l3.5-6.5 3.5 6.5M8 11.5h8" />',
-        home: '<path d="M4 11l8-6 8 6v9H4z" /><path d="M10 20v-5h4v5" />',
-      };
-      const svg = (k, cls) => `<svg viewBox="0 0 24 24" class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-
-      const tiers = [
-        { name: "老了需要照顧時", width: "w-[34%]", cols: "grid-cols-1", items: [
-          { no: 6, name: "長照", desc: "每月能領多少照顧費", value: "1.2 萬/月", icon: "care", s: "low" } ] },
-        { name: "生大病時", width: "w-[68%]", cols: "grid-cols-2", items: [
-          { no: 4, name: "重大傷病", desc: "確診重病領一筆錢", value: "30 萬", icon: "heart", s: "low" },
-          { no: 5, name: "癌症一次金", desc: "確診癌症領一筆錢", s: "gap" } ] },
-        { name: "看病住院時", width: "w-full", cols: "grid-cols-3", items: [
-          { no: 1, name: "醫療實支", desc: "住院花費能報多少", value: "30 萬", icon: "medical", s: "ok" },
-          { no: 2, name: "住院日額", desc: "住院一天能領多少", value: "2,000/日", icon: "bed", s: "low", recheck: true },
-          { no: 3, name: "意外實支", desc: "受傷看病能報多少", value: "10 萬", icon: "bandage", s: "low" } ] },
-      ];
-      const pillar = { no: 7, name: "壽險", desc: "留給家人的保障", value: "945 萬", icon: "home", s: "ok" };
-
-      const WORD = { ok: "夠了", low: "有點少", gap: "還缺" };
-      const TXT = { ok: "text-ok-text", low: "text-low-text", gap: "text-gap-text" };
-      const BG = { ok: "bg-ok-bg", low: "bg-low-bg" };
-      const STAMP = { ok: "border-ok", low: "border-low" };
-      const DOT = { ok: "bg-ok", low: "bg-low" };
-      const LEVEL = { ok: 3, low: 2 };
-      const TAPE = ["bg-star/35", "bg-cover-200/80", "bg-ok-line/90", "bg-low-line/90"];
-      const TILT = ["-rotate-1", "rotate-1", "rotate-[0.5deg]", "-rotate-[0.5deg]"];
-      let k = 0;
-      const no = (n) => `No.${String(n).padStart(2, "0")}`;
-
-      // A1 點綴：紙膠帶＋印章式燈號；A2 主體：卡牌
-      function card(i) {
-        const tape = TAPE[k % 4], tilt = TILT[k++ % 4];
-        if (i.s === "gap") return `
-          <button type="button" class="${tilt} group flex h-full w-full flex-col overflow-hidden rounded-[20px] border-2 border-dashed border-line-strong bg-surface/70 text-left transition duration-200 ease-standard hover:rotate-0 hover:border-gap-line">
-            <div class="relative flex h-20 w-full items-center justify-center bg-[repeating-linear-gradient(135deg,var(--color-canvas)_0_10px,var(--color-surface)_10px_20px)] sm:h-[72px]">
-              <span class="absolute left-3 top-2 text-caption font-semibold tabular-nums text-ink-subtle">${no(i.no)}</span>
-              <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-xl font-bold text-line-strong">?</span>
-            </div>
-            <div class="flex flex-1 flex-col px-3 pb-3 pt-2">
-              <h3 class="font-bold text-ink-muted">${i.name}</h3>
-              <p class="hidden text-caption text-ink-subtle sm:block">${i.desc}</p>
-              <p class="mt-auto pt-2 text-caption font-bold text-gap-text">還沒收集 <span class="hidden sm:inline">· 看看怎麼補 →</span></p>
-            </div>
-          </button>`;
-        const dots = [0, 1, 2].map((d) => `<i class="h-1.5 w-1.5 rounded-full ${d < LEVEL[i.s] ? DOT[i.s] : "bg-line"}"></i>`).join("");
-        return `
-          <button type="button" class="${tilt} group relative flex h-full w-full flex-col rounded-[20px] bg-surface text-left shadow-card ring-1 ring-line transition duration-200 ease-standard hover:-translate-y-1 hover:rotate-0 hover:shadow-hover ${i.recheck ? "outline-2 outline-dashed outline-offset-2 outline-src-uncertain" : ""}">
-            <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm ${tape}" aria-hidden="true"></span>
-            <div class="relative flex h-20 w-full items-center justify-center overflow-hidden rounded-t-[20px] ${BG[i.s]} sm:h-[72px]">
-              <span class="absolute left-3 top-2 text-caption font-semibold tabular-nums ${TXT[i.s]}">${no(i.no)}</span>
-              ${i.recheck ? '<span class="absolute right-2 top-2 rounded-full border border-dashed border-src-uncertain bg-surface px-1.5 text-caption text-ink-muted"><span class="sm:hidden">?</span><span class="hidden sm:inline">再確認</span></span>' : ""}
-              <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface ${TXT[i.s]} shadow-card">${svg(i.icon, "h-6 w-6")}</span>
-            </div>
-            <div class="flex flex-1 flex-col px-3 pb-3 pt-2">
-              <h3 class="font-bold text-ink">${i.name}</h3>
-              <p class="hidden text-caption text-ink-subtle sm:block">${i.desc}</p>
-              <p class="mt-1 text-sm font-semibold tabular-nums text-ink-muted">${i.value}</p>
-              <div class="mt-auto flex items-center gap-1 pt-2">${dots}</div>
-            </div>
-            <span class="absolute -bottom-2 -right-2 -rotate-12 rounded-full border-2 ${STAMP[i.s]} bg-surface px-2 py-0.5 text-caption font-bold ${TXT[i.s]} shadow-card">${WORD[i.s]}</span>
-          </button>`;
-      }
-
-      document.getElementById("pyramid").innerHTML = tiers.map((t) => `
-        <section class="mx-auto ${t.width}">
-          <h3 class="mb-3 flex items-center justify-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>${t.name}</h3>
-          <div class="grid ${t.cols} gap-3 sm:gap-5">${t.items.map(card).join("")}</div>
-        </section>`).join("");
-
-      // 責任支柱：桌機為直立長卡，手機為橫向卡
-      const p = pillar;
-      document.getElementById("pillar").innerHTML = `
-        <section class="flex h-full flex-col">
-          <h3 class="mb-3 flex items-center justify-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>留給家人的</h3>
-          <button type="button" class="rotate-1 group relative flex flex-1 items-center gap-4 rounded-[20px] bg-surface p-3 text-left shadow-card ring-1 ring-line transition duration-200 ease-standard hover:-translate-y-1 hover:rotate-0 hover:shadow-hover lg:flex-col lg:justify-center lg:p-5 lg:text-center">
-            <span class="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-2 rounded-sm bg-star/35" aria-hidden="true"></span>
-            <span class="absolute left-3 top-2 text-caption font-semibold tabular-nums ${TXT[p.s]}">${no(p.no)}</span>
-            <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${BG[p.s]} ${TXT[p.s]} lg:h-20 lg:w-20">${svg(p.icon, "h-8 w-8 lg:h-10 lg:w-10")}</span>
-            <div>
-              <h3 class="font-bold text-ink lg:mt-2 lg:text-lg">${p.name}</h3>
-              <p class="text-caption text-ink-subtle">${p.desc}</p>
-              <p class="mt-1 text-sm font-semibold tabular-nums text-ink-muted">${p.value}</p>
-              <div class="mt-2 flex gap-1 lg:justify-center">${[0, 1, 2].map(() => `<i class="h-1.5 w-1.5 rounded-full bg-ok"></i>`).join("")}</div>
-            </div>
-            <span class="absolute -bottom-2 -right-2 -rotate-12 rounded-full border-2 border-ok bg-surface px-2 py-0.5 text-caption font-bold text-ok-text shadow-card">夠了</span>
-          </button>
-        </section>`;
-
-      // 收集進度格
-      const order = [1, 2, 3, 4, 5, 6, 7], missing = [5];
-      document.getElementById("slots").innerHTML = order.map((n) => `<i class="h-2.5 flex-1 rounded-full ${missing.includes(n) ? "border border-dashed border-line-strong bg-surface" : "bg-module-500"}"></i>`).join("");
+      // 卡片、金字塔、進度格都來自共用模組，P-1 使用同一份
+      import { coverPyramid, slots, SAMPLE } from "./shared/cards.js";
+      document.getElementById("cover-pyramid").innerHTML = coverPyramid(SAMPLE);
+      document.getElementById("slots").innerHTML = slots(7, [5]);
     </script>
   </body>
 </html>

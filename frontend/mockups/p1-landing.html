@@ -13,130 +13,102 @@
     />
     <link rel="stylesheet" href="/src/style.css" />
     <!--
-      CoverMap P-1 首次進入（Landing）· Hi-fi v0.2「平易近人」版
-      - 語氣：像朋友幫你整理，不像金融報表。口語問句、少用術語（缺口 → 還缺、達標 → 夠了）、不放英文大寫標語。
-      - 視覺：按鈕改膠囊形、卡片改淡色底、預覽圖改成色塊貼紙感（不放進度條與數字），Token 與品牌色不變。
+      CoverMap P-1 首次進入（Landing）· Hi-fi v0.4（提案 2「空格等你收集」定案）
+      - 主視覺：滿版白色半透明底襯（bg-surface/50 + 下緣細線），格線淡淡透出；桌機高度＝一屏減去頁首與 7rem，讓「三個步驟」標題露出、暗示往下捲；手機依內容高度，已收集的卡貼上去、缺的是空卡位，一張卡正要放進來
+      - 下方三步驟＋資料放哪裡：同樣直接放在格線背景上
+      - 所有卡片來自 shared/cards.js（與 P-2 同一個 CoverCard）
       - 只在 localStorage 沒有存檔時出現；有存檔直接進 P-2（OQ1）
-      - 主 CTA → P-2 範例；次 CTA → P-4 Step 1
-      - 元件拆分：LandingHero / PyramidPreview / PrivacyPromise / HowItWorks / MfFooter
+      - 元件拆分：LandingHero / CollectPreview（CoverPyramid 局部）/ HowItWorks / PrivacyNote / MfFooter
     -->
   </head>
   <body class="bg-map-grid antialiased" data-module="cover">
-    <!-- ============ 頁首 ============ -->
-    <header class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
-      <img src="/brand/icon-01-covermap.svg" alt="" class="h-10 w-10 shrink-0" />
-      <span class="text-lg font-bold tracking-tight text-ink">CoverMap 保障圖鑑</span>
-      <a href="#privacy" class="ml-auto rounded-full px-3 py-1.5 text-sm font-medium text-ink-muted hover:bg-surface hover:text-ink">資料放哪裡？</a>
+    <!-- 頁首（同 P-2） -->
+    <header class="sticky top-0 z-30 border-b border-line/70 bg-surface/90 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+        <img src="/brand/icon-01-covermap.svg" alt="" class="h-10 w-10 shrink-0" />
+        <span class="text-lg font-bold tracking-tight text-ink">CoverMap 保障圖鑑</span>
+        <a href="#privacy" class="ml-auto rounded-full px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas">資料放哪裡？</a>
+      </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 sm:px-6">
-      <!-- ============ LandingHero ============ -->
-      <section class="grid items-center gap-12 pb-14 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16 lg:pb-20 lg:pt-16">
-        <div>
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-medium text-ink-muted shadow-card">
-            <span class="h-1.5 w-1.5 rounded-full bg-star"></span>免費 · 免註冊 · 資料不上雲
-          </span>
-          <h1 class="mt-5 text-[30px] font-bold leading-snug tracking-tight text-ink sm:text-[40px]">
-            保了好幾張保單，<br />到底<span class="relative whitespace-nowrap text-module-600">保到哪裡<svg class="absolute -bottom-1.5 left-0 h-2.5 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span>？
-          </h1>
-          <p class="mt-5 max-w-lg text-base leading-relaxed text-ink-muted sm:text-lg">把各家保單的截圖丟進來，幫你畫成一張圖：<br class="hidden sm:inline" />哪裡夠了、哪裡還缺，一看就懂。</p>
-
-          <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <a href="p2-dashboard.html" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-hover transition duration-200 ease-standard hover:-translate-y-0.5 hover:bg-module-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-module-500">
-              先看看範例 <span aria-hidden="true">→</span>
-            </a>
-            <a href="p4-ai-parse.html" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-module-700 transition duration-200 ease-standard hover:bg-module-50">
-              直接整理我的保單
-            </a>
-          </div>
-          <p class="mt-3 text-caption text-ink-subtle">範例用的是假資料，隨便點都沒關係。整理自己的保單需要通關密碼。</p>
-        </div>
-
-        <!-- ============ PyramidPreview（色塊貼紙感，裝飾用） ============ -->
-        <div class="relative mx-auto w-full max-w-md lg:max-w-none" aria-hidden="true">
-          <div class="rotate-[-1.5deg] rounded-[28px] bg-surface p-5 shadow-overlay sm:p-6">
-            <div class="grid grid-cols-[minmax(0,1fr)_64px] gap-3 sm:grid-cols-[minmax(0,1fr)_76px]">
-              <div class="space-y-3">
-                <div class="mx-auto w-[46%]">
-                  <div class="rounded-2xl bg-gap-bg px-3 py-3 sm:py-4 text-center"><div class="text-xs font-bold sm:text-sm text-gap-text">長照</div><div class="mt-0.5 text-[10px] sm:text-xs text-gap-text/80">還缺</div></div>
-                </div>
-                <div class="mx-auto grid w-[76%] grid-cols-2 gap-3">
-                  <div class="rounded-2xl bg-low-bg px-3 py-3 sm:py-4 text-center"><div class="text-xs font-bold sm:text-sm text-low-text">重大傷病</div><div class="mt-0.5 text-[10px] sm:text-xs text-low-text/80">有點少</div></div>
-                  <div class="rounded-2xl bg-low-bg px-3 py-3 sm:py-4 text-center"><div class="text-xs font-bold sm:text-sm text-low-text">癌症</div><div class="mt-0.5 text-[10px] sm:text-xs text-low-text/80">有點少</div></div>
-                </div>
-                <div class="grid grid-cols-3 gap-3">
-                  <div class="rounded-2xl bg-ok-bg px-2 py-3 sm:py-4 text-center"><div class="text-xs font-bold sm:text-sm text-ok-text">醫療</div><div class="mt-0.5 text-[10px] sm:text-xs text-ok-text/80">夠了</div></div>
-                  <div class="rounded-2xl border-2 border-dashed border-src-uncertain bg-surface px-2 py-2.5 sm:py-3.5 text-center"><div class="text-xs font-bold sm:text-sm text-ink-muted">住院</div><div class="mt-0.5 text-[10px] sm:text-xs text-ink-subtle">再確認</div></div>
-                  <div class="rounded-2xl bg-low-bg px-2 py-3 sm:py-4 text-center"><div class="text-xs font-bold sm:text-sm text-low-text">意外</div><div class="mt-0.5 text-[10px] sm:text-xs text-low-text/80">有點少</div></div>
-                </div>
-              </div>
-              <div class="flex flex-col items-center justify-center rounded-2xl bg-ok-bg px-2 py-3 sm:py-4 text-center">
-                <div class="text-xs font-bold text-ok-text">壽險</div>
-                <div class="mt-0.5 text-[10px] text-ok-text/80">夠了</div>
-              </div>
+    <main>
+      <!-- 主視覺：滿版白色半透明底襯，讓格線淡淡透出 -->
+      <section class="flex overflow-x-clip border-b border-line/70 bg-surface/50 lg:min-h-[calc(100svh-65px-7rem)] lg:items-center">
+        <div class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-10 sm:py-14">
+        <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <div>
+            <p class="text-caption font-semibold text-module-700">CoverMap 保障圖鑑</p>
+            <h1 class="mt-2 text-[30px] font-bold leading-snug tracking-tight text-ink sm:text-[40px]">
+              7 張保障卡，<br />你<span class="relative whitespace-nowrap text-module-600">收集到幾張<svg class="absolute -bottom-1.5 left-0 h-2.5 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span>？
+            </h1>
+            <p class="mt-5 max-w-md text-base leading-relaxed text-ink-muted sm:text-lg">每一種保障都是一張卡。把保單截圖丟進來，幫你把卡一張張貼上去，還缺哪張一眼就知道。</p>
+            <div class="mt-6 flex max-w-xs items-center gap-3"><div class="flex flex-1 gap-1" id="slots"></div><span class="text-caption font-semibold text-ink-muted">3 / 7</span></div>
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a href="p2-collection.html" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">先看看範例 <span aria-hidden="true">→</span></a>
+              <a href="p4-ai-parse.html" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink">直接整理我的保單</a>
             </div>
+            <p class="mt-3 text-caption text-ink-subtle">範例用的是假資料，隨便點都沒關係。整理自己的保單需要通關密碼。</p>
           </div>
-
-          <!-- 對話泡泡 -->
-          <div class="absolute -top-4 right-2 rotate-[2deg] rounded-2xl rounded-br-sm bg-ink px-3.5 py-2 text-xs font-medium text-white shadow-hover sm:-right-3">
-            長照好像還不太夠喔
+          <div class="relative pt-10 lg:pt-0" aria-hidden="true">
+            <div class="space-y-4" id="preview"></div>
+            <!-- 正要放進來的卡：手機縮小並移到右上角空白處，避免蓋住長照 -->
+            <div class="absolute -right-1 -top-2 w-28 rotate-[8deg] drop-shadow-xl sm:-right-4 sm:-top-8 sm:w-44" id="incoming"></div>
           </div>
-          <div class="absolute -bottom-5 left-3 flex items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-xs text-ink-muted shadow-hover sm:left-6">
-            <span class="rounded border border-dashed border-src-uncertain px-1 font-semibold">?</span>
-            看不準的會圈起來，提醒你再確認
-          </div>
+        </div>
         </div>
       </section>
 
-      <!-- ============ PrivacyPromise ============ -->
-      <section id="privacy" class="mx-auto mb-14 flex max-w-3xl flex-col items-center gap-4 rounded-[28px] bg-module-50 px-6 py-7 text-center sm:flex-row sm:text-left">
-        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-module-600 shadow-card" aria-hidden="true">
-          <svg viewBox="0 0 20 20" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="12" height="8" rx="2" /><path d="M7 9V6.5a3 3 0 0 1 6 0V9" /></svg>
-        </span>
-        <div class="min-w-0 text-sm">
-          <p class="text-base font-bold text-ink">資料只放在你自己的手機或電腦裡</p>
-          <p class="mt-1 text-ink-muted">不用註冊，我們也沒有資料庫。截圖只在 AI 整理時送出一次、不會留存，想刪隨時都能刪。</p>
-          <p class="mt-2 text-caption text-ink-subtle">機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</p>
-        </div>
+      <div class="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
+
+      <!-- 三步驟＋資料放哪裡：直接在格線背景上 -->
+      <section class="mt-10 px-1 sm:px-4">
+        <div id="steps-heading"></div>
+        <ol class="mt-2 grid gap-6 sm:grid-cols-3 sm:gap-5" id="steps"></ol>
+        <div class="mt-12" id="privacy"></div>
+        <div class="mt-2 grid gap-6 sm:grid-cols-3 sm:gap-5" id="privacy-cards"></div>
+        <p class="mt-6 text-caption text-ink-subtle">機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</p>
       </section>
 
-      <!-- ============ HowItWorks ============ -->
-      <section class="pb-14">
-        <h2 class="text-center text-xl font-bold text-ink">三個步驟就好</h2>
-        <ol class="mt-8 grid gap-4 sm:grid-cols-3">
-          <li class="rounded-[24px] bg-surface p-6 text-center shadow-card">
-            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-module-50 text-module-600" aria-hidden="true">
-              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M10 18.5h4" /><path d="M9 8h6M9 11h4" /></svg>
-            </span>
-            <h3 class="mt-4 font-bold text-ink"><span class="text-module-600">1</span> 截圖保單</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">打開保險 App 或保險存摺，截下保單頁面，幾張都可以。記得先把個資遮起來。</p>
-          </li>
-          <li class="rounded-[24px] bg-surface p-6 text-center shadow-card">
-            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-module-50 text-module-600" aria-hidden="true">
-              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z" /></svg>
-            </span>
-            <h3 class="mt-4 font-bold text-ink"><span class="text-module-600">2</span> AI 幫你分類</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">自動分成長照、重病、醫療、壽險等 7 類。看不太準的，會標起來請你確認。</p>
-          </li>
-          <li class="rounded-[24px] bg-surface p-6 text-center shadow-card">
-            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-module-50 text-module-600" aria-hidden="true">
-              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l8 14H4z" /><path d="M8.5 12h7" /></svg>
-            </span>
-            <h3 class="mt-4 font-bold text-ink"><span class="text-module-600">3</span> 看看哪裡要補</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">綠色是夠了、黃色有點少、紅色還缺。點進去就能改數字。</p>
-          </li>
-        </ol>
-      </section>
-
-      <!-- ============ MfFooter ============ -->
-      <footer class="flex flex-col gap-2 border-t border-line py-6 text-caption text-ink-subtle sm:flex-row sm:items-center sm:justify-between">
-        <span>機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具及遮蔽責任 · <a href="#privacy" class="underline hover:text-ink">資料放哪裡？</a></span>
-        <a href="#" class="inline-flex items-center gap-1.5 self-start rounded-full py-0.5 pl-1 pr-2 text-ink-muted transition duration-200 ease-standard hover:bg-surface hover:text-ink sm:self-auto">
+      <footer class="mt-12 flex flex-col gap-2 border-t border-line/70 pt-5 text-caption text-ink-subtle sm:flex-row sm:items-center sm:justify-between">
+        <span>機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具及遮蔽責任</span>
+        <a href="#" class="inline-flex items-center gap-1.5 self-start rounded-full py-0.5 pl-1 pr-2 text-ink-muted hover:bg-surface hover:text-ink sm:self-auto">
           <img src="/brand/logo-mapfolio-icon.svg" alt="" class="h-5 w-5" />
           <span class="font-semibold">拾財探集</span>
           <span class="rounded-full border-[1.5px] border-cover-500 bg-white px-1.5 font-semibold text-cover-600 tabular-nums">01</span>
         </a>
       </footer>
+      </div>
     </main>
+
+    <script type="module">
+      import { coverCard, starHeading, slots, SAMPLE } from "./shared/cards.js";
+
+      const no = (n) => `No.${String(n).padStart(2, "0")}`;
+      const asCard = (i) => coverCard({ label: no(i.no), icon: i.icon, title: i.name, desc: i.desc, value: i.value, tone: i.s, recheck: i.recheck });
+      const emptySlot = (i) => coverCard({ label: no(i.no), title: i.name, desc: i.desc, tone: "gap" });
+
+      // 已收集：長照、醫療、住院；其餘空卡位；重大傷病正要放進來
+      const got = new Set([6, 1, 2]);
+      document.getElementById("preview").innerHTML = SAMPLE.tiers.map((t) => `
+        <div class="mx-auto ${t.width}"><div class="grid ${t.cols} gap-3 sm:gap-4">${t.items.map((i) => (got.has(i.no) ? asCard(i) : emptySlot(i))).join("")}</div></div>`).join("");
+      const incoming = SAMPLE.tiers[1].items[0];
+      document.getElementById("incoming").innerHTML = asCard(incoming);
+      document.getElementById("slots").innerHTML = slots(7, [3, 4, 5, 7]);
+
+      document.getElementById("steps-heading").innerHTML = starHeading("三個步驟就好", "left");
+      document.getElementById("steps").innerHTML = [
+        { icon: "phone", title: "截圖保單", desc: "打開保險 App 或保險存摺，截下保單頁面，幾張都可以。記得先把個資遮起來。" },
+        { icon: "spark", title: "AI 幫你分類", desc: "自動整理成 7 張保障卡。看不太準的，會圈起來請你再確認。" },
+        { icon: "book", title: "收集成圖鑑", desc: "夠了、有點少、還缺，一看就懂。點卡片就能修改。" },
+      ].map((s, i) => `<li>${coverCard({ label: `Step ${i + 1}`, icon: s.icon, title: s.title, desc: s.desc, descAlways: true, tone: "info" })}</li>`).join("");
+
+      document.getElementById("privacy").innerHTML = starHeading("資料放哪裡？", "left");
+      document.getElementById("privacy").firstElementChild.id = "privacy-anchor";
+      document.getElementById("privacy-cards").innerHTML = [
+        { icon: "lock", title: "只存在你的裝置", desc: "資料放在這台裝置的瀏覽器裡，不用註冊，我們也沒有資料庫。" },
+        { icon: "image", title: "截圖不留存", desc: "截圖只在 AI 整理時送出一次，整理完就不會保存。" },
+        { icon: "trash", title: "想刪就刪", desc: "可以隨時匯出備份，或一鍵清除全部資料。" },
+      ].map((s) => coverCard({ label: "", icon: s.icon, title: s.title, desc: s.desc, descAlways: true, tone: "info" })).join("");
+    </script>
   </body>
 </html>

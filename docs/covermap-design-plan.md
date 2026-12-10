@@ -1,7 +1,7 @@
 # CoverMap 保障圖鑑 — Design System 與網頁畫面設計工作規劃
 
 > 依據：`mapfolio-system-logo.jpeg`、`docs/mapfolio-vision.md` §3 視覺識別規範、`README.md` MVP 範圍，以及 `frontend/` 現有原型（`App.vue`、`PyramidView.vue`、`EditBlockModal.vue`）。
-> 狀態：**草案 v0.1（待確認）** — 文末「待確認決策」需先拍板，才能定稿 Token。
+> 狀態：**Hi-fi 設計稿定案（2026-12-10）** — P-1～P-6 精稿完成，下一步是 C 系列元件與 D-5 原型重構（見 §5 Step 2）。
 
 ---
 
@@ -271,7 +271,7 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 | 燈號用詞 | 夠了／有點少／還缺／再確認（顏色與圖示不變）。 |
 
 - **不做下載圖片**：原本的 P-9（輸出拼圖金字塔 PNG）取消，主畫面本身已是金字塔。
-- **既有精稿**：舊版 `p2-dashboard.html`、P-3、P-4 保留為資訊結構參考；P-1、P-3～P-6 要依此風格調整。
+- **既有精稿**：舊版 `p2-dashboard.html` 保留為資訊結構參考；P-1、P-3～P-6 已全部依此風格完成（見 §5 Step 2）。
 
 ### 機敏資料遮蔽聲明（必放文案）
 
@@ -299,7 +299,7 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 - **B-1b（已完成）**：「拾財探集 / Mapfolio」標準字已補上 `logo-mapfolio-wordmark.svg`（780×300，含「財」字星芒與左右長春花分隔線）。依 §1.1 品牌架構，標準字只用於系列背書位置（頁尾、未來的拾財探集品牌頁），CoverMap Header 仍以產品徽章＋產品名為主。
   - 備用色已統一以 Token 為準（2026-12-10）：ink-navy `#1B2A48`→`#1E293B`、accent-star `#FB9241`→`#F59E42`、divider `#C0C5E8`→`#C7D2FE`。所有品牌 SVG 的備用色現在都和 `tokens.css` 一致，用 `<img>` 引用時顏色也正確。
   - 規則：之後新增或修改品牌 SVG，`var(--mapfolio-*, #備用色)` 的備用色必須和 Token 相同。
-- **B-2**：徽章為 240px 細節稿，需要測試 16 / 32px 是否仍可辨識，必要時另做簡化版 favicon。
+- **B-2**：已測試（2026-12-10）。16px 仍可辨識為「藍色書本＋白色盾牌」，淺色與深色分頁列都清楚；盾牌內的勾在 16px 會消失，可接受，暫不另做簡化版。32px 以上細節完整。apple-touch-icon（180px PNG）與 OG 圖（B-4）實作時再輸出。
 - **Token 命名**：沿用既有的 `--mapfolio-*` 前綴，在 Tailwind `@theme` 中對映成 utility（例如 `bg-cover-primary`）。
 
 ---
@@ -368,3 +368,22 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 - [x] P-1～P-6 Lo-fi 線框：`design/wireframes/index.html`（含 11 項 Open Questions，見檔案底部）。
 - 注意：`cover-600` 疊在 `cover-50` 底上只有 4.36:1，淺色底上的小字請用 `module-700`。
 - 原型仍使用 `emerald` 類別，依 Q5 待設計稿定案後於 D-5 統一替換。
+
+### Step 2 Hi-fi 設計稿（2026-12-10）
+
+風格：A2 圖鑑卡牌 × A1 手帳點綴、金字塔排版、滿版白色半透明底襯（見 §4「風格方向」）。卡片、金字塔、進度格與範例資料集中在 `frontend/mockups/shared/cards.js`，各頁共用同一個 CoverCard。
+
+- [x] P-1 首頁：`p1-landing.html`（採提案 2「空格等你收集」；三案比較保留在 `p1-proposals.html`）
+- [x] P-2 圖鑑主畫面：`p2-collection.html`（「加入保單」→ P-4、「我的資料」→ P-5）
+- [x] P-3 卡片編輯：`p3-edit.html`（A+C 再確認提示）
+- [x] P-4 加入保單（AI 解析 5 步）：`p4-ai-parse.html`（範例數字與 P-2 一致：4/7 → 6/7）
+- [x] P-5 我的資料：`p5-data.html`（抽屜、匯入預覽、清空確認）
+- [x] P-6 空狀態／錯誤／載入：`p6-states.html`（錯誤狀態標註 Worker 錯誤代碼）
+- [x] P-8 RWD：各頁皆含手機版（375 寬，無橫向捲動）；平板沿用桌機版排列
+- [x] B-2 favicon 16 / 32px 辨識度測試（見 §4 品牌資產）
+- [x] README 加上機敏資料遮蔽聲明
+- [ ] P-7 系列導覽：預留，等 02 FlowMap 開始時再設計
+- 已取消：P-9 金字塔圖片下載
+- 舊稿：`p2-dashboard.html`、`direction-explore.html`、`a-styles.html` 保留為決策紀錄
+
+下一步（Step 3）：依精稿抽 C 系列 Vue 元件（CoverCard、CoverPyramid、StampBadge、StarHeading 等）→ D-5 重構原型；同時處理 Worker 對齊待辦 W1～W10，改完以 `worker/eval` 重跑驗證。

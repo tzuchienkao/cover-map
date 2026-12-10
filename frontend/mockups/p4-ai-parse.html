@@ -13,12 +13,16 @@
     />
     <link rel="stylesheet" href="/src/style.css" />
     <!--
-      CoverMap P-4 AI 截圖解析流程 · Hi-fi v0.1
-      - 全頁 Stepper：① 通關驗證 → ② 上傳截圖 → ③ 解析進度 → ④ 預覽差異 → ⑤ 確認寫入
-      - 元件拆分：ParseStepper / PasscodeStep / UploadStep（PrivacyNotice + Dropzone + UploadTile）/ ProgressStep（ParseJobRow）/ DiffStep（DiffBlock + DiffItemRow）/ CommitStep
-      - 對齊 Worker 待辦：Step 1「驗證並繼續」需要 W9 的驗證請求；Step 3 失敗狀態依錯誤代碼（W7）；
-        Step 4 的總額由明細加總（W1），「需要確認」用前端規則 R1～R4，不顯示 AI 自由生成的原因。
-      - 上方「設計審閱」列可切換步驟，只用於看稿。
+      CoverMap P-4 加入保單（AI 截圖解析）· Hi-fi v0.2「圖鑑卡牌 × 手帳」
+      - 流程：① 通關密碼 → ② 放截圖 → ③ AI 整理中 → ④ 看看結果 → ⑤ 收進圖鑑
+      - 風格：滿版白色半透明底襯、✦ 區塊標題、卡片（紙膠帶＋色塊）、印章式狀態、rounded-full 按鈕；與 P-1／P-2／P-3 相同
+      - 截圖縮圖做成「貼上去的照片」（紙膠帶），已解析過的蓋「解析過」章
+      - Step 4 每個區塊用 P-3 的卡片標頭（色塊＋No.＋圖示），燈號變化用印章 還缺 → 有點少
+      - Step 5 直接顯示會更新的卡（shared/cards.js 的 CoverCard）
+      - 對齊 Worker 待辦：Step 1 需 W9 驗證請求；Step 3 失敗依錯誤代碼（W7）；
+        Step 4 金額由明細加總（W1）；「再確認」用前端規則 R1～R4，不顯示 AI 自由生成的原因
+      - 範例數字與 P-2 一致：寫入前 4/7（夠了 1・有點少 3・還缺 3），寫入後 6/7（2・4・1，再確認 1）
+      - 元件拆分：ParseStepper / PasscodeStep / UploadStep（PrivacyNotice + Dropzone + PhotoTile）/ ProgressStep（ParseJobRow）/ DiffStep（DiffBlock + DiffItemRow）/ CommitStep
     -->
   </head>
   <body class="bg-map-grid antialiased" data-module="cover">
@@ -26,389 +30,360 @@
     <div class="border-b border-dashed border-line-strong bg-white/80 text-caption text-ink-subtle backdrop-blur">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
         <span class="font-semibold text-ink-muted">設計審閱</span>
-        <span>P-4 AI 解析 · Hi-fi v0.1 · 非產品畫面</span>
+        <span class="hidden sm:inline">P-4 加入保單 · v0.2 · 非產品畫面</span>
         <span class="ml-auto">切換步驟：</span>
         <div class="flex gap-1" id="review-steps">
-          <button type="button" data-goto="1" class="rounded-md border border-line px-2 py-0.5">1</button>
-          <button type="button" data-goto="2" class="rounded-md border border-line px-2 py-0.5">2</button>
-          <button type="button" data-goto="3" class="rounded-md border border-line px-2 py-0.5">3</button>
-          <button type="button" data-goto="4" class="rounded-md border border-line px-2 py-0.5">4</button>
-          <button type="button" data-goto="5" class="rounded-md border border-line px-2 py-0.5">5</button>
+          <button type="button" data-goto="1" class="rounded-full border border-line px-2.5 py-0.5">1</button>
+          <button type="button" data-goto="2" class="rounded-full border border-line px-2.5 py-0.5">2</button>
+          <button type="button" data-goto="3" class="rounded-full border border-line px-2.5 py-0.5">3</button>
+          <button type="button" data-goto="4" class="rounded-full border border-line px-2.5 py-0.5">4</button>
+          <button type="button" data-goto="5" class="rounded-full border border-line px-2.5 py-0.5">5</button>
         </div>
       </div>
     </div>
 
-    <!-- ============ 頁首 ============ -->
-    <header class="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+    <!-- ============ 頁首（同 P-2） ============ -->
+    <header class="sticky top-0 z-30 border-b border-line/70 bg-surface/90 backdrop-blur">
       <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
-        <a href="p2-dashboard.html" class="flex items-center gap-1.5 rounded-control px-2 py-1.5 text-sm font-medium text-ink-muted hover:bg-canvas">
-          <span aria-hidden="true">←</span><span class="hidden sm:inline">返回保障圖鑑</span>
-        </a>
-        <div class="h-5 w-px bg-line"></div>
-        <h1 class="text-base font-bold text-ink">AI 解析保單截圖</h1>
-        <span class="ml-auto hidden items-center gap-1.5 rounded-full bg-canvas px-2.5 py-1 text-caption text-ink-subtle sm:flex">
-          <span aria-hidden="true">🔒</span>解析結果只寫入這台裝置的瀏覽器
-        </span>
-      </div>
+        <a href="p2-collection.html" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas" aria-label="回到保障圖鑑">←</a>
+        <img src="/brand/icon-01-covermap.svg" alt="" class="hidden h-10 w-10 shrink-0 sm:block" />
+        <div class="min-w-0">
+          <h1 class="truncate text-lg font-bold tracking-tight text-ink">加入保單</h1>
+          <p class="hidden text-caption text-ink-subtle sm:block">整理好的結果只存在這台裝置</p>
+        </div>
 
-      <!-- ParseStepper：桌機 -->
-      <nav aria-label="解析步驟" class="mx-auto hidden max-w-5xl px-6 pb-3 sm:block">
-        <ol id="stepper" class="flex items-center gap-2 text-sm">
-          <li data-step-ind="1" class="flex items-center gap-2"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>通關驗證</span></li>
-          <li class="h-px flex-1 bg-line" aria-hidden="true"></li>
-          <li data-step-ind="2" class="flex items-center gap-2"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>上傳截圖</span></li>
-          <li class="h-px flex-1 bg-line" aria-hidden="true"></li>
-          <li data-step-ind="3" class="flex items-center gap-2"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>解析進度</span></li>
-          <li class="h-px flex-1 bg-line" aria-hidden="true"></li>
-          <li data-step-ind="4" class="flex items-center gap-2"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>預覽差異</span></li>
-          <li class="h-px flex-1 bg-line" aria-hidden="true"></li>
-          <li data-step-ind="5" class="flex items-center gap-2"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>確認寫入</span></li>
+        <!-- ParseStepper：桌機 -->
+        <ol id="stepper" class="ml-auto hidden items-center gap-1.5 text-sm md:flex" aria-label="步驟">
+          <li data-step-ind="1" class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>通關密碼</span></li>
+          <li data-step-ind="2" class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>放截圖</span></li>
+          <li data-step-ind="3" class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>AI 整理中</span></li>
+          <li data-step-ind="4" class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>看看結果</span></li>
+          <li data-step-ind="5" class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3"><span data-dot class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"></span><span data-label>收進圖鑑</span></li>
         </ol>
-      </nav>
-
-      <!-- ParseStepper：手機 -->
-      <div class="px-4 pb-3 sm:hidden">
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-semibold text-ink" id="m-step-label">步驟 2 / 5 · 上傳截圖</span>
+      </div>
+      <!-- ParseStepper：手機（同收集進度格） -->
+      <div class="px-4 pb-3 md:hidden">
+        <div class="flex items-center justify-between text-caption">
+          <span class="font-semibold text-ink" id="m-step-label"></span>
         </div>
-        <div class="mt-1.5 grid grid-cols-5 gap-1" id="m-segments">
-          <i class="h-1 rounded-full"></i><i class="h-1 rounded-full"></i><i class="h-1 rounded-full"></i><i class="h-1 rounded-full"></i><i class="h-1 rounded-full"></i>
-        </div>
+        <div class="mt-1.5 flex gap-1" id="m-segments"></div>
       </div>
     </header>
 
-    <main class="mx-auto max-w-5xl px-4 pb-32 pt-6 sm:px-6 sm:pt-8">
-      <!-- ============ Step 1 · 通關驗證 ============ -->
-      <section data-step="1" class="hidden">
-        <div class="mx-auto max-w-md rounded-panel border border-line bg-surface p-6 shadow-card sm:p-8">
-          <p class="text-caption font-semibold tracking-wide text-module-700">STEP 1 · 通關驗證</p>
-          <h2 class="mt-1 text-xl font-bold text-ink">輸入 Passcode 以使用 AI 解析</h2>
-          <p class="mt-2 text-sm text-ink-muted">AI 解析會消耗服務額度，目前只開放給持有 Passcode 的使用者。</p>
-          <label for="passcode" class="mt-5 block text-sm font-medium text-ink">Passcode</label>
-          <div class="mt-1.5 flex gap-2">
-            <input id="passcode" type="password" value="mapfolio" class="w-full rounded-control border border-line-strong bg-surface px-3 py-2.5 text-sm outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100" />
-            <button type="button" class="shrink-0 rounded-control border border-line-strong px-3 text-sm text-ink-muted hover:bg-canvas" aria-label="顯示 Passcode">顯示</button>
-          </div>
-          <p class="mt-2 text-caption text-ink-subtle">只記在這個分頁，關閉分頁就會清除。</p>
-          <button type="button" data-next class="mt-6 w-full rounded-control bg-module-600 px-4 py-2.5 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">驗證並繼續</button>
-          <div class="mt-5 border-t border-line pt-4 text-center text-sm text-ink-muted">
-            沒有 Passcode？<a href="p2-dashboard.html" class="font-semibold text-module-700 hover:underline">先看範例資料</a> 或 <a href="#" class="font-semibold text-module-700 hover:underline">手動輸入</a>
-          </div>
-        </div>
-      </section>
+    <main class="pb-28">
+      <!-- 滿版白色半透明底襯（同 P-1／P-2） -->
+      <section class="border-b border-line/70 bg-surface/50">
+        <div class="mx-auto min-h-[calc(100svh-15rem)] max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
 
-      <!-- ============ Step 2 · 上傳截圖 ============ -->
-      <section data-step="2" class="hidden">
-        <p class="text-caption font-semibold tracking-wide text-module-700">STEP 2 · 上傳截圖</p>
-        <h2 class="mt-1 text-xl font-bold text-ink">上傳保單截圖</h2>
-        <p class="mt-1 text-sm text-ink-muted">支援保險存摺總覽頁、各家保單明細頁。總覽頁和明細頁一起上傳時，重複的項目會自動排除。</p>
-
-        <!-- PrivacyNotice（必放聲明＋必勾） -->
-        <div class="mt-5 rounded-card border border-low-line bg-low-bg p-4 sm:p-5">
-          <div class="flex items-start gap-3">
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-low text-xs font-bold text-white" aria-hidden="true">!</span>
-            <div class="min-w-0 text-sm text-ink">
-              <p><b>上傳前請先遮蔽個資</b>：姓名、身分證字號、保單號碼、生日、地址、電話。</p>
-              <p class="mt-1 font-semibold text-low-text">機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</p>
-              <label class="mt-3 flex cursor-pointer items-start gap-2 rounded-control bg-surface/70 p-2.5">
-                <input id="privacy-ack" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-cover-600" />
-                <span>我已自行遮蔽機敏資料，並了解上述聲明</span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <!-- Dropzone -->
-        <div id="dropzone" class="mt-4 flex flex-col items-center justify-center gap-2 rounded-panel border-2 border-dashed border-line-strong bg-surface px-6 py-8 text-center opacity-50 transition duration-200 ease-standard" aria-disabled="true">
-          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-module-50 text-xl text-module-600" aria-hidden="true">↑</span>
-          <p class="hidden text-sm font-semibold text-ink sm:block">拖曳截圖到這裡，或 <span class="text-module-700 underline">選擇檔案</span></p>
-          <p class="text-sm font-semibold text-ink sm:hidden"><span class="text-module-700">從相簿選擇</span> 或拍照</p>
-          <p class="text-caption text-ink-subtle">JPG / PNG / HEIC · 一次最多 10 張 · 上傳前會自動壓縮</p>
-          <p id="dropzone-hint" class="text-caption font-semibold text-low-text">請先勾選上方的遮蔽聲明</p>
-        </div>
-
-        <!-- UploadTile 列表（縮圖只在本次操作的記憶體中，不存檔） -->
-        <div class="mt-5 flex items-baseline justify-between">
-          <h3 class="text-sm font-semibold text-ink">已選擇 4 張</h3>
-          <span class="text-caption text-ink-subtle">縮圖只在這次操作中顯示，不會存檔</span>
-        </div>
-        <ul class="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-8">
-          <li class="relative overflow-hidden rounded-card border border-line bg-surface">
-            <div class="aspect-[4/5] bg-gradient-to-b from-cover-50 to-slate-100"></div>
-            <div class="truncate px-2 py-1.5 text-caption text-ink-muted">IMG_0410.jpg</div>
-            <button type="button" class="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 text-xs text-ink-muted shadow-card" aria-label="移除 IMG_0410.jpg">✕</button>
-          </li>
-          <li class="relative overflow-hidden rounded-card border border-line bg-surface">
-            <div class="aspect-[4/5] bg-gradient-to-b from-slate-50 to-slate-200"></div>
-            <div class="truncate px-2 py-1.5 text-caption text-ink-muted">IMG_0412.jpg</div>
-            <button type="button" class="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 text-xs text-ink-muted shadow-card" aria-label="移除 IMG_0412.jpg">✕</button>
-          </li>
-          <li class="relative overflow-hidden rounded-card border border-line bg-surface">
-            <div class="aspect-[4/5] bg-gradient-to-b from-slate-50 to-slate-200"></div>
-            <div class="truncate px-2 py-1.5 text-caption text-ink-muted">IMG_0415.jpg</div>
-            <button type="button" class="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 text-xs text-ink-muted shadow-card" aria-label="移除 IMG_0415.jpg">✕</button>
-          </li>
-          <li class="relative overflow-hidden rounded-card border border-line bg-surface opacity-60">
-            <div class="aspect-[4/5] bg-gradient-to-b from-slate-50 to-slate-200"></div>
-            <div class="truncate px-2 py-1.5 text-caption text-ink-muted">IMG_0388.jpg</div>
-            <span class="absolute inset-x-1.5 top-1.5 rounded-md bg-ink/80 px-1.5 py-0.5 text-center text-caption font-semibold text-white">已解析過</span>
-          </li>
-          <li>
-            <button type="button" class="flex aspect-[4/5] w-full flex-col items-center justify-center gap-1 rounded-card border-2 border-dashed border-line-strong text-ink-subtle hover:border-module-300 hover:text-module-700">
-              <span class="text-xl" aria-hidden="true">＋</span><span class="text-caption">再加幾張</span>
-            </button>
-          </li>
-        </ul>
-      </section>
-
-      <!-- ============ Step 3 · 解析進度 ============ -->
-      <section data-step="3" class="hidden">
-        <p class="text-caption font-semibold tracking-wide text-module-700">STEP 3 · 解析進度</p>
-        <div class="mt-1 flex items-end justify-between gap-3">
-          <h2 class="text-xl font-bold text-ink">正在解析 <span class="tabular-nums">2 / 3</span></h2>
-          <button type="button" class="rounded-control px-2 py-1 text-sm font-medium text-ink-muted hover:bg-canvas">取消剩下的</button>
-        </div>
-        <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full w-[55%] rounded-full bg-module-500 transition-all duration-500 ease-standard"></div></div>
-        <p class="mt-2 text-caption text-ink-subtle">一張約需 10～20 秒。可以離開這頁，但請不要關閉分頁。</p>
-
-        <ul class="mt-5 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
-          <!-- ParseJobRow：完成 -->
-          <li class="flex items-center gap-3 px-4 py-3">
-            <div class="h-12 w-9 shrink-0 rounded-md bg-gradient-to-b from-cover-50 to-slate-100"></div>
-            <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-semibold text-ink">IMG_0410.jpg</div>
-              <div class="text-caption text-ink-subtle">判斷為<b class="text-ink-muted">總覽頁</b> · 讀到 6 筆</div>
-            </div>
-            <span class="shrink-0 rounded-full border border-ok-line bg-ok-bg px-2 py-0.5 text-xs font-semibold text-ok-text">✓ 完成</span>
-          </li>
-          <!-- 進行中 -->
-          <li class="flex items-center gap-3 bg-module-50/40 px-4 py-3">
-            <div class="h-12 w-9 shrink-0 rounded-md bg-gradient-to-b from-slate-50 to-slate-200"></div>
-            <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-semibold text-ink">IMG_0412.jpg</div>
-              <div class="mt-1 h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-slate-200"><div class="h-full w-2/5 animate-pulse rounded-full bg-module-400"></div></div>
-            </div>
-            <span class="shrink-0 rounded-full border border-module-200 bg-module-50 px-2 py-0.5 text-xs font-semibold text-module-700">解析中</span>
-          </li>
-          <!-- 排隊 -->
-          <li class="flex items-center gap-3 px-4 py-3">
-            <div class="h-12 w-9 shrink-0 rounded-md bg-gradient-to-b from-slate-50 to-slate-200"></div>
-            <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-semibold text-ink-muted">IMG_0415.jpg</div>
-              <div class="text-caption text-ink-subtle">等待中</div>
-            </div>
-            <span class="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs font-medium text-ink-subtle">排隊</span>
-          </li>
-          <!-- 失敗（AI_NO_JSON / AI_PARSE_FAILED） -->
-          <li class="flex flex-wrap items-center gap-3 px-4 py-3">
-            <div class="h-12 w-9 shrink-0 rounded-md bg-gradient-to-b from-slate-50 to-slate-200"></div>
-            <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-semibold text-ink">IMG_0420.jpg</div>
-              <div class="text-caption text-gap-text">AI 沒有讀出可用的保單資料，可能是圖片太模糊或不是保單頁面。</div>
-            </div>
-            <div class="flex shrink-0 items-center gap-2">
-              <button type="button" class="rounded-control border border-line-strong px-2.5 py-1 text-xs font-semibold text-ink-muted hover:bg-canvas">重試</button>
-              <button type="button" class="rounded-control px-2.5 py-1 text-xs font-medium text-ink-subtle hover:bg-canvas">略過</button>
-              <span class="rounded-full border border-gap-line bg-gap-bg px-2 py-0.5 text-xs font-semibold text-gap-text">× 失敗</span>
-            </div>
-          </li>
-        </ul>
-        <p class="mt-3 text-caption text-ink-subtle">單張失敗不會中斷其他張；全部跑完後就能進到下一步。</p>
-      </section>
-
-      <!-- ============ Step 4 · 預覽差異 ============ -->
-      <section data-step="4" class="hidden">
-        <p class="text-caption font-semibold tracking-wide text-module-700">STEP 4 · 預覽差異</p>
-        <div class="mt-1 flex flex-wrap items-end justify-between gap-2">
-          <h2 class="text-xl font-bold text-ink">將新增 <span class="tabular-nums">7</span> 筆，自動排除 <span class="tabular-nums">1</span> 筆</h2>
-          <p class="text-caption text-ink-subtle">取消勾選＝排除，不計入總額 · 寫入前都還能調整</p>
-        </div>
-
-        <!-- 需要確認摘要（規則 R1～R4） -->
-        <div class="mt-4 flex items-start gap-3 rounded-card border-2 border-dashed border-src-uncertain bg-surface p-4">
-          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-canvas text-xs font-bold text-ink-muted" aria-hidden="true">?</span>
-          <p class="text-sm text-ink-muted"><b class="text-ink">有 1 筆需要確認</b>，已用虛線標出。可以寫入後再到區塊裡核對，或現在對照你的原始截圖。</p>
-        </div>
-
-        <div class="mt-4 space-y-3">
-          <!-- DiffBlock：住院日額（展開） -->
-          <details open class="group overflow-hidden rounded-card border border-line bg-surface shadow-card">
-            <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-5">
-              <span class="text-caption font-semibold text-module-700">底層</span>
-              <b class="text-sm text-ink sm:text-base">疾病住院日額</b>
-              <span class="ml-auto flex items-center gap-2 text-sm tabular-nums">
-                <span class="text-ink-subtle">0</span><span class="text-ink-subtle" aria-hidden="true">→</span><b class="text-ink">2,000</b><span class="text-caption text-ink-subtle">元/日</span>
-              </span>
-              <span class="flex items-center gap-1 text-xs">
-                <span class="rounded-full border border-gap-line bg-gap-bg px-1.5 py-px font-semibold text-gap-text">缺口</span><span class="text-ink-subtle" aria-hidden="true">→</span><span class="rounded-full border border-low-line bg-low-bg px-1.5 py-px font-semibold text-low-text">偏低</span>
-              </span>
-              <span class="text-ink-subtle transition group-open:rotate-180" aria-hidden="true">▾</span>
-            </summary>
-            <ul class="divide-y divide-line border-t border-line">
-              <li class="flex items-start gap-3 px-4 py-3 sm:px-5">
-                <input type="checkbox" checked class="mt-1 h-4 w-4 shrink-0 accent-cover-600" aria-label="納入" />
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">甲人壽 · 住院醫療日額附約 <span class="rounded-md bg-slate-100 px-1.5 py-px text-caption font-medium text-src-ai">✦ AI 推估</span></div>
-                  <div class="text-caption text-ink-subtle">原文：「住院日額 每日 1,000 元」· IMG_0412.jpg</div>
+          <!-- ============ Step 1 · 通關密碼 ============ -->
+          <section data-step="1" class="hidden">
+            <div class="relative mx-auto max-w-md -rotate-[0.5deg] rounded-[20px] bg-surface shadow-card ring-1 ring-line">
+              <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true"></span>
+              <div class="flex h-24 items-center justify-center rounded-t-[20px] bg-cover-50">
+                <span class="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-module-600 shadow-card" data-icon="lock"></span>
+              </div>
+              <div class="p-6 sm:p-8">
+                <h2 class="text-xl font-bold text-ink">輸入通關密碼</h2>
+                <p class="mt-2 text-sm text-ink-muted">AI 整理需要花費服務額度，目前先開放給有通關密碼的朋友使用。</p>
+                <label for="passcode" class="mt-5 block text-sm font-semibold text-ink">通關密碼</label>
+                <div class="mt-1.5 flex gap-2">
+                  <input id="passcode" type="password" value="mapfolio" class="w-full rounded-full border border-line-strong bg-surface px-4 py-2.5 text-sm outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100" />
+                  <button type="button" class="shrink-0 rounded-full border border-line-strong px-4 text-sm text-ink-muted hover:bg-canvas" aria-label="顯示通關密碼">顯示</button>
                 </div>
-                <span class="shrink-0 text-sm font-semibold tabular-nums text-ink">＋1,000</span>
-              </li>
-              <li class="flex items-start gap-3 border-l-4 border-dashed border-l-src-uncertain px-4 py-3 sm:px-5">
-                <input type="checkbox" checked class="mt-1 h-4 w-4 shrink-0 accent-cover-600" aria-label="納入" />
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">乙產險 · 健康保險 <span class="rounded-md border border-dashed border-src-uncertain px-1.5 py-px text-caption font-medium text-ink-muted">? 待確認</span></div>
-                  <div class="text-caption text-ink-subtle">原文：「病房費限額 2,000／日」· IMG_0415.jpg</div>
-                  <div class="mt-1 text-caption text-ink-muted">原文金額「2,000／日」與換算金額 1,000 不同，請確認換算方式。</div>
+                <p class="mt-2 text-caption text-ink-subtle">只記在這個分頁，關掉就會清除。</p>
+                <button type="button" data-next class="mt-6 w-full rounded-full bg-module-600 px-4 py-3 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">確認，下一步</button>
+                <p class="mt-5 border-t border-dashed border-line-strong pt-4 text-center text-sm text-ink-muted">
+                  沒有通關密碼？<a href="p2-collection.html" class="font-semibold text-module-700 hover:underline">先看看範例</a>，或 <a href="#" class="font-semibold text-module-700 hover:underline">自己輸入金額</a>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ Step 2 · 放截圖 ============ -->
+          <section data-step="2" class="hidden">
+            <h2 class="text-[26px] font-bold text-ink">把保單截圖放進來</h2>
+            <p class="mt-1 text-sm text-ink-muted">保險存摺的總覽頁、各家保單的明細頁都可以。兩種一起放也沒關係，重複的會自動拿掉。</p>
+
+            <!-- PrivacyNotice（必放聲明＋必勾） -->
+            <div class="relative mt-8 rounded-[20px] bg-surface p-5 shadow-card ring-1 ring-line sm:p-6">
+              <span class="absolute -top-2.5 left-10 h-5 w-16 -rotate-3 rounded-sm bg-low-line/90" aria-hidden="true"></span>
+              <div class="flex items-start gap-4">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-low-bg text-lg font-bold text-low-text" aria-hidden="true">!</span>
+                <div class="min-w-0 text-sm text-ink">
+                  <p class="font-bold">放進來之前，先把個資遮起來</p>
+                  <p class="mt-1 text-ink-muted">姓名、身分證字號、保單號碼、生日、地址、電話。</p>
+                  <p class="mt-2 font-semibold text-low-text">機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</p>
+                  <label class="mt-3 flex cursor-pointer items-start gap-2.5 rounded-2xl bg-canvas px-3 py-2.5">
+                    <input id="privacy-ack" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-cover-600" />
+                    <span>我已自行遮蔽機敏資料，並了解上述聲明</span>
+                  </label>
                 </div>
-                <span class="shrink-0 text-sm font-semibold tabular-nums text-ink">＋1,000</span>
-              </li>
-              <li class="flex items-start gap-3 bg-canvas/60 px-4 py-3 sm:px-5">
-                <input type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-cover-600" aria-label="納入" />
-                <div class="min-w-0 flex-1">
-                  <div class="text-sm font-semibold text-ink-subtle line-through">甲人壽 · 保單總覽（住院）</div>
-                  <div class="text-caption text-ink-subtle">自動排除：總覽頁與明細頁重複 · IMG_0410.jpg</div>
-                </div>
-                <span class="shrink-0 text-sm tabular-nums text-ink-subtle">1,000</span>
-              </li>
-            </ul>
-          </details>
-
-          <!-- DiffBlock：重疾（收合） -->
-          <details class="group overflow-hidden rounded-card border border-line bg-surface">
-            <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-5">
-              <span class="text-caption font-semibold text-module-700">中層</span>
-              <b class="text-sm text-ink sm:text-base">重大傷病 / 重疾</b>
-              <span class="ml-auto flex items-center gap-2 text-sm tabular-nums">
-                <span class="text-ink-subtle">30</span><span class="text-ink-subtle" aria-hidden="true">→</span><b class="text-ink">80</b><span class="text-caption text-ink-subtle">萬元</span>
-              </span>
-              <span class="flex items-center gap-1 text-xs">
-                <span class="rounded-full border border-low-line bg-low-bg px-1.5 py-px font-semibold text-low-text">偏低</span><span class="text-ink-subtle" aria-hidden="true">→</span><span class="rounded-full border border-ok-line bg-ok-bg px-1.5 py-px font-semibold text-ok-text">充足</span>
-              </span>
-              <span class="text-ink-subtle transition group-open:rotate-180" aria-hidden="true">▾</span>
-            </summary>
-            <ul class="divide-y divide-line border-t border-line">
-              <li class="flex items-start gap-3 px-4 py-3 sm:px-5">
-                <input type="checkbox" checked class="mt-1 h-4 w-4 shrink-0 accent-cover-600" aria-label="納入" />
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">丙人壽 · 重大傷病定期險 <span class="rounded-md bg-slate-100 px-1.5 py-px text-caption font-medium text-src-ai">✦ AI 推估</span></div>
-                  <div class="text-caption text-ink-subtle">原文：「重大傷病保險金 500,000 元」· IMG_0410.jpg</div>
-                </div>
-                <span class="shrink-0 text-sm font-semibold tabular-nums text-ink">＋50</span>
-              </li>
-            </ul>
-          </details>
-
-          <!-- 其餘區塊 -->
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 py-3 text-sm sm:px-5">
-            <span class="text-ink-muted">還有 3 個區塊有變動：壽險、癌症一次金、醫療實支</span>
-            <button type="button" class="font-semibold text-module-700 hover:underline">全部展開</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ Step 5 · 確認寫入 ============ -->
-      <section data-step="5" class="hidden">
-        <div class="mx-auto max-w-2xl">
-          <p class="text-caption font-semibold tracking-wide text-module-700">STEP 5 · 確認寫入</p>
-          <h2 class="mt-1 text-xl font-bold text-ink">寫入後，你的保障圖鑑會變成這樣</h2>
-
-          <!-- 前後比較 -->
-          <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div class="rounded-card border border-line bg-surface p-4">
-              <div class="text-caption font-semibold text-ok-text">✓ 達標</div>
-              <div class="mt-1 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">1 →</span> 2</div>
+              </div>
             </div>
-            <div class="rounded-card border border-line bg-surface p-4">
-              <div class="text-caption font-semibold text-low-text">! 偏低</div>
-              <div class="mt-1 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">3 →</span> 4</div>
-            </div>
-            <div class="rounded-card border border-line bg-surface p-4">
-              <div class="text-caption font-semibold text-gap-text">× 缺口</div>
-              <div class="mt-1 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">3 →</span> 1</div>
-            </div>
-            <div class="rounded-card border-2 border-dashed border-src-uncertain bg-surface p-4">
-              <div class="text-caption font-semibold text-ink-muted">? 待確認</div>
-              <div class="mt-1 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">0 →</span> 1</div>
-            </div>
-          </div>
 
-          <!-- 寫入方式 -->
-          <fieldset class="mt-6">
-            <legend class="text-sm font-semibold text-ink">寫入方式</legend>
-            <div class="mt-2 grid gap-2 sm:grid-cols-2">
-              <label class="flex cursor-pointer items-start gap-3 rounded-card border-2 border-module-500 bg-module-50/50 p-4">
+            <!-- Dropzone（同空卡的斜紋） -->
+            <div id="dropzone" class="mt-6 flex flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-line-strong bg-[repeating-linear-gradient(135deg,var(--color-canvas)_0_10px,var(--color-surface)_10px_20px)] px-6 py-8 text-center opacity-50 transition duration-200 ease-standard" aria-disabled="true">
+              <span class="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-module-600 shadow-card" data-icon="image"></span>
+              <p class="hidden text-sm font-semibold text-ink sm:block">把截圖拖到這裡，或 <span class="text-module-700 underline">選擇檔案</span></p>
+              <p class="text-sm font-semibold text-ink sm:hidden"><span class="text-module-700">從相簿選</span> 或拍照</p>
+              <p class="text-caption text-ink-subtle">JPG / PNG / HEIC · 一次最多 10 張 · 會自動壓縮</p>
+              <p id="dropzone-hint" class="rounded-full bg-surface px-3 py-0.5 text-caption font-semibold text-low-text">先勾選上面的聲明，才能放截圖</p>
+            </div>
+
+            <!-- PhotoTile：貼上去的照片（縮圖只在這次操作的記憶體裡，不存檔） -->
+            <h3 class="mt-10 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>放了 5 張 <span class="font-normal text-ink-subtle">· 縮圖只在這次顯示，不會存起來</span></h3>
+            <ul class="mt-4 grid grid-cols-3 gap-4 sm:grid-cols-6 lg:grid-cols-7" id="photos"></ul>
+          </section>
+
+          <!-- ============ Step 3 · AI 整理中 ============ -->
+          <section data-step="3" class="hidden">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="text-[26px] font-bold text-ink">AI 正在整理第 <span class="tabular-nums text-module-600">3</span><span class="text-ink-subtle"> / 4</span> 張</h2>
+                <p class="mt-1 text-sm text-ink-muted">一張大約 10～20 秒。可以先去做別的事，但不要關掉這個分頁。</p>
+              </div>
+              <button type="button" class="rounded-full px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-surface">剩下的先不要</button>
+            </div>
+            <div class="mt-5 flex max-w-md gap-1" id="job-slots"></div>
+            <ul class="mt-8 space-y-4" id="jobs"></ul>
+            <p class="mt-5 text-caption text-ink-subtle">有一張沒讀到也不會影響其他張，全部跑完就能看結果。</p>
+          </section>
+
+          <!-- ============ Step 4 · 看看結果 ============ -->
+          <section data-step="4" class="hidden">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="text-[26px] font-bold text-ink">讀到 <span class="tabular-nums text-module-600">5</span> 筆，會加進 <span class="tabular-nums text-module-600">4</span> 筆</h2>
+                <p class="mt-1 text-sm text-ink-muted">有 1 筆和明細頁重複，先幫你拿掉了。沒勾的不會算進去，收進圖鑑之後也還能改。</p>
+              </div>
+            </div>
+
+            <!-- 再確認摘要（規則 R1～R4） -->
+            <div class="mt-6 flex items-start gap-3 rounded-2xl border-2 border-dashed border-src-uncertain bg-surface px-4 py-3">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-canvas text-sm font-bold text-ink-muted" aria-hidden="true">?</span>
+              <p class="text-sm text-ink-muted"><b class="text-ink">有 1 筆要再確認一下</b>，已經用虛線圈起來。可以現在對照截圖，也可以收進圖鑑後再看。</p>
+            </div>
+
+            <div class="mt-8 space-y-6" id="diff"></div>
+          </section>
+
+          <!-- ============ Step 5 · 收進圖鑑 ============ -->
+          <section data-step="5" class="hidden">
+            <h2 class="text-[26px] font-bold text-ink">收進去之後，圖鑑會變成這樣</h2>
+            <div class="mt-4 grid max-w-lg grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-sm">
+              <span class="text-ink-subtle">現在</span><div class="flex gap-1 opacity-50" id="slots-before"></div><span class="tabular-nums text-ink-subtle">4 / 7</span>
+              <span class="font-semibold text-ink">收進去</span><div class="flex gap-1" id="slots-after"></div><span class="font-bold tabular-nums text-module-600">6 / 7</span>
+            </div>
+
+            <h3 class="mt-10 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>這 3 張卡會更新</h3>
+            <div class="mt-4 grid max-w-3xl grid-cols-3 gap-3 sm:gap-5" id="updated"></div>
+
+            <h3 class="mt-10 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>整本圖鑑</h3>
+            <div class="mt-4 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4" id="tally"></div>
+
+            <h3 class="mt-10 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>要怎麼收進去？</h3>
+            <fieldset class="mt-4 grid max-w-3xl gap-4 sm:grid-cols-2">
+              <legend class="sr-only">收進圖鑑的方式</legend>
+              <label class="flex cursor-pointer items-start gap-3 rounded-[20px] bg-surface p-4 shadow-card ring-2 ring-module-500">
                 <input type="radio" name="mode" checked class="mt-0.5 h-4 w-4 accent-cover-600" />
-                <span><b class="block text-sm text-ink">合併到現有資料</b><span class="text-caption text-ink-muted">保留你原本的明細，加入這次的新項目。</span></span>
+                <span><b class="block text-sm text-ink">加進現有的圖鑑</b><span class="text-caption text-ink-muted">原本的保單都留著，再加上這次的。</span></span>
               </label>
-              <label class="flex cursor-pointer items-start gap-3 rounded-card border border-line bg-surface p-4">
+              <label class="flex cursor-pointer items-start gap-3 rounded-[20px] bg-surface p-4 shadow-card ring-1 ring-line">
                 <input type="radio" name="mode" class="mt-0.5 h-4 w-4 accent-cover-600" />
-                <span><b class="block text-sm text-ink">取代現有資料</b><span class="text-caption text-ink-muted">清除原本的明細，只留這次的結果。</span></span>
+                <span><b class="block text-sm text-ink">整本換成這次的</b><span class="text-caption text-ink-muted">清掉原本的保單，只留這次整理的。</span></span>
               </label>
-            </div>
-            <p class="mt-2 text-caption text-ink-subtle">目前是範例資料時，會直接取代範例，不顯示這個選項。</p>
-          </fieldset>
-
-          <div class="mt-6 rounded-card bg-canvas p-4 text-caption text-ink-subtle">
-            資料只存在這台裝置的瀏覽器（localStorage）。截圖不會存檔，只記錄檔名與 hash，用來避免重複解析。
-          </div>
+            </fieldset>
+            <p class="mt-3 text-caption text-ink-subtle">如果現在看的是範例，會直接換成你的資料，不會出現這個選項。</p>
+            <p class="mt-6 text-caption text-ink-subtle">資料只存在這台裝置的瀏覽器。截圖不會存起來，只記下檔名，用來避免重複整理。</p>
+          </section>
         </div>
       </section>
     </main>
 
     <!-- ============ 底部動作列 ============ -->
-    <footer class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
+    <footer class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-toast backdrop-blur">
       <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
         <p id="foot-note" class="hidden flex-1 text-caption text-ink-subtle sm:block"></p>
-        <button type="button" id="btn-back" class="flex-1 rounded-control border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none">上一步</button>
-        <button type="button" id="btn-next" class="flex-[2] rounded-control bg-module-600 px-5 py-2.5 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none sm:flex-none">下一步</button>
+        <button type="button" id="btn-back" class="flex-1 rounded-full border border-line-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none">上一步</button>
+        <button type="button" id="btn-next" class="flex-[2] rounded-full bg-module-600 px-6 py-2.5 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none sm:flex-none">下一步</button>
       </div>
     </footer>
 
     <script type="module">
-      // 看稿用：切換步驟、聲明勾選才啟用上傳區
-      const labels = ["通關驗證", "上傳截圖", "解析進度", "預覽差異", "確認寫入"];
-      const nextText = { 1: "驗證並繼續", 2: "開始解析 3 張", 3: "解析中…", 4: "下一步：確認", 5: "確認寫入保障圖鑑" };
+      import { svg, slots, coverCard } from "./shared/cards.js";
+
+      document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = svg(el.dataset.icon)));
+      const TAPE = ["bg-star/35", "bg-cover-200/80", "bg-ok-line/90", "bg-low-line/90"];
+      const TILT = ["-rotate-1", "rotate-1", "rotate-[0.5deg]", "-rotate-[0.5deg]"];
+      const S = {
+        ok: { word: "夠了", band: "bg-ok-bg", text: "text-ok-text", stamp: "border-ok" },
+        low: { word: "有點少", band: "bg-low-bg", text: "text-low-text", stamp: "border-low" },
+        gap: { word: "還缺", band: "bg-gap-bg", text: "text-gap-text", stamp: "border-gap" },
+      };
+      const stamp = (s, extra = "") => `<span class="inline-block rounded-full border-2 ${S[s].stamp} bg-surface px-2 py-0.5 text-caption font-bold ${S[s].text} ${extra}">${S[s].word}</span>`;
+      const shot = (n) => `bg-gradient-to-b ${n % 2 ? "from-cover-50 to-canvas" : "from-canvas to-line"}`;
+
+      // ---------- Step 2：貼上去的照片 ----------
+      const photos = [
+        { f: "IMG_0410.jpg" }, { f: "IMG_0412.jpg" }, { f: "IMG_0415.jpg" }, { f: "IMG_0420.jpg" }, { f: "IMG_0388.jpg", done: true },
+      ];
+      document.getElementById("photos").innerHTML = photos.map((p, i) => `
+        <li class="${TILT[i % 4]} relative rounded-2xl bg-surface p-1.5 pb-0 shadow-card ring-1 ring-line ${p.done ? "opacity-70" : ""}">
+          <span class="absolute -top-2 left-1/2 z-10 h-4 w-10 -translate-x-1/2 -rotate-3 rounded-sm ${TAPE[i % 4]}" aria-hidden="true"></span>
+          <div class="aspect-[4/5] rounded-xl ${shot(i)}"></div>
+          <div class="truncate px-1 py-1.5 text-caption text-ink-muted">${p.f}</div>
+          ${p.done
+            ? `<span class="absolute bottom-7 left-1/2 -translate-x-1/2 -rotate-12 whitespace-nowrap rounded-full border-2 border-ink-muted bg-surface px-2 py-0.5 text-caption font-bold text-ink-muted">解析過</span>`
+            : `<button type="button" class="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 text-xs text-ink-muted shadow-card" aria-label="拿掉 ${p.f}">✕</button>`}
+        </li>`).join("") + `
+        <li><button type="button" class="flex aspect-[4/5] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line-strong text-ink-subtle hover:border-module-300 hover:text-module-700"><span class="text-xl" aria-hidden="true">＋</span><span class="text-caption">再放幾張</span></button></li>`;
+
+      // ---------- Step 3：每張截圖的進度 ----------
+      const jobs = [
+        { f: "IMG_0410.jpg", st: "done", sub: "看起來是<b class='text-ink-muted'>總覽頁</b> · 讀到 3 筆" },
+        { f: "IMG_0420.jpg", st: "fail", sub: "沒讀到保單資料，可能是太模糊，或不是保單頁面。" },
+        { f: "IMG_0412.jpg", st: "run" },
+        { f: "IMG_0415.jpg", st: "wait", sub: "排隊中" },
+      ];
+      const jobRight = {
+        done: `<span class="-rotate-6 rounded-full border-2 border-ok bg-surface px-2 py-0.5 text-caption font-bold text-ok-text">讀好了</span>`,
+        fail: `<div class="flex items-center gap-2"><button type="button" class="rounded-full border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-muted hover:bg-canvas">再試一次</button><button type="button" class="rounded-full px-3 py-1 text-xs font-semibold text-ink-subtle hover:bg-canvas">跳過</button><span class="-rotate-6 rounded-full border-2 border-gap bg-surface px-2 py-0.5 text-caption font-bold text-gap-text">沒讀到</span></div>`,
+        run: `<span class="rounded-full bg-cover-50 px-3 py-1 text-caption font-semibold text-module-700">整理中…</span>`,
+        wait: `<span class="rounded-full border border-dashed border-line-strong px-3 py-1 text-caption font-semibold text-ink-subtle">等一下</span>`,
+      };
+      document.getElementById("jobs").innerHTML = jobs.map((j, i) => `
+        <li class="flex flex-wrap items-center gap-4 rounded-[20px] bg-surface px-4 py-3 shadow-card ring-1 ${j.st === "run" ? "ring-module-300" : "ring-line"} ${j.st === "wait" ? "opacity-70" : ""}">
+          <div class="relative h-14 w-11 shrink-0 ${TILT[i % 4]} rounded-lg bg-surface p-1 shadow-card ring-1 ring-line"><div class="h-full rounded ${shot(i)}"></div></div>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-semibold ${j.st === "wait" ? "text-ink-muted" : "text-ink"}">${j.f}</div>
+            ${j.st === "run"
+              ? `<div class="mt-1.5 h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-canvas"><div class="h-full w-2/5 animate-pulse rounded-full bg-module-400"></div></div>`
+              : `<div class="text-caption ${j.st === "fail" ? "text-gap-text" : "text-ink-subtle"}">${j.sub}</div>`}
+          </div>
+          <div class="shrink-0">${jobRight[j.st]}</div>
+        </li>`).join("");
+      document.getElementById("job-slots").innerHTML = jobs.map((j) => `<i class="h-2.5 flex-1 rounded-full ${
+        j.st === "done" ? "bg-module-500" : j.st === "fail" ? "bg-gap-line" : j.st === "run" ? "animate-pulse bg-module-300" : "border border-dashed border-line-strong bg-surface"}"></i>`).join("");
+
+      // ---------- Step 4：每張卡的變化（卡片標頭同 P-3） ----------
+      const diff = [
+        { no: 2, tier: "看病住院時", name: "住院日額", icon: "bed", unit: "元/日", from: "0", to: "2,000", fs: "gap", ts: "low", open: true, items: [
+          { co: "甲人壽 · 住院醫療日額附約", raw: "住院日額 每日 1,000 元", f: "IMG_0412.jpg", amt: "＋1,000" },
+          { co: "乙產險 · 健康保險", raw: "病房費限額 2,000／日", f: "IMG_0415.jpg", amt: "＋1,000", unsure: "截圖寫「2,000／日」，但算成 1,000，請看一下哪個才對。" },
+          { co: "甲人壽 · 保單總覽（住院）", f: "IMG_0410.jpg", amt: "1,000", out: true },
+        ] },
+        { no: 3, tier: "看病住院時", name: "意外實支", icon: "bandage", unit: "萬", from: "0", to: "10", fs: "gap", ts: "low", items: [
+          { co: "丙產險 · 傷害醫療實支附約", raw: "傷害醫療保險金 限額 100,000 元", f: "IMG_0410.jpg", amt: "＋10" },
+        ] },
+        { no: 1, tier: "看病住院時", name: "醫療實支", icon: "medical", unit: "萬", from: "20", to: "30", fs: "low", ts: "ok", items: [
+          { co: "甲人壽 · 實支實付醫療附約", raw: "住院醫療費用 限額 100,000 元", f: "IMG_0412.jpg", amt: "＋10" },
+        ] },
+      ];
+      const row = (it) => {
+        if (it.out) return `
+          <li class="flex items-start gap-3 bg-canvas/60 px-4 py-3 sm:px-5">
+            <input type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-cover-600" aria-label="算進去" />
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold text-ink-subtle line-through">${it.co}</div>
+              <div class="text-caption text-ink-subtle">沒算進去：和明細頁重複了 · ${it.f}</div>
+            </div>
+            <span class="shrink-0 text-sm tabular-nums text-ink-subtle">${it.amt}</span>
+          </li>`;
+        return `
+          <li class="flex items-start gap-3 px-4 py-3 sm:px-5 ${it.unsure ? "border-l-4 border-dashed border-l-src-uncertain" : ""}">
+            <input type="checkbox" checked class="mt-1 h-4 w-4 shrink-0 accent-cover-600" aria-label="算進去" />
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">${it.co}
+                ${it.unsure
+                  ? `<span class="rounded-full border border-dashed border-src-uncertain px-2 py-px text-caption font-medium text-ink-muted">? 再確認</span>`
+                  : `<span class="rounded-full bg-canvas px-2 py-px text-caption font-medium text-src-ai">✦ AI 讀的</span>`}
+              </div>
+              <div class="text-caption text-ink-subtle">截圖寫：「${it.raw}」· ${it.f}</div>
+              ${it.unsure ? `<div class="mt-1 text-caption text-ink-muted">${it.unsure}</div>` : ""}
+            </div>
+            <span class="shrink-0 text-sm font-semibold tabular-nums text-ink">${it.amt}</span>
+          </li>`;
+      };
+      document.getElementById("diff").innerHTML = diff.map((b, i) => `
+        <div class="relative">
+          <span class="absolute -top-2.5 left-12 z-10 h-5 w-14 -rotate-3 rounded-sm ${TAPE[i % 4]}" aria-hidden="true"></span>
+          <details ${b.open ? "open" : ""} class="group overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line">
+            <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 ${S[b.ts].band} px-4 py-3 sm:px-5">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface ${S[b.ts].text} shadow-card">${svg(b.icon)}</span>
+              <div class="min-w-0">
+                <div class="text-caption font-semibold tabular-nums ${S[b.ts].text}">No.${String(b.no).padStart(2, "0")} · ${b.tier}</div>
+                <b class="text-base text-ink">${b.name}</b>
+              </div>
+              <span class="ml-auto flex items-baseline gap-1.5 text-sm tabular-nums">
+                <span class="text-ink-subtle">${b.from}</span><span class="text-ink-subtle" aria-hidden="true">→</span><b class="text-lg text-ink">${b.to}</b><span class="text-caption text-ink-subtle">${b.unit}</span>
+              </span>
+              <span class="flex items-center gap-1.5">${stamp(b.fs, "opacity-50")}<span class="text-ink-subtle" aria-hidden="true">→</span>${stamp(b.ts, "-rotate-6 shadow-card")}</span>
+              <span class="text-ink-subtle transition group-open:rotate-180" aria-hidden="true">▾</span>
+            </summary>
+            <ul class="divide-y divide-line">${b.items.map(row).join("")}</ul>
+          </details>
+        </div>`).join("");
+
+      // ---------- Step 5：收進圖鑑 ----------
+      document.getElementById("slots-before").innerHTML = slots(7, [2, 3, 5]);
+      document.getElementById("slots-after").innerHTML = slots(7, [5]);
+      document.getElementById("updated").innerHTML = [
+        { no: 1, name: "醫療實支", desc: "住院花費能報多少", value: "30 萬", icon: "medical", s: "ok" },
+        { no: 2, name: "住院日額", desc: "住院一天能領多少", value: "2,000/日", icon: "bed", s: "low", recheck: true },
+        { no: 3, name: "意外實支", desc: "受傷看病能報多少", value: "10 萬", icon: "bandage", s: "low" },
+      ].map((i) => coverCard({ label: `No.0${i.no}`, icon: i.icon, title: i.name, desc: i.desc, value: i.value, tone: i.s, recheck: i.recheck })).join("");
+      document.getElementById("tally").innerHTML = [
+        ["ok", 1, 2], ["low", 3, 4], ["gap", 3, 1],
+      ].map(([s, a, b], i) => `
+        <div class="${TILT[i]} relative rounded-[20px] bg-surface p-4 pt-5 shadow-card ring-1 ring-line">
+          ${stamp(s, "-rotate-6")}
+          <div class="mt-3 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">${a} →</span> ${b} <span class="text-sm font-medium text-ink-subtle">張</span></div>
+        </div>`).join("") + `
+        <div class="${TILT[3]} relative rounded-[20px] bg-surface p-4 pt-5 shadow-card ring-1 ring-line outline-2 outline-dashed outline-offset-2 outline-src-uncertain">
+          <span class="inline-block -rotate-6 rounded-full border-2 border-dashed border-src-uncertain bg-surface px-2 py-0.5 text-caption font-bold text-ink-muted">再確認</span>
+          <div class="mt-3 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">0 →</span> 1 <span class="text-sm font-medium text-ink-subtle">張</span></div>
+        </div>`;
+
+      // ---------- 步驟切換（看稿用） ----------
+      const labels = ["通關密碼", "放截圖", "AI 整理中", "看看結果", "收進圖鑑"];
+      const nextText = { 1: "確認，下一步", 2: "開始整理 4 張", 3: "整理中…", 4: "下一步", 5: "收進圖鑑" };
       const notes = {
-        1: "Passcode 只記在這個分頁",
-        2: "4 張中 1 張已解析過，會自動略過",
-        3: "全部跑完後才能進到下一步",
-        4: "勾選狀態會一起寫入，之後也能在區塊裡修改",
-        5: "寫入後回到保障圖鑑，並標出有變動的區塊",
+        1: "通關密碼只記在這個分頁",
+        2: "5 張裡有 1 張之前整理過，會自動跳過",
+        3: "全部跑完就能看結果",
+        4: "勾選的狀態會一起收進去，之後也能在卡片裡改",
+        5: "收進去後回到圖鑑，有更新的卡會亮一下",
       };
       const footer = document.querySelector("footer");
       const ack = document.getElementById("privacy-ack");
       const dz = document.getElementById("dropzone");
-      let step = 2;
+      let step = +(location.hash.slice(1)) || 2;
 
       function render() {
         document.querySelectorAll("[data-step]").forEach((s) => s.classList.toggle("hidden", +s.dataset.step !== step));
         document.querySelectorAll("[data-step-ind]").forEach((li) => {
-          const n = +li.dataset.stepInd;
+          const n = +li.dataset.stepInd, done = n < step, cur = n === step;
           const dot = li.querySelector("[data-dot]");
-          const label = li.querySelector("[data-label]");
-          const done = n < step, cur = n === step;
           dot.textContent = done ? "✓" : n;
-          dot.className = `flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-            done ? "bg-module-100 text-module-700" : cur ? "bg-module-600 text-white" : "border border-line-strong text-ink-subtle"
-          }`;
-          label.className = cur ? "font-semibold text-ink" : done ? "text-ink-muted" : "text-ink-subtle";
+          dot.className = `flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${done ? "bg-cover-100 text-module-700" : cur ? "bg-module-600 text-white" : "border border-dashed border-line-strong text-ink-subtle"}`;
+          li.classList.toggle("bg-cover-50", cur);
+          li.querySelector("[data-label]").className = cur ? "font-semibold text-ink" : done ? "text-ink-muted" : "text-ink-subtle";
           if (cur) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
         });
-        document.getElementById("m-step-label").textContent = `步驟 ${step} / 5 · ${labels[step - 1]}`;
-        document.querySelectorAll("#m-segments i").forEach((i, idx) => {
-          i.className = `h-1 rounded-full ${idx < step ? "bg-module-500" : "bg-slate-200"}`;
-        });
+        document.getElementById("m-step-label").textContent = `第 ${step} 步 / 共 5 步 · ${labels[step - 1]}`;
+        document.getElementById("m-segments").innerHTML = labels
+          .map((_, i) => `<i class="h-2 flex-1 rounded-full ${i < step ? "bg-module-500" : "border border-dashed border-line-strong bg-surface"}"></i>`).join("");
         document.querySelectorAll("#review-steps button").forEach((b) => {
           b.classList.toggle("bg-module-600", +b.dataset.goto === step);
           b.classList.toggle("text-white", +b.dataset.goto === step);
         });
-        // Step 1 用卡片內按鈕，不顯示底部列
         footer.classList.toggle("hidden", step === 1);
         document.getElementById("foot-note").textContent = notes[step];
         document.getElementById("btn-back").textContent = step === 2 ? "取消" : "上一步";
         const next = document.getElementById("btn-next");
         next.textContent = nextText[step];
         next.disabled = (step === 2 && !ack.checked) || step === 3;
+        history.replaceState(null, "", `#${step}`);
         window.scrollTo({ top: 0 });
       }
 
@@ -421,8 +396,8 @@
       });
       document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => { step = +b.dataset.goto; render(); }));
       document.querySelector("[data-next]").addEventListener("click", () => { step = 2; render(); });
-      document.getElementById("btn-next").addEventListener("click", () => { if (step < 5) { step++; render(); } else location.href = "p2-dashboard.html"; });
-      document.getElementById("btn-back").addEventListener("click", () => { if (step === 2) location.href = "p2-dashboard.html"; else { step--; render(); } });
+      document.getElementById("btn-next").addEventListener("click", () => { if (step < 5) { step++; render(); } else location.href = "p2-collection.html"; });
+      document.getElementById("btn-back").addEventListener("click", () => { if (step === 2) location.href = "p2-collection.html"; else { step--; render(); } });
       render();
     </script>
   </body>

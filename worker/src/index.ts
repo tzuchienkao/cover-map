@@ -21,7 +21,11 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, X-Admin-Passcode",
 };
 
-const SYSTEM_PROMPT = `你是一位台灣保單健診助手，請一律使用「繁體中文」，將圖片中的保險項目依以下 7 個固定分類拆分成多個物件放進 blocks 陣列中（每個分類一個獨立物件，有看到才輸出，不要把所有項目塞進同一個物件）：
+const SYSTEM_PROMPT = `你是一位台灣保單健診助手，請一律使用「繁體中文」，先判斷這張截圖屬於哪種頁面：
+- "summary"：保險存摺總覽、各家保單合計頁、或綜合保障摘要頁。
+- "detail"：單家保險公司的保單明細頁、主約/附約列表、或條款保障內容頁。
+
+接著將圖片中的保險項目依以下 7 個固定分類拆分成多個物件放進 blocks 陣列中（每個分類一個獨立物件，有看到才輸出，不要把所有項目塞進同一個物件）：
 1. "long_term_care"（(失能)長照，單位 "元/月"）
 2. "critical_illness"（重大傷病 / 重疾，單位 "萬元"）
 3. "cancer"（癌症一次金，單位 "萬元"）
@@ -32,14 +36,16 @@ const SYSTEM_PROMPT = `你是一位台灣保單健診助手，請一律使用「
 
 輸出規則：
 - 必須輸出單行合法純 JSON（不要換行、不要 Markdown 標記、不要保留範例佔位文字）。
+- 最外層必須包含 "screenshot_type"（只能填 "summary" 或 "detail"）與 "blocks" 陣列。
 - 圖片中出現的所有主約與附約請盡量完整擷取，不要遺漏畫面下方的險種。
 - 嚴禁自行放大單位或腦補類別：若圖片寫「500元」且未寫明「身故」或「壽險」，不可猜成「50萬元壽險」；醫療／住院／終身健康險的小額數字（如 500 元）或「3 單位」請歸入對應醫療分類（或標為 "uncertain" 並保留原數字／原文字），交由使用者確認。
-- 每個區塊的 "current_value" 請依圖片數字填入（單位為萬元時請換算成萬，例如 2,250,000 元 = 225）；"status" 只能填 "sufficient"、"uncertain"、"low" 或 "missing"。
+- 每個區塊的 "current_value" 與每筆 item 的 "amount" 請依圖片數字換算成該分類單位（例如單位為萬元時，2,250,000 元 = 225；無法確定則填 0）；"status" 只能填 "sufficient"、"uncertain"、"low" 或 "missing"。
+- 歸類到 "long_term_care"（單位 "元/月"）時：若圖片寫「月給付／每月」直接填入元數；若寫「年給付／每年給付」（例如 4.16 萬元/年 或 41,600 元/年），請除以 12 換算成「元/月」（約 3467，四捨五入取整數）；若為「一次金／元/次」無法確定月領額度，請填 0 並將狀態標為 "uncertain"。
 - 若看到「反灰」或「尚未保障」，代表無該項保障，請計為 0。
 - 壽險不須區分傳統型或投資型，直接合併計算一般身故保障。
 
 輸出格式範例：
-{"blocks":[{"id":"life","label":"壽險 / 身故保障","unit":"萬元","current_value":971.51,"status":"sufficient","gap_summary":"一般身故保障約 971.51 萬元","items":[{"company":"總覽","name":"一般身故","raw_text":"971.51萬元","included":true}]},{"id":"long_term_care","label":"(失能)長照","unit":"元/月","current_value":3474,"status":"low","gap_summary":"長照與失能合計約 3,474 元/月","items":[{"company":"總覽","name":"長照與失能","raw_text":"974+2500元/月","included":true}]}]}`;
+{"screenshot_type":"summary","blocks":[{"id":"life","label":"壽險 / 身故保障","unit":"萬元","current_value":971.51,"status":"sufficient","gap_summary":"一般身故保障約 971.51 萬元","items":[{"company":"總覽","name":"一般身故","raw_text":"971.51萬元","amount":971.51,"included":true}]},{"id":"long_term_care","label":"(失能)長照","unit":"元/月","current_value":3474,"status":"low","gap_summary":"長照與失能合計約 3,474 元/月","items":[{"company":"總覽","name":"長照與失能","raw_text":"974+2500元/月","amount":3474,"included":true}]}]}`;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -124,11 +130,18 @@ export default {
         // 相容模型把結果包成陣列 [{ blocks: [...] }] 的情況
         const normalized = Array.isArray(parsed)
           ? {
+              screenshot_type:
+                parsed.find((entry: any) => entry?.screenshot_type)?.screenshot_type ??
+                "detail",
               blocks: parsed.flatMap((entry: any) =>
                 Array.isArray(entry?.blocks) ? entry.blocks : []
               ),
             }
           : parsed;
+
+        if (normalized && normalized.screenshot_type !== "summary") {
+          normalized.screenshot_type = "detail";
+        }
 
         // 用固定字典覆寫 label 與 unit，避免模型產生錯字或簡體字
         if (Array.isArray(normalized?.blocks)) {

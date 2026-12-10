@@ -19,6 +19,7 @@
       - 排版：卡片本身排成金字塔（頂 1／中 2／底 3），右側壽險為責任支柱；不另畫三角形底圖
       - 分層名稱改成「什麼時候用得到」：老了需要照顧時／生大病時／看病住院時／留給家人的
       - 點任一張卡 → P-3 原地編輯
+      - 範例模式（網址加 ?demo，P-1「先看看範例」進來）：頂部 DemoBanner＋「範例」印章、標題改「範例圖鑑」、頁首副標改「範例資料」；「開始收集我的」→ P-4
       - 元件拆分：CollectionHeader / CoverPyramid / CoverCard（含空卡與支柱，見 shared/cards.js）/ MfFooter
     -->
   </head>
@@ -29,7 +30,7 @@
         <img src="/brand/icon-01-covermap.svg" alt="" class="h-10 w-10 shrink-0" />
         <div class="min-w-0">
           <h1 class="truncate text-lg font-bold tracking-tight text-ink">CoverMap 保障圖鑑</h1>
-          <p class="hidden text-caption text-ink-subtle sm:block">自動存在這台裝置 · 今天 14:32</p>
+          <p id="save-note" class="hidden text-caption text-ink-subtle sm:block">自動存在這台裝置 · 今天 14:32</p>
         </div>
         <div class="ml-auto hidden items-center gap-2 lg:flex">
           <a href="p4-ai-parse.html" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">＋ 加入保單</a>
@@ -42,10 +43,18 @@
       <!-- 滿版白色半透明底襯（同 P-1） -->
       <section class="border-b border-line/70 bg-surface/50">
       <div class="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
+        <!-- DemoBanner：只在範例模式出現 -->
+        <div id="demo-banner" role="note" class="relative mb-8 hidden flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] bg-surface py-3.5 pl-5 pr-4 shadow-card ring-1 ring-line">
+          <span class="absolute -top-2.5 left-10 h-5 w-14 -rotate-3 rounded-sm bg-star/35" aria-hidden="true"></span>
+          <span class="shrink-0 -rotate-6 rounded-full border-2 border-dashed border-src-demo bg-surface px-2.5 py-0.5 text-sm font-bold text-src-demo">範例</span>
+          <p class="min-w-0 flex-1 text-sm text-ink-muted"><b class="text-ink">這是範例圖鑑</b>，數字都是假的，隨便點都沒關係，也不會用到 AI 額度。</p>
+          <a href="p4-ai-parse.html#1" class="w-full rounded-full bg-module-600 px-5 py-2 text-center text-sm font-semibold text-white shadow-card hover:bg-module-700 sm:w-auto">開始收集我的 →</a>
+        </div>
+
         <!-- CollectionHeader -->
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p class="text-caption font-semibold text-module-700">我的保障圖鑑</p>
+            <p id="book-label" class="text-caption font-semibold text-module-700">我的保障圖鑑</p>
             <h2 class="mt-1 text-[26px] font-bold text-ink sm:text-[30px]">收集到 <span class="tabular-nums text-module-600">6</span><span class="text-ink-subtle"> / 7</span> 張</h2>
             <p class="mt-1 text-sm text-ink-muted">再收集 <span class="relative font-bold text-ink">1 張<svg class="absolute -bottom-1 left-0 h-2 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span> 就集滿了</p>
           </div>
@@ -65,7 +74,7 @@
 
       <!-- 頁尾 -->
       <footer class="mx-auto mt-8 flex max-w-6xl px-4 sm:px-8 lg:px-10 flex-col gap-2 text-caption text-ink-subtle sm:flex-row sm:items-center sm:justify-between">
-        <span>機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具及遮蔽責任</span>
+        <span>機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</span>
         <a href="#" class="inline-flex items-center gap-1.5 self-start rounded-full py-0.5 pl-1 pr-2 text-ink-muted hover:bg-surface hover:text-ink sm:self-auto">
           <img src="/brand/logo-mapfolio-icon.svg" alt="" class="h-5 w-5" />
           <span class="font-semibold">拾財探集</span>
@@ -86,6 +95,14 @@
       // 卡片、金字塔、進度格都來自共用模組，P-1 使用同一份
       import { coverPyramid, slots, SAMPLE } from "./shared/cards.js";
       document.getElementById("cover-pyramid").innerHTML = coverPyramid(SAMPLE);
+
+      // 範例模式（看稿用：?demo）
+      if (new URLSearchParams(location.search).has("demo")) {
+        const banner = document.getElementById("demo-banner");
+        banner.classList.remove("hidden"); banner.classList.add("flex");
+        document.getElementById("book-label").textContent = "範例圖鑑";
+        document.getElementById("save-note").textContent = "範例資料 · 開始收集後會換成你的";
+      }
       document.getElementById("slots").innerHTML = slots(7, [5]);
     </script>
   </body>

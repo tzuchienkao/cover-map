@@ -47,7 +47,7 @@
 
       const footer = `
         <footer class="mx-auto mt-8 flex max-w-6xl flex-col gap-2 px-4 pb-10 text-caption text-ink-subtle sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <span>機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具及遮蔽責任</span>
+          <span>機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</span>
           <span class="inline-flex items-center gap-1.5 self-start text-ink-muted sm:self-auto"><img src="/brand/logo-mapfolio-icon.svg" alt="" class="h-5 w-5" /><span class="font-semibold">拾財探集</span><span class="rounded-full border-[1.5px] border-cover-500 bg-white px-1.5 font-semibold text-cover-600 tabular-nums">01</span></span>
         </footer>`;
       const p2Header = (sub) => `
@@ -175,7 +175,7 @@
               <p id="pc-err" class="mt-2 flex items-center gap-1.5 text-sm font-semibold text-gap-text"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-gap text-xs text-white" aria-hidden="true">×</span>通關密碼不正確，請再確認一次</p>
               ${note("UNAUTHORIZED（401）· 不顯示剩餘次數（W6）")}
               <button type="button" class="mt-6 w-full rounded-full bg-module-600 px-4 py-3 text-sm font-semibold text-white shadow-card hover:bg-module-700">確認，下一步</button>
-              <p class="mt-5 border-t border-dashed border-line-strong pt-4 text-center text-sm text-ink-muted">沒有通關密碼？<a href="p2-collection.html" class="font-semibold text-module-700 hover:underline">先看看範例</a>，或 <a href="#" class="font-semibold text-module-700 hover:underline">自己輸入金額</a></p>
+              <p class="mt-5 border-t border-dashed border-line-strong pt-4 text-center text-sm text-ink-muted">沒有通關密碼？<a href="p2-collection.html?demo" class="font-semibold text-module-700 hover:underline">先看看範例</a>，或 <a href="#" class="font-semibold text-module-700 hover:underline">自己輸入金額</a></p>
             </div>
           </div>`) ;
       }

@@ -374,7 +374,7 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 風格：A2 圖鑑卡牌 × A1 手帳點綴、金字塔排版、滿版白色半透明底襯（見 §4「風格方向」）。卡片、金字塔、進度格與範例資料集中在 `frontend/mockups/shared/cards.js`，各頁共用同一個 CoverCard。
 
 - [x] P-1 首頁：`p1-landing.html`（採提案 2「空格等你收集」；三案比較保留在 `p1-proposals.html`）
-- [x] P-2 圖鑑主畫面：`p2-collection.html`（「加入保單」→ P-4、「我的資料」→ P-5）
+- [x] P-2 圖鑑主畫面：`p2-collection.html`（「加入保單」→ P-4、「我的資料」→ P-5；範例模式 `?demo` 顯示「範例」印章橫幅與「開始收集我的」→ P-4）
 - [x] P-3 卡片編輯：`p3-edit.html`（A+C 再確認提示）
 - [x] P-4 加入保單（AI 解析 5 步）：`p4-ai-parse.html`（範例數字與 P-2 一致：4/7 → 6/7）
 - [x] P-5 我的資料：`p5-data.html`（抽屜、匯入預覽、清空確認）

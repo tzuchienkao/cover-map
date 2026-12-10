@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mapfolio Tokens</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/logo-mapfolio-icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="bg-map-grid antialiased" data-module="cover">
+    <main class="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+      <!-- Header -->
+      <header class="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface p-5 shadow-card">
+        <img src="/brand/logo-mapfolio-icon.svg" alt="Mapfolio" class="h-12 w-12" />
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-full border-[1.5px] border-cover-500 bg-white px-2.5 py-0.5 text-xs font-semibold text-cover-600 tabular-nums">01</span>
+            <span class="text-xs text-ink-subtle">Design Tokens v0.1 · Step 1</span>
+          </div>
+          <h1 class="mt-1 text-2xl font-bold">Mapfolio 拾財探集 · Token 預覽</h1>
+          <p class="text-sm text-ink-muted">來源：<code>src/styles/tokens.css</code>，所有樣本皆直接使用 Tailwind utility 渲染。</p>
+        </div>
+      </header>
+
+      <!-- Brand assets -->
+      <section class="rounded-card border border-line bg-surface p-6 shadow-card">
+        <h2 class="text-lg font-bold">品牌資產 <span class="text-sm font-normal text-ink-subtle">frontend/public/brand</span></h2>
+        <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
+          <figure class="text-center"><img src="/brand/logo-mapfolio-icon.svg" alt="" class="mx-auto h-24" /><figcaption class="mt-2 text-caption text-ink-subtle">Mapfolio</figcaption></figure>
+          <figure class="text-center"><img src="/brand/icon-01-covermap.svg" alt="" class="mx-auto h-24" /><figcaption class="mt-2 text-caption text-ink-subtle">01 CoverMap</figcaption></figure>
+          <figure class="text-center"><img src="/brand/icon-02-flowmap.svg" alt="" class="mx-auto h-24" /><figcaption class="mt-2 text-caption text-ink-subtle">02 FlowMap</figcaption></figure>
+          <figure class="text-center"><img src="/brand/icon-03-assetmap.svg" alt="" class="mx-auto h-24" /><figcaption class="mt-2 text-caption text-ink-subtle">03 AssetMap</figcaption></figure>
+          <figure class="text-center"><img src="/brand/icon-04-retiremap.svg" alt="" class="mx-auto h-24" /><figcaption class="mt-2 text-caption text-ink-subtle">04 RetireMap</figcaption></figure>
+        </div>
+        <div class="mt-5 flex flex-wrap items-end gap-6 border-t border-line pt-4">
+          <div class="text-center"><img src="/brand/icon-01-covermap.svg" alt="" class="h-8 w-8" /><div class="text-caption text-ink-subtle">32px</div></div>
+          <div class="text-center"><img src="/brand/icon-01-covermap.svg" alt="" class="h-4 w-4" /><div class="text-caption text-ink-subtle">16px</div></div>
+          <p class="text-xs text-ink-muted">favicon 縮小測試（B-2）：請目視確認 16px 時盾牌與打勾是否仍可辨識；若不行，需另做去掉網格與虛線的簡化版。</p>
+        </div>
+      </section>
+
+      <!-- Module scales -->
+      <section class="rounded-card border border-line bg-surface p-6 shadow-card">
+        <h2 class="text-lg font-bold">模組色階</h2>
+        <p class="mt-1 text-xs text-ink-muted">數字為對白底對比度。<b>AA</b> ≥ 4.5（內文）、<b>AA-L</b> ≥ 3（大字／圖示）。外框 = 品牌原色（300 / 400 / 500 / 600）。</p>
+        <div id="scales" class="mt-4 space-y-4"></div>
+      </section>
+
+      <!-- Neutrals -->
+      <section class="rounded-card border border-line bg-surface p-6 shadow-card">
+        <h2 class="text-lg font-bold">中性色與品牌點綴</h2>
+        <div id="neutrals" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5"></div>
+      </section>
+
+      <!-- Semantic -->
+      <section class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-card border border-line bg-surface p-6 shadow-card">
+          <h2 class="text-lg font-bold">達標燈號</h2>
+          <p class="mt-1 text-xs text-ink-muted">維持綠／黃／紅，但一律搭配圖示與文字；色值不使用模組色。</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-ok-line bg-ok-bg px-2.5 py-1 text-xs font-semibold text-ok-text">✓ 充足</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-low-line bg-low-bg px-2.5 py-1 text-xs font-semibold text-low-text">! 偏低</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-gap-line bg-gap-bg px-2.5 py-1 text-xs font-semibold text-gap-text">× 缺口</span>
+          </div>
+          <div class="mt-4 flex gap-3">
+            <span class="h-3 w-3 rounded-full bg-ok"></span><span class="h-3 w-3 rounded-full bg-low"></span><span class="h-3 w-3 rounded-full bg-gap"></span>
+            <span class="text-caption text-ink-subtle">dot 色（非文字用）</span>
+          </div>
+        </div>
+        <div class="rounded-card border border-line bg-surface p-6 shadow-card">
+          <h2 class="text-lg font-bold">資料可信度</h2>
+          <p class="mt-1 text-xs text-ink-muted">與燈號分離；「待確認」以虛線框表示，不占用黃色。</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-src-ai">✦ AI 推估</span>
+            <span class="inline-flex items-center gap-1 rounded-md border border-dashed border-src-uncertain px-2 py-0.5 text-xs font-medium text-ink-muted">? 待確認</span>
+            <span class="inline-flex items-center gap-1 rounded-md bg-module-50 px-2 py-0.5 text-xs font-semibold text-src-verified">✓ 已核對</span>
+            <span class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs font-medium text-src-demo">範例資料</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Typography -->
+      <section class="rounded-card border border-line bg-surface p-6 shadow-card">
+        <h2 class="text-lg font-bold">字體 <span class="text-sm font-normal text-ink-subtle">Inter + Noto Sans TC · tabular-nums</span></h2>
+        <div class="mt-4 space-y-3">
+          <div class="flex items-baseline gap-4"><span class="w-28 shrink-0 text-caption text-ink-subtle">display 36</span><span class="text-display">拾財探集 Mapfolio</span></div>
+          <div class="flex items-baseline gap-4"><span class="w-28 shrink-0 text-caption text-ink-subtle">h1 24 bold</span><span class="text-2xl font-bold">CoverMap 保障圖鑑</span></div>
+          <div class="flex items-baseline gap-4"><span class="w-28 shrink-0 text-caption text-ink-subtle">h3 16 bold</span><span class="text-base font-bold">重大傷病 / 重疾</span></div>
+          <div class="flex items-baseline gap-4"><span class="w-28 shrink-0 text-caption text-ink-subtle">body 14</span><span class="text-sm text-ink-muted">先抓缺口，再點區塊原地微調。所有保單明細僅留存於你的瀏覽器。</span></div>
+          <div class="flex items-baseline gap-4"><span class="w-28 shrink-0 text-caption text-ink-subtle">caption 11</span><span class="text-caption text-ink-subtle">來源：IMG_2041.jpg · 保單明細</span></div>
+        </div>
+        <div class="mt-6 grid gap-4 sm:grid-cols-2">
+          <div class="rounded-control border border-line p-4">
+            <div class="text-caption text-ink-subtle">tabular-nums（建議）</div>
+            <div class="mt-1 space-y-0.5 text-right text-number-md font-bold tabular-nums">
+              <div>1,111.11</div><div>945.14</div><div>30,000</div>
+            </div>
+          </div>
+          <div class="rounded-control border border-line p-4">
+            <div class="text-caption text-ink-subtle">proportional（預設）</div>
+            <div class="mt-1 space-y-0.5 text-right text-number-md font-bold">
+              <div>1,111.11</div><div>945.14</div><div>30,000</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Radius & elevation -->
+      <section class="rounded-card border border-line bg-surface p-6 shadow-card">
+        <h2 class="text-lg font-bold">圓角與層級</h2>
+        <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div class="rounded-control border border-line bg-canvas p-4 text-center text-xs">rounded-control<br /><b>12px</b></div>
+          <div class="rounded-card border border-line bg-canvas p-4 text-center text-xs">rounded-card<br /><b>16px</b></div>
+          <div class="rounded-panel border border-line bg-canvas p-4 text-center text-xs">rounded-panel<br /><b>24px</b></div>
+          <div class="rounded-full border border-line bg-canvas p-4 text-center text-xs">rounded-full<br /><b>pill</b></div>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div class="rounded-card bg-surface p-4 text-center text-xs shadow-card">shadow-card</div>
+          <div class="rounded-card bg-surface p-4 text-center text-xs shadow-hover">shadow-hover</div>
+          <div class="rounded-card bg-surface p-4 text-center text-xs shadow-toast">shadow-toast</div>
+          <div class="rounded-card bg-surface p-4 text-center text-xs shadow-overlay">shadow-overlay</div>
+        </div>
+      </section>
+
+      <!-- Sample card -->
+      <section class="rounded-card border border-line bg-surface p-6 shadow-card">
+        <h2 class="text-lg font-bold">組合樣本：CoverBlockCard（示意，非定稿）</h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-3">
+          <button type="button" class="group rounded-card border border-line bg-surface p-4 text-left shadow-card transition duration-200 ease-standard hover:border-module-400 hover:shadow-hover">
+            <div class="flex items-center justify-between"><span class="text-xs font-semibold text-module-700">中層｜大額一次金</span><span class="rounded-full border border-ok-line bg-ok-bg px-2 py-0.5 text-xs font-semibold text-ok-text">✓ 充足</span></div>
+            <h3 class="mt-1.5 text-base font-bold group-hover:text-module-700">癌症一次金</h3>
+            <div class="mt-2 flex items-baseline gap-1.5"><span class="text-number-md font-bold tabular-nums">106</span><span class="text-xs text-ink-subtle">萬元</span><span class="ml-auto text-xs text-ink-subtle tabular-nums">目標 100</span></div>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full w-full rounded-full bg-module-500"></div></div>
+            <div class="mt-2"><span class="rounded-md bg-module-50 px-2 py-0.5 text-caption font-semibold text-src-verified">✓ 已核對</span></div>
+          </button>
+          <button type="button" class="group rounded-card border border-line bg-surface p-4 text-left shadow-card transition duration-200 ease-standard hover:border-module-400 hover:shadow-hover">
+            <div class="flex items-center justify-between"><span class="text-xs font-semibold text-module-700">底層｜基礎醫療</span><span class="rounded-full border border-low-line bg-low-bg px-2 py-0.5 text-xs font-semibold text-low-text">! 偏低</span></div>
+            <h3 class="mt-1.5 text-base font-bold group-hover:text-module-700">意外實支實付</h3>
+            <div class="mt-2 flex items-baseline gap-1.5"><span class="text-number-md font-bold tabular-nums">5</span><span class="text-xs text-ink-subtle">萬元</span><span class="ml-auto text-xs text-ink-subtle tabular-nums">目標 10</span></div>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full w-1/2 rounded-full bg-low"></div></div>
+            <div class="mt-2"><span class="rounded-md bg-slate-100 px-2 py-0.5 text-caption font-medium text-src-ai">✦ AI 推估</span></div>
+          </button>
+          <button type="button" class="group rounded-card border-2 border-dashed border-src-uncertain bg-surface p-4 text-left shadow-card transition duration-200 ease-standard hover:border-module-400 hover:shadow-hover">
+            <div class="flex items-center justify-between"><span class="text-xs font-semibold text-module-700">頂層｜風險防護</span><span class="rounded-full border border-gap-line bg-gap-bg px-2 py-0.5 text-xs font-semibold text-gap-text">× 缺口</span></div>
+            <h3 class="mt-1.5 text-base font-bold group-hover:text-module-700">(失能)長照</h3>
+            <div class="mt-2 flex items-baseline gap-1.5"><span class="text-number-md font-bold tabular-nums">3,474</span><span class="text-xs text-ink-subtle">元/月</span><span class="ml-auto text-xs text-ink-subtle tabular-nums">目標 30,000</span></div>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full w-[12%] rounded-full bg-gap"></div></div>
+            <div class="mt-2"><span class="rounded-md border border-dashed border-src-uncertain px-2 py-0.5 text-caption font-medium text-ink-muted">? 待確認</span></div>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // 由 CSS 變數讀取實際 Token 值並計算對白底對比度（確保文件與 tokens.css 不會分歧）
+      const css = getComputedStyle(document.documentElement);
+      const v = (n) => css.getPropertyValue(n).trim();
+      function lum(hex) {
+        const c = hex.replace("#", "").match(/../g).map((x) => parseInt(x, 16) / 255)
+          .map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      }
+      const ratio = (a, b = "#ffffff") => {
+        const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
+      };
+      const grade = (r) => (r >= 4.5 ? "AA" : r >= 3 ? "AA-L" : "—");
+      const modules = [
+        ["cover", "01 探索藍 CoverMap"],
+        ["flow", "02 流動綠 FlowMap"],
+        ["asset", "03 收藏黃 AssetMap"],
+        ["retire", "04 未來紫 RetireMap"],
+      ];
+      const steps = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900"];
+      const brandSteps = ["300", "400", "500", "600"];
+      document.getElementById("scales").innerHTML = modules
+        .map(([m, label]) => `
+          <div>
+            <div class="mb-1.5 text-sm font-semibold">${label}</div>
+            <div class="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+              ${steps.map((s) => {
+                const hex = v(`--color-${m}-${s}`);
+                const r = ratio(hex);
+                const fg = r >= 3 ? "#fff" : "#1e293b";
+                const ring = brandSteps.includes(s) ? "outline outline-2 outline-offset-2 outline-slate-300" : "";
+                return `<div class="rounded-control p-2 text-[10px] leading-tight tabular-nums ${ring}" style="background:${hex};color:${fg}">
+                  <div class="font-bold">${s}</div><div>${hex.toUpperCase()}</div><div>${r.toFixed(2)} ${grade(r)}</div></div>`;
+              }).join("")}
+            </div>
+          </div>`)
+        .join("");
+      const neutrals = [
+        ["--color-ink", "ink 標準字"], ["--color-ink-muted", "ink-muted"], ["--color-ink-subtle", "ink-subtle"],
+        ["--color-line-strong", "line-strong"], ["--color-line", "line"], ["--color-canvas", "canvas"],
+        ["--color-divider", "divider"], ["--color-star", "star 星芒"],
+      ];
+      document.getElementById("neutrals").innerHTML = neutrals
+        .map(([n, label]) => {
+          const hex = v(n);
+          const r = ratio(hex);
+          return `<div class="overflow-hidden rounded-control border border-line">
+            <div class="h-12" style="background:${hex}"></div>
+            <div class="p-2 text-[11px] tabular-nums"><div class="font-semibold">${label}</div><div class="text-ink-subtle">${hex.toUpperCase()} · ${r.toFixed(2)}</div></div></div>`;
+        })
+        .join("");
+    </script>
+  </body>
+</html>

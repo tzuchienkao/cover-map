@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CoverMap 保障圖鑑 — Lo-fi Wireframes（P-1 ～ P-6）</title>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<style type="text/tailwindcss">
+  @layer components {
+    .frame-d { @apply w-[1280px] shrink-0 overflow-hidden rounded-md border-2 border-slate-400 bg-white; }
+    .frame-m { @apply w-[375px] shrink-0 overflow-hidden rounded-[28px] border-[6px] border-slate-400 bg-white; }
+    .frame-cap { @apply mb-2 font-mono text-xs text-slate-500; }
+    .chrome { @apply flex items-center gap-2 border-b border-slate-300 bg-slate-100 px-3 py-1.5 text-[11px] text-slate-400; }
+    .ph { @apply flex items-center justify-center border border-dashed border-slate-300 bg-slate-100 text-center text-xs text-slate-400; }
+    .box { @apply rounded-lg border border-slate-300 bg-white; }
+    .btn { @apply inline-flex items-center justify-center gap-1 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-medium text-slate-700; }
+    .btn-p { @apply inline-flex items-center justify-center gap-1 rounded-lg border border-slate-800 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white; }
+    .btn-ghost { @apply inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 underline decoration-dotted; }
+    .btn-danger { @apply inline-flex items-center justify-center gap-1 rounded-lg border-2 border-slate-800 bg-white px-3 py-1.5 text-xs font-bold text-slate-900; }
+    .mk { @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white shadow; }
+    .mk-abs { @apply absolute -left-2.5 -top-2.5 z-10; }
+    .tag { @apply inline-flex items-center gap-0.5 rounded border border-slate-400 bg-white px-1.5 py-px text-[10px] text-slate-600; }
+    .tag-ai { @apply border-dashed; }
+    .st { @apply inline-flex items-center gap-1 rounded-full border border-slate-400 px-2 py-px text-[11px] font-semibold text-slate-700; }
+    .card { @apply relative rounded-xl border border-slate-300 bg-white p-3 text-left; }
+    .card-unsure { @apply border-2 border-dashed border-slate-500; }
+    .bar { @apply h-1.5 w-full overflow-hidden rounded-full bg-slate-200; }
+    .bar > i { @apply block h-full bg-slate-500; }
+    .num { font-variant-numeric: tabular-nums; }
+    .inp { @apply rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-400; }
+    .legend { @apply mt-4 grid grid-cols-1 gap-x-8 gap-y-1.5 rounded-lg border border-slate-300 bg-slate-50 p-4 text-xs text-slate-600 md:grid-cols-2; }
+    .legend li { @apply flex gap-2; }
+    .sec-h { @apply text-xl font-bold text-slate-800; }
+    .sec-sub { @apply mt-1 text-sm text-slate-500; }
+    .scroll-x { @apply overflow-x-auto pb-4; }
+  }
+</style>
+</head>
+<body class="bg-slate-200 text-slate-700 antialiased">
+
+<!-- ============ 頂部導覽 ============ -->
+<nav class="sticky top-0 z-50 border-b border-slate-300 bg-white/95 backdrop-blur">
+  <div class="mx-auto flex max-w-[1340px] flex-wrap items-center gap-2 px-6 py-3 text-xs">
+    <span class="mr-3 font-bold text-slate-800">CoverMap Wireframes · Lo-fi v0.1</span>
+    <a class="btn" href="#p1">P-1 Landing</a>
+    <a class="btn" href="#p2">P-2 Dashboard</a>
+    <a class="btn" href="#p3">P-3 原地編輯</a>
+    <a class="btn" href="#p4">P-4 AI 解析流程</a>
+    <a class="btn" href="#p5">P-5 資料管理</a>
+    <a class="btn" href="#p6">P-6 狀態</a>
+    <a class="btn" href="#oq">Open Questions</a>
+  </div>
+</nav>
+
+<main class="mx-auto max-w-[1340px] space-y-20 px-6 py-10">
+
+  <!-- ============ 說明 ============ -->
+  <section class="rounded-lg border border-slate-300 bg-white p-5 text-sm">
+    <h1 class="text-2xl font-bold text-slate-800">CoverMap 保障圖鑑 — Lo-fi 線框稿</h1>
+    <p class="mt-1 text-slate-500">僅示意版面與流程，灰階、無品牌色。主稿桌機 1280px；P-2～P-4 附 375px 手機稿。所有圖形皆可用 Tailwind utility 與原生 SVG 實作。</p>
+    <div class="mt-4 grid grid-cols-1 gap-4 text-xs md:grid-cols-3">
+      <div class="box p-3">
+        <div class="mb-2 font-semibold text-slate-700">達標燈號（Hi-fi 再上綠／黃／紅）</div>
+        <div class="flex flex-wrap gap-2"><span class="st">✓ 充足</span><span class="st">! 偏低</span><span class="st">× 缺口</span></div>
+        <p class="mt-2 text-slate-500">燈號一律「圖示＋文字」，不單靠顏色。</p>
+      </div>
+      <div class="box p-3">
+        <div class="mb-2 font-semibold text-slate-700">資料可信度（獨立維度）</div>
+        <div class="flex flex-wrap gap-2"><span class="tag tag-ai">✦ AI 推估</span><span class="tag tag-ai">? 待確認</span><span class="tag">✔ 已核對</span><span class="tag">範例</span></div>
+        <div class="mt-2 flex gap-2"><div class="card card-unsure w-24 py-1 text-[10px]">虛線框＝待確認</div><div class="card w-24 py-1 text-[10px]">實線框＝其餘</div></div>
+      </div>
+      <div class="box p-3">
+        <div class="mb-2 font-semibold text-slate-700">標註方式</div>
+        <div class="flex items-center gap-2"><span class="mk">①</span><span class="text-slate-500">編號對應每個畫面下方的 Legend，說明互動或設計意圖。</span></div>
+        <div class="mt-2 flex items-center gap-2"><div class="ph h-6 w-20">placeholder</div><span class="text-slate-500">＝圖片／圖形預留區</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       P-1 Landing / Onboarding
+  ========================================================== -->
+  <section id="p1" class="scroll-mt-20">
+    <h2 class="sec-h">P-1 首次進入（Landing / Onboarding）</h2>
+    <p class="sec-sub">目標：10 秒內理解價值，零門檻進入 Demo；真實解析為次要路徑。</p>
+    <div class="scroll-x mt-4">
+      <div class="frame-cap">Desktop · 1280</div>
+      <div class="frame-d">
+        <div class="chrome">● ● ● <span class="ml-2 rounded bg-white px-2">covermap.pages.dev</span></div>
+        <!-- header -->
+        <div class="relative flex items-center justify-between border-b border-slate-200 px-10 py-4">
+          <span class="mk mk-abs">①</span>
+          <div class="flex items-center gap-3">
+            <div class="ph h-8 w-8 rounded-full">logo</div>
+            <span class="text-sm font-bold text-slate-800">拾財探集 Mapfolio</span>
+          </div>
+          <div class="flex items-center gap-4 text-xs text-slate-500">
+            <span>系列介紹</span><span>隱私說明</span><span class="btn">已有資料？直接進入</span>
+          </div>
+        </div>
+        <!-- hero -->
+        <div class="grid grid-cols-12 gap-10 px-10 py-14">
+          <div class="col-span-6 flex flex-col justify-center">
+            <div class="flex items-center gap-2"><span class="rounded-full border-2 border-slate-500 px-2.5 py-0.5 text-xs font-bold">01</span><span class="text-xs text-slate-500">CoverMap 保障圖鑑</span></div>
+            <h1 class="mt-4 text-4xl font-bold leading-tight text-slate-800">把散落各家的保單，<br />拼成一張保障金字塔</h1>
+            <p class="mt-4 text-base text-slate-500">上傳保單截圖，AI 幫你抓出每一層的保障額度，一眼看出哪裡充足、哪裡還有缺口。</p>
+            <div class="relative mt-8 flex items-center gap-3">
+              <span class="mk mk-abs">②</span>
+              <span class="btn-p px-6 py-3 text-sm">免登入體驗 Demo →</span>
+              <span class="btn px-5 py-3 text-sm">使用 AI 解析我的保單</span>
+              <span class="mk">③</span>
+            </div>
+            <p class="mt-2 text-[11px] text-slate-400">Demo 使用範例保單，不消耗 AI 額度。AI 解析需 Passcode。</p>
+            <div class="relative mt-8 flex items-start gap-3 rounded-lg border border-slate-300 bg-slate-50 p-4">
+              <span class="mk mk-abs">④</span>
+              <div class="ph h-8 w-8 shrink-0 rounded">🔒</div>
+              <div class="text-xs">
+                <div class="font-semibold text-slate-700">你的保單資料只存在這台瀏覽器</div>
+                <div class="mt-0.5 text-slate-500">不需登入、不進伺服器資料庫。截圖僅用於當次 AI 解析，可隨時匯出或清除。</div>
+              </div>
+            </div>
+          </div>
+          <div class="relative col-span-6">
+            <span class="mk mk-abs">⑤</span>
+            <div class="ph h-[380px] rounded-xl">金字塔預覽圖（靜態縮圖或 SVG 動畫：三層＋右側責任支柱，帶燈號）</div>
+          </div>
+        </div>
+        <!-- 3 steps -->
+        <div class="relative grid grid-cols-3 gap-6 border-t border-slate-200 bg-slate-50 px-10 py-10">
+          <span class="mk absolute left-6 top-4">⑥</span>
+          <div class="box p-4"><div class="ph mb-3 h-20">icon</div><div class="text-sm font-semibold">1. 上傳截圖</div><div class="mt-1 text-xs text-slate-500">各家保險 App／網頁的保單總覽或明細截圖，可一次多張。</div></div>
+          <div class="box p-4"><div class="ph mb-3 h-20">icon</div><div class="text-sm font-semibold">2. AI 歸類額度</div><div class="mt-1 text-xs text-slate-500">自動分到 7 個保障區塊；不確定的會標「待確認」。</div></div>
+          <div class="box p-4"><div class="ph mb-3 h-20">icon</div><div class="text-sm font-semibold">3. 點區塊微調</div><div class="mt-1 text-xs text-slate-500">修正金額、排除重複、調整目標，缺口即時更新。</div></div>
+        </div>
+        <!-- series -->
+        <div class="relative flex items-center justify-between border-t border-slate-200 px-10 py-6 text-xs">
+          <span class="mk mk-abs left-6">⑦</span>
+          <span class="font-semibold text-slate-600">Mapfolio 拾財探集系列</span>
+          <div class="flex gap-3">
+            <span class="rounded-full border-2 border-slate-600 px-3 py-1 font-semibold">01 CoverMap 保障圖鑑</span>
+            <span class="rounded-full border border-dashed border-slate-400 px-3 py-1 text-slate-400">02 FlowMap · 規劃中</span>
+            <span class="rounded-full border border-dashed border-slate-400 px-3 py-1 text-slate-400">03 AssetMap · 規劃中</span>
+            <span class="rounded-full border border-dashed border-slate-400 px-3 py-1 text-slate-400">04 RetireMap · 規劃中</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="mk">①</span>系列 Header 簡化版；「已有資料？直接進入」只在 localStorage 已有文件時顯示（或直接略過 Landing）。</li>
+      <li><span class="mk">②</span>主 CTA：一鍵載入範例資料並進入 P-2，全程不需登入、0 API 消耗。</li>
+      <li><span class="mk">③</span>次 CTA：進入 P-4 Stepper 第 ① 步（Passcode）。視覺權重明顯低於主 CTA。</li>
+      <li><span class="mk">④</span>隱私承諾放在 CTA 正下方，降低上傳前的疑慮；連結到完整隱私說明。</li>
+      <li><span class="mk">⑤</span>產品示意圖：可直接用 P-2 金字塔的縮小 SVG，不需另外做插畫。</li>
+      <li><span class="mk">⑥</span>三步驟說明，對應 P-4 流程，建立預期（含「AI 不確定會標示」）。</li>
+      <li><span class="mk">⑦</span>系列導覽（P-7 預留）：02～04 為虛線＋「規劃中」，不可點。</li>
+    </ul>
+  </section>
+
+  <!-- =========================================================
+       P-2 Dashboard
+  ========================================================== -->
+  <section id="p2" class="scroll-mt-20">
+    <h2 class="sec-h">P-2 保障金字塔主畫面（Dashboard）</h2>
+    <p class="sec-sub">桌機稿為「已有真實資料」狀態，示範各種可信度混合；手機稿為「Demo 模式」狀態。</p>
+    <div class="scroll-x mt-4">
+      <div class="flex items-start gap-10">
+        <!-- ---------- Desktop ---------- -->
+        <div>
+          <div class="frame-cap">Desktop · 1280</div>
+          <div class="frame-d">
+            <div class="chrome">● ● ● <span class="ml-2 rounded bg-white px-2">covermap.pages.dev/#/cover</span></div>
+            <!-- App header -->
+            <div class="relative flex items-center justify-between border-b border-slate-300 px-8 py-3">
+              <span class="mk mk-abs">①</span>
+              <div class="flex items-center gap-3">
+                <div class="ph h-8 w-8 rounded-full">logo</div>
+                <span class="text-xs font-semibold text-slate-500">拾財探集</span>
+                <span class="text-slate-300">/</span>
+                <span class="rounded-full border-2 border-slate-600 px-2 py-px text-[11px] font-bold">01</span>
+                <div class="ph h-7 w-7 rounded">徽章</div>
+                <span class="text-base font-bold text-slate-800">CoverMap 保障圖鑑</span>
+              </div>
+              <div class="relative flex items-center gap-2">
+                <span class="mk">②</span>
+                <span class="btn-p">＋ AI 解析截圖</span>
+                <span class="btn">資料管理</span>
+                <span class="btn">⋯</span>
+                <span class="ml-2 text-[11px] text-slate-400">已自動儲存 · 14:32</span>
+              </div>
+            </div>
+            <div class="space-y-5 bg-slate-50 px-8 py-6">
+              <!-- Gap summary -->
+              <div class="relative grid grid-cols-12 gap-4">
+                <span class="mk mk-abs">③</span>
+                <div class="col-span-7 grid grid-cols-4 gap-3">
+                  <div class="box p-3"><div class="text-[11px] text-slate-500">✓ 達標</div><div class="num text-2xl font-bold">2<span class="text-xs font-normal text-slate-400"> / 7</span></div></div>
+                  <div class="box p-3"><div class="text-[11px] text-slate-500">! 偏低</div><div class="num text-2xl font-bold">4</div></div>
+                  <div class="box p-3"><div class="text-[11px] text-slate-500">× 缺口</div><div class="num text-2xl font-bold">1</div></div>
+                  <div class="box border-dashed p-3"><div class="text-[11px] text-slate-500">? 待確認</div><div class="num text-2xl font-bold">1</div><div class="text-[10px] text-slate-400">點我逐一核對 →</div></div>
+                </div>
+                <div class="relative col-span-5 box flex items-center gap-3 border-2 border-slate-500 p-3">
+                  <span class="mk">④</span>
+                  <div class="flex-1">
+                    <div class="text-[11px] font-semibold text-slate-500">最大缺口</div>
+                    <div class="text-sm font-bold text-slate-800">癌症一次金：目前 0 / 目標 100 萬元</div>
+                    <div class="text-[11px] text-slate-500">尚未找到任何對應保單</div>
+                  </div>
+                  <span class="btn">查看</span>
+                </div>
+              </div>
+              <!-- Pyramid -->
+              <div class="relative grid grid-cols-12 gap-5">
+                <span class="mk mk-abs">⑤</span>
+                <div class="relative col-span-9 space-y-3">
+                  <!-- faint svg pyramid guide -->
+                  <svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <polygon points="50,0 100,100 0,100" fill="none" stroke="#cbd5e1" stroke-width="0.3" stroke-dasharray="1 1" vector-effect="non-scaling-stroke" />
+                  </svg>
+                  <!-- top -->
+                  <div class="relative flex justify-center">
+                    <div class="card w-80">
+                      <div class="flex items-center justify-between"><span class="text-[10px] font-semibold text-slate-500">頂層｜風險防護</span><span class="st">! 偏低</span></div>
+                      <div class="mt-1 text-sm font-bold text-slate-800">(失能)長照</div>
+                      <div class="num mt-1 text-lg font-bold">20,000 <span class="text-[11px] font-normal text-slate-400">/ 30,000 元/月</span></div>
+                      <div class="bar mt-1"><i style="width:66%"></i></div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500"><span>差 10,000 元/月 · 2 筆保單</span><span class="tag">✔ 已核對</span></div>
+                    </div>
+                  </div>
+                  <!-- mid -->
+                  <div class="relative mx-auto grid max-w-[600px] grid-cols-2 gap-3">
+                    <div class="card">
+                      <div class="flex items-center justify-between"><span class="text-[10px] font-semibold text-slate-500">中層｜大額一次金</span><span class="st">! 偏低</span></div>
+                      <div class="mt-1 text-sm font-bold text-slate-800">重大傷病 / 重疾</div>
+                      <div class="num mt-1 text-lg font-bold">50 <span class="text-[11px] font-normal text-slate-400">/ 100 萬元</span></div>
+                      <div class="bar mt-1"><i style="width:50%"></i></div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500"><span>差 50 萬 · 1 筆</span><span class="tag tag-ai">✦ AI 推估</span></div>
+                    </div>
+                    <div class="card border-2 border-slate-700">
+                      <div class="flex items-center justify-between"><span class="text-[10px] font-semibold text-slate-500">中層｜大額一次金</span><span class="st border-2 border-slate-700">× 缺口</span></div>
+                      <div class="mt-1 text-sm font-bold text-slate-800">癌症一次金</div>
+                      <div class="num mt-1 text-lg font-bold">0 <span class="text-[11px] font-normal text-slate-400">/ 100 萬元</span></div>
+                      <div class="bar mt-1"><i style="width:0%"></i></div>
+                      <div class="mt-1.5 text-[10px] text-slate-500">尚無對應保單 · <u>手動新增</u></div>
+                    </div>
+                  </div>
+                  <!-- base -->
+                  <div class="relative grid grid-cols-3 gap-3">
+                    <div class="card">
+                      <div class="flex items-center justify-between"><span class="text-[10px] font-semibold text-slate-500">底層｜基礎醫療</span><span class="st">✓ 充足</span></div>
+                      <div class="mt-1 text-sm font-bold text-slate-800">醫療實支實付雜費</div>
+                      <div class="num mt-1 text-lg font-bold">30 <span class="text-[11px] font-normal text-slate-400">/ 30 萬元</span></div>
+                      <div class="bar mt-1"><i style="width:100%"></i></div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500"><span>3 筆（1 筆已排除）</span><span class="tag">✔ 已核對</span></div>
+                    </div>
+                    <div class="card card-unsure">
+                      <span class="mk mk-abs">⑥</span>
+                      <div class="flex items-center justify-between"><span class="text-[10px] font-semibold text-slate-500">底層｜基礎醫療</span><span class="st">! 偏低</span></div>
+                      <div class="mt-1 text-sm font-bold text-slate-800">疾病住院日額</div>
+                      <div class="num mt-1 text-lg font-bold">2,000 <span class="text-[11px] font-normal text-slate-400">/ 3,000 元/日</span></div>
+                      <div class="bar mt-1"><i style="width:66%"></i></div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500"><span>AI 不確定單位</span><span class="tag tag-ai">? 待確認</span></div>
+                    </div>
+                    <div class="card">
+                      <div class="flex items-center justify-between"><span class="text-[10px] font-semibold text-slate-500">底層｜基礎醫療</span><span class="st">✓ 充足</span></div>
+                      <div class="mt-1 text-sm font-bold text-slate-800">意外實支實付</div>
+                      <div class="num mt-1 text-lg font-bold">10 <span class="text-[11px] font-normal text-slate-400">/ 10 萬元</span></div>
+                      <div class="bar mt-1"><i style="width:100%"></i></div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500"><span>1 筆</span><span class="tag tag-ai">✦ AI 推估</span></div>
+                    </div>
+                  </div>
+                </div>
+                <!-- side life column -->
+                <div class="relative col-span-3 flex flex-col">
+                  <span class="mk mk-abs">⑦</span>
+                  <div class="card flex flex-1 flex-col">
+                    <div class="flex items-center justify-between"><span class="text-[10px] font-semibold text-slate-500">責任支柱</span><span class="st">! 偏低</span></div>
+                    <div class="mt-1 text-sm font-bold text-slate-800">壽險 / 身故保障</div>
+                    <div class="num mt-2 text-2xl font-bold">300 <span class="text-[11px] font-normal text-slate-400">/ 500 萬元</span></div>
+                    <div class="mt-3 flex flex-1 items-end justify-center">
+                      <div class="relative h-40 w-10 overflow-hidden rounded-md bg-slate-200"><div class="absolute bottom-0 w-full bg-slate-500" style="height:60%"></div></div>
+                    </div>
+                    <div class="mt-3 text-[10px] text-slate-500">差 200 萬 · 2 筆保單</div>
+                    <div class="mt-1"><span class="tag tag-ai">✦ AI 推估</span></div>
+                    <div class="mt-3 border-t border-slate-200 pt-2 text-[10px] text-slate-400">目標建議：房貸＋子女教育＋5 年生活費</div>
+                  </div>
+                </div>
+              </div>
+              <div class="relative flex items-center justify-between text-[11px] text-slate-400">
+                <span class="mk mk-abs">⑧</span>
+                <span class="pl-4">點擊任一區塊可原地編輯 · 最後更新 2026-12-10 14:32 · 本機儲存</span>
+                <span>v0.1</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Demo variant strip -->
+          <div class="frame-cap mt-6">Desktop · Demo 模式變體（僅示意 header 下方差異）</div>
+          <div class="frame-d">
+            <div class="flex items-center justify-between border-b border-slate-300 px-8 py-3">
+              <div class="flex items-center gap-3"><div class="ph h-8 w-8 rounded-full">logo</div><span class="rounded-full border-2 border-slate-600 px-2 py-px text-[11px] font-bold">01</span><span class="text-base font-bold">CoverMap 保障圖鑑</span></div>
+              <div class="flex gap-2"><span class="btn-p">＋ AI 解析截圖</span><span class="btn">資料管理</span></div>
+            </div>
+            <div class="relative flex items-center justify-between border-b-2 border-dashed border-slate-500 bg-slate-100 px-8 py-2.5 text-xs">
+              <span class="mk mk-abs left-2">⑨</span>
+              <span class="pl-4"><b>範例資料模式</b>　目前顯示的是虛構保單，可自由點擊編輯體驗；不會消耗 AI 額度。</span>
+              <span class="flex gap-2"><span class="btn">清除範例，開始使用我的保單</span><span class="btn-ghost">重設範例</span></span>
+            </div>
+            <div class="flex items-center gap-4 bg-slate-50 px-8 py-4">
+              <div class="card w-72 opacity-90">
+                <div class="flex items-center justify-between"><span class="text-[10px] font-semibold text-slate-500">頂層｜風險防護</span><span class="st">! 偏低</span></div>
+                <div class="mt-1 text-sm font-bold">(失能)長照</div>
+                <div class="mt-1.5 flex justify-end"><span class="tag">範例</span></div>
+              </div>
+              <div class="text-xs text-slate-500">所有區塊可信度標籤統一顯示「範例」；背景加淡浮水印「SAMPLE / 範例」（CSS 背景文字即可）。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---------- Mobile ---------- -->
+        <div>
+          <div class="frame-cap">Mobile · 375（Demo 模式）</div>
+          <div class="frame-m">
+            <div class="flex h-6 items-center justify-between px-5 text-[10px] text-slate-400"><span>9:41</span><span>▮▮▮</span></div>
+            <div class="flex items-center justify-between border-b border-slate-300 px-4 py-2.5">
+              <div class="flex items-center gap-2"><div class="ph h-7 w-7 rounded-full text-[9px]">logo</div><span class="rounded-full border-2 border-slate-600 px-1.5 text-[10px] font-bold">01</span><span class="text-sm font-bold">CoverMap</span></div>
+              <span class="btn px-2">☰</span>
+            </div>
+            <div class="border-b-2 border-dashed border-slate-500 bg-slate-100 px-4 py-2 text-[11px]"><b>範例資料模式</b> · <u>開始使用我的保單</u></div>
+            <div class="space-y-3 bg-slate-50 p-4">
+              <div class="relative grid grid-cols-4 gap-1.5 text-center">
+                <span class="mk mk-abs">Ⓐ</span>
+                <div class="box py-1.5"><div class="text-[10px] text-slate-500">✓ 達標</div><div class="num font-bold">2</div></div>
+                <div class="box py-1.5"><div class="text-[10px] text-slate-500">! 偏低</div><div class="num font-bold">4</div></div>
+                <div class="box py-1.5"><div class="text-[10px] text-slate-500">× 缺口</div><div class="num font-bold">1</div></div>
+                <div class="box border-dashed py-1.5"><div class="text-[10px] text-slate-500">? 待確認</div><div class="num font-bold">1</div></div>
+              </div>
+              <div class="box border-2 border-slate-500 p-2.5 text-[11px]"><b>最大缺口</b>　癌症一次金 0 / 100 萬 →</div>
+              <div class="relative space-y-2">
+                <span class="mk mk-abs">Ⓑ</span>
+                <div class="text-[10px] font-semibold text-slate-500">頂層｜風險防護</div>
+                <div class="card py-2"><div class="flex justify-between text-xs font-bold"><span>(失能)長照</span><span class="st">! 偏低</span></div><div class="num mt-1 text-sm font-bold">20,000 <span class="text-[10px] font-normal text-slate-400">/ 30,000 元/月</span></div><div class="bar mt-1"><i style="width:66%"></i></div></div>
+                <div class="text-[10px] font-semibold text-slate-500">中層｜大額一次金</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="card p-2"><div class="text-[11px] font-bold">重疾</div><span class="st mt-1 text-[10px]">! 偏低</span><div class="num mt-1 text-xs font-bold">50/100 萬</div></div>
+                  <div class="card border-2 border-slate-700 p-2"><div class="text-[11px] font-bold">癌症一次金</div><span class="st mt-1 text-[10px]">× 缺口</span><div class="num mt-1 text-xs font-bold">0/100 萬</div></div>
+                </div>
+                <div class="text-[10px] font-semibold text-slate-500">底層｜基礎醫療</div>
+                <div class="card py-2"><div class="flex justify-between text-xs font-bold"><span>醫療實支實付雜費</span><span class="st">✓ 充足</span></div><div class="num mt-1 text-xs">30 / 30 萬元</div></div>
+                <div class="card card-unsure py-2"><div class="flex justify-between text-xs font-bold"><span>疾病住院日額</span><span class="st">! 偏低</span></div><div class="num mt-1 text-xs">2,000 / 3,000 元/日 <span class="tag tag-ai ml-1">? 待確認</span></div></div>
+                <div class="card py-2"><div class="flex justify-between text-xs font-bold"><span>意外實支實付</span><span class="st">✓ 充足</span></div><div class="num mt-1 text-xs">10 / 10 萬元</div></div>
+                <div class="text-[10px] font-semibold text-slate-500">責任支柱</div>
+                <div class="card py-2"><div class="flex justify-between text-xs font-bold"><span>壽險 / 身故保障</span><span class="st">! 偏低</span></div><div class="num mt-1 text-xs">300 / 500 萬元</div></div>
+              </div>
+            </div>
+            <div class="relative flex gap-2 border-t border-slate-300 bg-white p-3">
+              <span class="mk mk-abs">Ⓒ</span>
+              <span class="btn-p flex-1 py-2.5">＋ AI 解析截圖</span>
+              <span class="btn py-2.5">資料</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="mk">①</span>App Header：系列 Logo 槽 ＋「拾財探集 / 01」Pill ＋ 模組徽章與名稱。未來 02～04 共用同一殼層（MfAppHeader）。</li>
+      <li><span class="mk">②</span>操作區：主要動作只留「AI 解析截圖」；匯出／匯入／清空收進「資料管理」（P-5）。自動儲存時間取代原型的綠色狀態列。</li>
+      <li><span class="mk">③</span>缺口總覽（GapSummaryPanel）：達標／偏低／缺口為達標維度；「待確認」為可信度維度，虛線框區隔，點擊依序開啟待確認區塊。</li>
+      <li><span class="mk">④</span>最大缺口提示：依「缺口比例」排序取第一名，「查看」直接開啟該區塊 P-3。</li>
+      <li><span class="mk">⑤</span>金字塔：左 9 欄三層（1／2／3 張卡，寬度遞增），背景淡虛線三角形（原生 SVG polygon）。每張卡：層級、燈號、目前／目標、進度條、缺口摘要、可信度標籤。</li>
+      <li><span class="mk">⑥</span>待確認＝虛線框＋「? 待確認」標籤；燈號仍顯示實際達標程度（此例「偏低」），兩維度不再共用同一個黃色。</li>
+      <li><span class="mk">⑦</span>右 3 欄「責任支柱」：壽險與醫療邏輯不同，獨立成縱向柱，進度條改直式。目標可附建議公式提示。</li>
+      <li><span class="mk">⑧</span>卡片整張可點（button），hover 加粗框線；鍵盤 Tab 可依序聚焦，Enter 開啟 P-3。</li>
+      <li><span class="mk">⑨</span>Demo 模式 Banner：常駐於 Header 下方、虛線底框，不可關閉；提供「清除範例，開始使用」直接進 P-4。</li>
+      <li><span class="mk">Ⓐ</span>手機：總覽縮為 4 格一列；最大缺口一行摘要。</li>
+      <li><span class="mk">Ⓑ</span>手機：金字塔改為依層分組的直式清單（頂→中→底→責任支柱），中層維持兩欄，其餘單欄，保留層級標題。</li>
+      <li><span class="mk">Ⓒ</span>手機：底部固定操作列，主要動作在拇指可及範圍。</li>
+    </ul>
+  </section>
+
+  <!-- =========================================================
+       P-3 Click-to-Edit
+  ========================================================== -->
+  <section id="p3" class="scroll-mt-20">
+    <h2 class="sec-h">P-3 區塊原地編輯（Click-to-Edit）</h2>
+    <p class="sec-sub">桌機：置中 Modal（max-w-3xl）；手機：Bottom Sheet（佔 90vh，可下滑關閉）。範例：疾病住院日額（待確認）。</p>
+    <div class="scroll-x mt-4">
+      <div class="flex items-start gap-10">
+        <!-- Desktop -->
+        <div>
+          <div class="frame-cap">Desktop · 1280（Modal 疊在 P-2 上）</div>
+          <div class="frame-d relative">
+            <div class="chrome">● ● ●</div>
+            <div class="relative h-[900px] bg-slate-300/80">
+              <div class="ph absolute inset-0 border-0 bg-slate-200 text-slate-300">P-2 Dashboard（遮罩 bg-slate-900/40）</div>
+              <div class="absolute left-1/2 top-8 w-[768px] -translate-x-1/2 rounded-xl border border-slate-400 bg-white shadow-xl">
+                <!-- head -->
+                <div class="relative flex items-start justify-between border-b border-slate-200 px-6 py-4">
+                  <span class="mk mk-abs">①</span>
+                  <div>
+                    <div class="text-[11px] text-slate-500">底層｜基礎醫療</div>
+                    <div class="flex items-center gap-2"><span class="text-lg font-bold text-slate-800">疾病住院日額</span><span class="st">! 偏低</span><span class="tag tag-ai">? 待確認</span></div>
+                    <div class="text-[11px] text-slate-400">住院每日定額 / 病房限額 · 單位：元/日</div>
+                  </div>
+                  <span class="btn px-2">✕</span>
+                </div>
+                <div class="space-y-5 px-6 py-5">
+                  <!-- summary row -->
+                  <div class="relative grid grid-cols-3 gap-3">
+                    <span class="mk mk-abs">②</span>
+                    <div class="box p-3"><div class="text-[11px] text-slate-500">目前總額（自動加總已納入項目）</div><div class="num text-xl font-bold">2,000</div><div class="text-[10px] text-slate-400">2 筆納入 · 1 筆排除</div></div>
+                    <div class="box p-3"><div class="text-[11px] text-slate-500">目標門檻</div><div class="mt-1 flex items-center gap-1"><span class="inp num w-24 text-right text-slate-700">3,000</span><span class="text-xs text-slate-500">元/日</span></div><div class="btn-ghost px-0">恢復預設 3,000</div></div>
+                    <div class="box p-3"><div class="text-[11px] text-slate-500">缺口</div><div class="num text-xl font-bold">－1,000</div><div class="bar mt-1"><i style="width:66%"></i></div></div>
+                  </div>
+                  <!-- AI note -->
+                  <div class="relative flex items-start gap-2 rounded-lg border border-dashed border-slate-500 bg-slate-50 p-3 text-xs">
+                    <span class="mk mk-abs">③</span>
+                    <span class="font-bold">?</span>
+                    <div class="flex-1"><b>AI 提示：</b>「病房費限額 2,000」可能為每日上限而非日額給付，請對照原圖確認。</div>
+                    <span class="btn">我已核對，標為已確認</span>
+                  </div>
+                  <!-- items -->
+                  <div class="relative">
+                    <span class="mk mk-abs">④</span>
+                    <div class="mb-2 flex items-center justify-between"><span class="text-sm font-bold text-slate-800">保單明細（3）</span><span class="text-[11px] text-slate-400">取消勾選＝排除，不計入總額</span></div>
+                    <div class="overflow-hidden rounded-lg border border-slate-300">
+                      <div class="grid grid-cols-[32px_1fr_120px_110px_150px] gap-2 border-b border-slate-200 bg-slate-100 px-3 py-1.5 text-[10px] font-semibold text-slate-500">
+                        <span>納入</span><span>公司 · 險種 / 原始辨識文字</span><span class="text-right">換算金額</span><span>來源</span><span>分類</span>
+                      </div>
+                      <!-- row 1 -->
+                      <div class="grid grid-cols-[32px_1fr_120px_110px_150px] items-center gap-2 border-b border-slate-200 px-3 py-2.5">
+                        <span class="h-4 w-4 rounded border-2 border-slate-600 text-center text-[10px] leading-3">✓</span>
+                        <div><div class="text-xs font-semibold">甲人壽 · 住院醫療日額附約 <span class="tag tag-ai">✦ AI</span></div><div class="text-[11px] text-slate-400">原文：「住院日額 每日 1,000 元」</div></div>
+                        <span class="inp num text-right text-slate-700">1,000</span>
+                        <span class="flex items-center gap-1"><span class="ph h-8 w-8 text-[9px]">縮圖</span><span class="text-[10px] text-slate-500 underline">IMG_0412</span></span>
+                        <span class="inp text-slate-600">留在：住院日額 ▾</span>
+                      </div>
+                      <!-- row 2 -->
+                      <div class="grid grid-cols-[32px_1fr_120px_110px_150px] items-center gap-2 border-b border-slate-200 border-l-4 border-l-slate-500 px-3 py-2.5">
+                        <span class="h-4 w-4 rounded border-2 border-slate-600 text-center text-[10px] leading-3">✓</span>
+                        <div><div class="text-xs font-semibold">乙產險 · 健康保險 <span class="tag tag-ai">? 待確認</span></div><div class="text-[11px] text-slate-400">原文：「病房費限額 2,000／日」→ 換算 1,000？</div></div>
+                        <span class="inp num text-right text-slate-700">1,000</span>
+                        <span class="flex items-center gap-1"><span class="ph h-8 w-8 text-[9px]">縮圖</span><span class="text-[10px] text-slate-500 underline">IMG_0415</span></span>
+                        <span class="inp text-slate-600">留在：住院日額 ▾</span>
+                      </div>
+                      <!-- row 3 excluded -->
+                      <div class="grid grid-cols-[32px_1fr_120px_110px_150px] items-center gap-2 bg-slate-50 px-3 py-2.5 text-slate-400">
+                        <span class="h-4 w-4 rounded border-2 border-slate-400"></span>
+                        <div><div class="text-xs font-semibold line-through">甲人壽 · 保單總覽（住院）</div><div class="text-[11px]">自動排除：與明細頁重複（總覽頁） · <u>改回納入</u></div></div>
+                        <span class="inp num text-right">1,000</span>
+                        <span class="flex items-center gap-1"><span class="ph h-8 w-8 text-[9px]">縮圖</span><span class="text-[10px] underline">IMG_0410</span></span>
+                        <span class="inp">留在：住院日額 ▾</span>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- source preview -->
+                  <div class="relative grid grid-cols-[1fr_220px] gap-3">
+                    <span class="mk mk-abs">⑤</span>
+                    <div class="rounded-lg border border-slate-300 bg-slate-50 p-3">
+                      <div class="text-xs font-semibold text-slate-700">＋ 手動新增一筆</div>
+                      <div class="mt-2 grid grid-cols-5 gap-2"><span class="inp">保險公司</span><span class="inp">險種名稱</span><span class="inp col-span-2">備註 / 原文</span><span class="inp text-right">金額</span></div>
+                      <div class="mt-2 flex justify-end"><span class="btn">加入</span></div>
+                    </div>
+                    <div class="ph h-full min-h-[96px] rounded-lg">點縮圖：右側放大預覽原始截圖（Lightbox）</div>
+                  </div>
+                  <div class="relative">
+                    <span class="mk mk-abs">⑥</span>
+                    <div class="text-[11px] text-slate-500">備註（選填）</div>
+                    <div class="inp mt-1 h-10 w-full">例如：乙產險明年到期，考慮轉換</div>
+                  </div>
+                </div>
+                <div class="relative flex items-center justify-between border-t border-slate-200 px-6 py-3">
+                  <span class="mk mk-abs">⑦</span>
+                  <span class="text-[11px] text-slate-400">變更即時預覽於金字塔；按「取消」還原</span>
+                  <span class="flex gap-2"><span class="btn">取消</span><span class="btn-p">儲存變更</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Mobile bottom sheet -->
+        <div>
+          <div class="frame-cap">Mobile · 375（Bottom Sheet）</div>
+          <div class="frame-m">
+            <div class="flex h-6 items-center justify-between px-5 text-[10px] text-slate-400"><span>9:41</span><span>▮▮▮</span></div>
+            <div class="relative h-[760px] bg-slate-300">
+              <div class="px-4 pt-3 text-[11px] text-slate-500">P-2（遮罩）</div>
+              <div class="absolute inset-x-0 bottom-0 top-12 flex flex-col rounded-t-2xl border-t border-slate-400 bg-white">
+                <div class="relative flex justify-center py-2"><span class="mk mk-abs left-3 top-1">Ⓐ</span><div class="h-1 w-10 rounded-full bg-slate-400"></div></div>
+                <div class="flex items-start justify-between border-b border-slate-200 px-4 pb-3">
+                  <div><div class="text-[10px] text-slate-500">底層｜基礎醫療</div><div class="text-base font-bold">疾病住院日額</div><div class="mt-1 flex gap-1"><span class="st">! 偏低</span><span class="tag tag-ai">? 待確認</span></div></div>
+                  <span class="btn px-2">✕</span>
+                </div>
+                <div class="flex-1 space-y-3 overflow-hidden px-4 py-3">
+                  <div class="grid grid-cols-2 gap-2">
+                    <div class="box p-2"><div class="text-[10px] text-slate-500">目前（自動加總）</div><div class="num font-bold">2,000</div></div>
+                    <div class="box p-2"><div class="text-[10px] text-slate-500">目標 元/日</div><span class="inp num block text-right text-slate-700">3,000</span></div>
+                  </div>
+                  <div class="rounded-lg border border-dashed border-slate-500 bg-slate-50 p-2 text-[11px]"><b>AI 提示</b>：病房費限額可能非日額… <u>標為已確認</u></div>
+                  <div class="relative text-xs font-bold">保單明細（3）<span class="mk ml-1 align-middle">Ⓑ</span></div>
+                  <div class="space-y-2">
+                    <div class="card p-2.5">
+                      <div class="flex items-start gap-2"><span class="mt-0.5 h-4 w-4 shrink-0 rounded border-2 border-slate-600 text-center text-[10px] leading-3">✓</span><div class="flex-1"><div class="text-xs font-semibold">甲人壽 · 住院醫療日額附約</div><div class="text-[10px] text-slate-400">原文：住院日額 每日 1,000 元</div></div><span class="ph h-9 w-9 text-[9px]">圖</span></div>
+                      <div class="mt-2 flex gap-2"><span class="inp num flex-1 text-right text-slate-700">1,000</span><span class="inp flex-1">住院日額 ▾</span></div>
+                    </div>
+                    <div class="card card-unsure p-2.5">
+                      <div class="flex items-start gap-2"><span class="mt-0.5 h-4 w-4 shrink-0 rounded border-2 border-slate-600 text-center text-[10px] leading-3">✓</span><div class="flex-1"><div class="text-xs font-semibold">乙產險 · 健康保險</div><div class="text-[10px] text-slate-400">原文：病房費限額 2,000／日</div></div><span class="ph h-9 w-9 text-[9px]">圖</span></div>
+                      <div class="mt-2 flex gap-2"><span class="inp num flex-1 text-right text-slate-700">1,000</span><span class="inp flex-1">住院日額 ▾</span></div>
+                    </div>
+                    <div class="card bg-slate-50 p-2.5 text-slate-400">
+                      <div class="flex items-start gap-2"><span class="mt-0.5 h-4 w-4 shrink-0 rounded border-2 border-slate-400"></span><div class="flex-1"><div class="text-xs font-semibold line-through">甲人壽 · 保單總覽</div><div class="text-[10px]">自動排除：與明細重複</div></div></div>
+                    </div>
+                    <div class="btn w-full border-dashed">＋ 手動新增一筆</div>
+                  </div>
+                </div>
+                <div class="relative flex gap-2 border-t border-slate-200 p-3">
+                  <span class="mk mk-abs">Ⓒ</span>
+                  <span class="btn flex-1 py-2.5">取消</span><span class="btn-p flex-[2] py-2.5">儲存變更</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="mk">①</span>標題列：層級、區塊名稱、達標燈號、可信度標籤、單位提示；Esc 或 ✕ 關閉（有未儲存變更時先詢問）。</li>
+      <li><span class="mk">②</span>三格摘要：「目前總額」為唯讀自動加總（建議移除原型的手動覆寫欄位，改由明細調整）；目標門檻可編輯並可恢復預設；缺口與進度即時計算。</li>
+      <li><span class="mk">③</span>AI 不確定原因說明＋「標為已確認」：將可信度由「待確認」改為「已核對」，是消化待確認數的主要入口。</li>
+      <li><span class="mk">④</span>明細表：納入勾選、公司／險種、原始辨識文字、可修改的換算金額、來源截圖縮圖、移動分類下拉。被自動排除的總覽頁項目以刪除線＋原因呈現，可一鍵改回。修改金額的列自動轉為「已核對」。</li>
+      <li><span class="mk">⑤</span>手動新增一筆；點縮圖開啟原始截圖預覽（若選擇不保存截圖，則僅顯示檔名，見 Open Questions）。</li>
+      <li><span class="mk">⑥</span>原型的「缺口／備註摘要」拆開：缺口文字由系統自動生成，使用者只寫自由備註。</li>
+      <li><span class="mk">⑦</span>底部固定：取消／儲存。編輯中的數字可即時反映到背景金字塔（或僅儲存後更新，待決定）。</li>
+      <li><span class="mk">Ⓐ</span>Bottom Sheet：拖曳把手下滑關閉；內容區獨立捲動，標題與底部按鈕固定。</li>
+      <li><span class="mk">Ⓑ</span>手機明細改為卡片：上排勾選＋名稱＋原文＋縮圖，下排金額與分類各半寬，觸控目標 ≥ 40px 高。</li>
+      <li><span class="mk">Ⓒ</span>主按鈕寬度 2:1，位於拇指區；鍵盤彈出時列表捲動而非被遮擋。</li>
+    </ul>
+  </section>
+
+  <!-- =========================================================
+       P-4 AI parse stepper
+  ========================================================== -->
+  <section id="p4" class="scroll-mt-20">
+    <h2 class="sec-h">P-4 AI 截圖解析流程（Stepper）</h2>
+    <p class="sec-sub">以全頁 Stepper（或大型 Modal）取代原型的收合式上傳面板。① Passcode → ② 上傳＋個資遮蔽 → ③ 逐張進度 → ④ 差異預覽 → ⑤ 確認寫入。</p>
+
+    <!-- stepper header reusable demo + 5 desktop panels -->
+    <div class="scroll-x mt-4">
+      <div class="frame-cap">Desktop · 1280（同一框架，下方 5 個面板依序替換內容區）</div>
+      <div class="frame-d">
+        <div class="chrome">● ● ●</div>
+        <div class="flex items-center justify-between border-b border-slate-300 px-8 py-3">
+          <div class="flex items-center gap-3"><span class="btn-ghost">← 返回金字塔</span><span class="text-base font-bold">AI 解析保單截圖</span></div>
+          <span class="text-[11px] text-slate-400">解析結果僅寫入本機瀏覽器</span>
+        </div>
+        <!-- stepper -->
+        <div class="relative flex items-center justify-center gap-3 border-b border-slate-200 bg-slate-50 py-4 text-xs">
+          <span class="mk absolute left-6 top-4">①</span>
+          <span class="flex items-center gap-1.5"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-white">✓</span>通關驗證</span>
+          <span class="h-px w-16 bg-slate-400"></span>
+          <span class="flex items-center gap-1.5"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-white">✓</span>上傳截圖</span>
+          <span class="h-px w-16 bg-slate-400"></span>
+          <span class="flex items-center gap-1.5"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-white">✓</span>解析進度</span>
+          <span class="h-px w-16 bg-slate-400"></span>
+          <span class="flex items-center gap-1.5 font-bold"><span class="flex h-6 w-6 items-center justify-center rounded-full border-2 border-slate-800">4</span>預覽差異</span>
+          <span class="h-px w-16 bg-slate-300"></span>
+          <span class="flex items-center gap-1.5 text-slate-400"><span class="flex h-6 w-6 items-center justify-center rounded-full border border-slate-400">5</span>確認寫入</span>
+        </div>
+        <div class="grid grid-cols-2 gap-6 bg-slate-100 p-6">
+          <!-- Step 1 -->
+          <div class="relative box p-5">
+            <span class="mk mk-abs">②</span>
+            <div class="text-[11px] font-semibold text-slate-500">STEP 1 · 通關驗證</div>
+            <div class="mt-1 text-base font-bold">輸入 Passcode 以使用 AI 解析</div>
+            <p class="mt-1 text-xs text-slate-500">AI 解析會消耗額度，目前僅開放給持有通關密碼的使用者。沒有？可以先 <u>體驗 Demo</u>。</p>
+            <div class="mt-4 text-[11px] text-slate-500">Passcode</div>
+            <div class="mt-1 flex gap-2"><span class="inp flex-1 py-2">••••••••</span><span class="btn">👁</span></div>
+            <label class="mt-2 flex items-center gap-2 text-[11px] text-slate-500"><span class="h-3.5 w-3.5 rounded border border-slate-500"></span>在此分頁記住（關閉分頁即清除）</label>
+            <div class="mt-4 flex justify-end"><span class="btn-p">驗證並繼續</span></div>
+          </div>
+          <!-- Step 2 -->
+          <div class="relative box p-5">
+            <span class="mk mk-abs">③</span>
+            <div class="text-[11px] font-semibold text-slate-500">STEP 2 · 上傳截圖</div>
+            <div class="mt-3 flex items-start gap-2 rounded-lg border-2 border-slate-500 bg-slate-50 p-3 text-xs">
+              <span class="font-bold">!</span>
+              <div><b>上傳前請遮蔽個資</b>：姓名、身分證字號、保單號碼、生日、地址。<u>看遮蔽範例</u><br />
+                <span class="mt-1 block text-[11px] text-slate-600">機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</span>
+                <label class="mt-1.5 flex items-center gap-2 text-[11px]"><span class="h-3.5 w-3.5 rounded border-2 border-slate-600 text-center text-[9px] leading-[10px]">✓</span>我已自行遮蔽機敏資料，並了解上述聲明（勾選後才可上傳）</label></div>
+            </div>
+            <div class="ph mt-3 h-28 flex-col gap-1 rounded-lg border-2">
+              <span class="text-sm text-slate-500">拖曳截圖到這裡，或 <u>選擇檔案</u></span>
+              <span>JPG / PNG / HEIC · 單次最多 10 張 · 會自動壓縮</span>
+            </div>
+            <div class="mt-3 grid grid-cols-5 gap-2">
+              <div class="relative"><div class="ph h-14 rounded">IMG_0410</div><span class="absolute -right-1 -top-1 rounded-full bg-white px-1 text-[10px] shadow">✕</span></div>
+              <div class="ph h-14 rounded">IMG_0412</div><div class="ph h-14 rounded">IMG_0415</div>
+              <div class="relative"><div class="ph h-14 rounded">IMG_0388</div><span class="absolute inset-x-0 bottom-0 bg-slate-700 text-center text-[9px] text-white">已解析過</span></div>
+              <div class="ph h-14 rounded border-2">＋</div>
+            </div>
+            <div class="mt-3 flex items-center justify-between"><span class="text-[11px] text-slate-500">4 張（1 張曾解析，將略過）</span><span class="btn-p">開始解析 3 張</span></div>
+          </div>
+          <!-- Step 3 -->
+          <div class="relative box p-5">
+            <span class="mk mk-abs">④</span>
+            <div class="text-[11px] font-semibold text-slate-500">STEP 3 · 解析進度</div>
+            <div class="mt-1 flex items-center justify-between"><span class="text-base font-bold">正在解析 2 / 3</span><span class="btn-ghost">取消剩餘</span></div>
+            <div class="bar mt-2 h-2"><i style="width:60%"></i></div>
+            <div class="mt-4 space-y-2 text-xs">
+              <div class="flex items-center gap-3 rounded border border-slate-200 p-2"><span class="ph h-9 w-9">圖</span><span class="flex-1">IMG_0410 · 偵測為<b>總覽頁</b> · 6 項</span><span class="st">✓ 完成</span></div>
+              <div class="flex items-center gap-3 rounded border border-slate-200 p-2"><span class="ph h-9 w-9">圖</span><span class="flex-1">IMG_0412 · 解析中… <span class="bar mt-1 block w-40"><i style="width:40%"></i></span></span><span class="st border-dashed">⟳ 進行中</span></div>
+              <div class="flex items-center gap-3 rounded border border-slate-200 p-2 text-slate-400"><span class="ph h-9 w-9">圖</span><span class="flex-1">IMG_0415 · 等待中</span><span class="st border-slate-300 text-slate-400">… 排隊</span></div>
+              <div class="flex items-center gap-3 rounded border border-dashed border-slate-500 p-2"><span class="ph h-9 w-9">圖</span><span class="flex-1">IMG_0420 · 無法辨識為保單 <u>重試</u> / <u>略過</u></span><span class="st border-2">× 失敗</span></div>
+            </div>
+          </div>
+          <!-- Step 4 -->
+          <div class="relative box p-5">
+            <span class="mk mk-abs">⑤</span>
+            <div class="text-[11px] font-semibold text-slate-500">STEP 4 · 預覽差異</div>
+            <div class="mt-1 text-base font-bold">將新增 7 筆、自動排除 2 筆</div>
+            <div class="mt-3 space-y-2 text-xs">
+              <div class="rounded border border-slate-300">
+                <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-2 py-1"><b>疾病住院日額</b><span class="num text-slate-500">0 → 2,000 元/日　× 缺口 → ! 偏低</span></div>
+                <div class="flex items-center gap-2 px-2 py-1"><span class="font-bold">＋</span><span class="flex-1">甲人壽 · 住院醫療日額附約</span><span class="num">1,000</span><span class="tag tag-ai">✦</span></div>
+                <div class="flex items-center gap-2 px-2 py-1"><span class="font-bold">＋</span><span class="flex-1">乙產險 · 健康保險</span><span class="num">1,000</span><span class="tag tag-ai">?</span></div>
+                <div class="flex items-center gap-2 px-2 py-1 text-slate-400"><span class="font-bold">－</span><span class="flex-1 line-through">甲人壽 · 保單總覽（住院）</span><span class="num">1,000</span><span class="text-[10px]">與明細重複，排除</span><u class="text-[10px]">改為納入</u></div>
+              </div>
+              <div class="rounded border border-slate-300">
+                <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-2 py-1"><b>重大傷病 / 重疾</b><span class="num text-slate-500">0 → 50 萬元</span></div>
+                <div class="flex items-center gap-2 px-2 py-1"><span class="font-bold">＋</span><span class="flex-1">丙人壽 · 重大傷病定期險</span><span class="num">50</span><span class="tag tag-ai">✦</span></div>
+              </div>
+              <div class="text-[11px] text-slate-400">⋯ 其餘 3 個區塊（展開）　｜　未對應任何分類：1 筆 → <u>指定分類</u></div>
+            </div>
+          </div>
+          <!-- Step 5 -->
+          <div class="relative col-span-2 box flex items-center justify-between p-5">
+            <span class="mk mk-abs">⑥</span>
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500">STEP 5 · 確認寫入</div>
+              <div class="mt-1 text-base font-bold">寫入後：達標 2 → 2、偏低 2 → 4、缺口 3 → 1、待確認 0 → 1</div>
+              <div class="mt-1 text-xs text-slate-500">寫入方式：<span class="inp">合併到現有資料 ▾</span>（若目前為範例資料，預設改為「取代範例資料」）</div>
+            </div>
+            <div class="flex gap-2"><span class="btn">← 上一步</span><span class="btn-p px-5 py-2.5 text-sm">確認寫入金字塔</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- mobile P-4 -->
+    <div class="scroll-x mt-8">
+      <div class="frame-cap">Mobile · 375（Step 2 上傳、Step 4 預覽）</div>
+      <div class="flex gap-8">
+        <div class="frame-m">
+          <div class="flex h-6 items-center justify-between px-5 text-[10px] text-slate-400"><span>9:41</span><span>▮▮▮</span></div>
+          <div class="flex items-center gap-2 border-b border-slate-300 px-4 py-2.5"><span class="text-sm">←</span><span class="text-sm font-bold">AI 解析保單截圖</span></div>
+          <div class="relative flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px]">
+            <span class="mk mk-abs">Ⓐ</span>
+            <span class="font-bold">步驟 2 / 5 · 上傳截圖</span>
+            <span class="ml-auto flex gap-1"><i class="h-1.5 w-5 rounded bg-slate-700"></i><i class="h-1.5 w-5 rounded bg-slate-700"></i><i class="h-1.5 w-5 rounded bg-slate-300"></i><i class="h-1.5 w-5 rounded bg-slate-300"></i><i class="h-1.5 w-5 rounded bg-slate-300"></i></span>
+          </div>
+          <div class="space-y-3 p-4">
+            <div class="rounded-lg border-2 border-slate-500 bg-slate-50 p-3 text-[11px]"><b>! 上傳前請遮蔽個資</b><br />姓名、身分證字號、保單號碼…<br />本介面不提供塗抹工具及遮蔽責任。<label class="mt-1.5 flex items-center gap-2"><span class="h-3.5 w-3.5 rounded border-2 border-slate-600"></span>我已自行遮蔽並了解聲明</label></div>
+            <div class="relative">
+              <span class="mk mk-abs">Ⓑ</span>
+              <div class="ph h-32 flex-col gap-1 rounded-lg border-2"><span class="text-sm text-slate-500">從相簿選擇</span><span>或拍照</span></div>
+            </div>
+            <div class="grid grid-cols-4 gap-2"><div class="ph h-14 rounded">1</div><div class="ph h-14 rounded">2</div><div class="ph h-14 rounded">3</div><div class="ph h-14 rounded">＋</div></div>
+          </div>
+          <div class="mt-40 flex gap-2 border-t border-slate-300 p-3"><span class="btn flex-1 py-2.5">上一步</span><span class="btn-p flex-[2] py-2.5">開始解析 3 張</span></div>
+        </div>
+        <div class="frame-m">
+          <div class="flex h-6 items-center justify-between px-5 text-[10px] text-slate-400"><span>9:41</span><span>▮▮▮</span></div>
+          <div class="flex items-center gap-2 border-b border-slate-300 px-4 py-2.5"><span class="text-sm">←</span><span class="text-sm font-bold">AI 解析保單截圖</span></div>
+          <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px]"><span class="font-bold">步驟 4 / 5 · 預覽差異</span></div>
+          <div class="space-y-2 p-4 text-[11px]">
+            <div class="text-sm font-bold">新增 7 筆 · 排除 2 筆</div>
+            <div class="relative rounded border border-slate-300">
+              <span class="mk mk-abs">Ⓒ</span>
+              <div class="flex justify-between border-b border-slate-200 bg-slate-50 px-2 py-1.5"><b>疾病住院日額 ▾</b><span class="num">0 → 2,000</span></div>
+              <div class="flex gap-2 px-2 py-1.5"><b>＋</b><span class="flex-1">甲人壽 · 住院日額附約</span><span class="num">1,000</span></div>
+              <div class="flex gap-2 px-2 py-1.5"><b>＋</b><span class="flex-1">乙產險 · 健康保險 <span class="tag tag-ai">?</span></span><span class="num">1,000</span></div>
+              <div class="flex gap-2 px-2 py-1.5 text-slate-400"><b>－</b><span class="flex-1 line-through">甲人壽 · 保單總覽</span><span>重複</span></div>
+            </div>
+            <div class="rounded border border-slate-300"><div class="flex justify-between bg-slate-50 px-2 py-1.5"><b>重大傷病 / 重疾 ▸</b><span class="num">0 → 50</span></div></div>
+            <div class="rounded border border-slate-300"><div class="flex justify-between bg-slate-50 px-2 py-1.5"><b>壽險 / 身故 ▸</b><span class="num">0 → 300</span></div></div>
+            <div class="rounded border border-dashed border-slate-500 px-2 py-1.5">未分類 1 筆 → <u>指定分類</u></div>
+          </div>
+          <div class="mt-44 flex gap-2 border-t border-slate-300 p-3"><span class="btn flex-1 py-2.5">上一步</span><span class="btn-p flex-[2] py-2.5">下一步：確認</span></div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="mk">①</span>Stepper：5 步驟，已完成可點回；Passcode 已在此分頁驗證過時自動跳過 Step 1。</li>
+      <li><span class="mk">②</span>Passcode：只留通關密碼；原型的「Worker API 網址」欄位改為環境變數，不暴露給使用者。錯誤狀態見 P-6。</li>
+      <li><span class="mk">③</span>個資遮蔽提醒置於上傳區之上，需勾選確認才能啟用拖放區；以檔案 hash 預先標示「已解析過」並自動略過（沿用原型 parsed_hashes 邏輯，但改為上傳前就告知）。</li>
+      <li><span class="mk">④</span>逐張進度：完成／進行中／排隊／失敗四態，失敗可單張重試或略過，不中斷整批。顯示 AI 判斷的頁面類型（總覽頁 / 明細頁）。</li>
+      <li><span class="mk">⑤</span>差異預覽：依區塊分組，列出 ＋ 新增、－ 因與總覽頁重複而排除的項目，以及每個區塊「前 → 後」的數值與燈號變化；排除可在此直接改回納入；未對應分類者需指定。</li>
+      <li><span class="mk">⑥</span>確認寫入：顯示總覽計數前後比較；選擇合併或取代（範例模式預設取代）。寫入後回到 P-2，以 Toast 提示並高亮有變動的區塊。</li>
+      <li><span class="mk">Ⓐ</span>手機：Stepper 縮為「步驟 n / 5」＋分段進度條。</li>
+      <li><span class="mk">Ⓑ</span>手機無拖放，改為「從相簿選擇／拍照」（input accept=image/* capture）。</li>
+      <li><span class="mk">Ⓒ</span>手機差異預覽：區塊為可展開手風琴，預設展開第一個有變動的區塊。</li>
+    </ul>
+  </section>
+
+  <!-- =========================================================
+       P-5 Data management
+  ========================================================== -->
+  <section id="p5" class="scroll-mt-20">
+    <h2 class="sec-h">P-5 資料管理</h2>
+    <p class="sec-sub">從 Header「資料管理」開啟，桌機為右側 Drawer（w-[420px]），手機為全螢幕頁。</p>
+    <div class="scroll-x mt-4">
+      <div class="frame-cap">Desktop · 1280（Drawer ＋ 清空確認 Dialog）</div>
+      <div class="frame-d">
+        <div class="chrome">● ● ●</div>
+        <div class="relative flex h-[680px] bg-slate-300/80">
+          <div class="ph flex-1 border-0 bg-slate-200 text-slate-300">P-2 Dashboard（遮罩）</div>
+          <!-- drawer -->
+          <div class="w-[420px] border-l border-slate-400 bg-white">
+            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4"><span class="text-base font-bold">資料管理</span><span class="btn px-2">✕</span></div>
+            <div class="space-y-4 p-5 text-xs">
+              <div class="relative box p-4">
+                <span class="mk mk-abs">①</span>
+                <div class="font-semibold text-slate-700">儲存狀態</div>
+                <div class="mt-2 grid grid-cols-2 gap-y-1 text-slate-500">
+                  <span>儲存位置</span><span class="text-right">本機瀏覽器（localStorage）</span>
+                  <span>資料類型</span><span class="text-right">我的保單（非範例）</span>
+                  <span>區塊 / 明細</span><span class="num text-right">7 / 14 筆</span>
+                  <span>最後更新</span><span class="num text-right">2026-12-10 14:32</span>
+                  <span>已用空間</span><span class="num text-right">0.4 MB / 約 5 MB</span>
+                </div>
+                <div class="bar mt-2"><i style="width:8%"></i></div>
+                <div class="mt-2 text-[11px] text-slate-400">清除瀏覽器資料、無痕模式或換裝置都會遺失，建議定期匯出備份。</div>
+              </div>
+              <div class="relative box p-4">
+                <span class="mk mk-abs">②</span>
+                <div class="font-semibold text-slate-700">匯出備份</div>
+                <div class="mt-1 text-slate-500">下載 covermap-2026-12-10.json（不含截圖原檔）</div>
+                <div class="mt-3"><span class="btn-p w-full py-2">⇩ 匯出 JSON</span></div>
+              </div>
+              <div class="relative box p-4">
+                <span class="mk mk-abs">③</span>
+                <div class="font-semibold text-slate-700">匯入備份</div>
+                <div class="ph mt-2 h-16 rounded">拖曳 .json 或 <u>選擇檔案</u></div>
+                <div class="mt-2 flex items-center gap-3 text-[11px]"><label class="flex items-center gap-1"><span class="h-3 w-3 rounded-full border-2 border-slate-600"></span>取代目前資料</label><label class="flex items-center gap-1"><span class="h-3 w-3 rounded-full border border-slate-400"></span>合併</label></div>
+                <div class="mt-2 text-[11px] text-slate-400">匯入前會驗證格式（series / module / version）並顯示預覽。</div>
+              </div>
+              <div class="relative rounded-lg border-2 border-dashed border-slate-500 p-4">
+                <span class="mk mk-abs">④</span>
+                <div class="font-semibold text-slate-700">危險區域</div>
+                <div class="mt-1 text-slate-500">清空所有保單與目標設定，恢復為空白。</div>
+                <div class="mt-3 flex gap-2"><span class="btn-danger">清空全部資料</span><span class="btn">僅重設目標門檻</span></div>
+              </div>
+            </div>
+          </div>
+          <!-- confirm dialog -->
+          <div class="absolute left-[300px] top-[180px] w-[420px] rounded-xl border-2 border-slate-600 bg-white p-5 shadow-2xl">
+            <span class="mk mk-abs">⑤</span>
+            <div class="text-base font-bold">確定要清空全部資料？</div>
+            <p class="mt-2 text-xs text-slate-500">將刪除 7 個區塊、14 筆保單明細與目標設定。此動作<b>無法復原</b>（資料只存在這台瀏覽器）。</p>
+            <label class="mt-3 flex items-center gap-2 text-xs"><span class="h-3.5 w-3.5 rounded border-2 border-slate-600 text-center text-[9px] leading-[10px]">✓</span>清空前先匯出備份（建議）</label>
+            <div class="mt-3 text-[11px] text-slate-500">請輸入「清空」以確認</div>
+            <span class="inp mt-1 block py-1.5">清空</span>
+            <div class="mt-4 flex justify-end gap-2"><span class="btn">取消</span><span class="btn-danger">匯出並清空</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="mk">①</span>儲存狀態：明確告知「只在本機」、是否為範例資料、明細數、最後更新與 localStorage 用量；附遺失風險提醒。</li>
+      <li><span class="mk">②</span>匯出：檔名含日期；說明不含截圖原檔（若決定保存縮圖則需調整）。</li>
+      <li><span class="mk">③</span>匯入：選擇取代或合併；先做 schema 驗證，失敗時顯示錯誤（P-6 樣式），成功前顯示預覽計數。</li>
+      <li><span class="mk">④</span>危險區域以虛線框隔離；提供較溫和的「僅重設目標門檻」。</li>
+      <li><span class="mk">⑤</span>清空確認 Dialog：說明影響範圍與不可復原，預設勾選「先匯出備份」，需輸入「清空」才能啟用按鈕。原型的「清空」為無確認直接執行。</li>
+    </ul>
+  </section>
+
+  <!-- =========================================================
+       P-6 States
+  ========================================================== -->
+  <section id="p6" class="scroll-mt-20">
+    <h2 class="sec-h">P-6 空狀態 / 錯誤 / 載入</h2>
+    <p class="sec-sub">四種狀態以 1280 寬框架並列成 2×2，每格示意該狀態在畫面中的主要區域。</p>
+    <div class="scroll-x mt-4">
+      <div class="frame-cap">Desktop · 1280</div>
+      <div class="frame-d">
+        <div class="grid grid-cols-2 gap-px bg-slate-300">
+          <!-- empty -->
+          <div class="relative bg-white p-6">
+            <span class="mk mk-abs left-3 top-3">①</span>
+            <div class="mb-3 text-[11px] font-semibold text-slate-500">A · 空狀態（P-2 尚無任何資料）</div>
+            <div class="relative grid grid-cols-12 gap-3 opacity-60">
+              <div class="col-span-9 space-y-2">
+                <div class="mx-auto h-14 w-40 rounded-lg border border-dashed border-slate-400"></div>
+                <div class="mx-auto grid w-72 grid-cols-2 gap-2"><div class="h-14 rounded-lg border border-dashed border-slate-400"></div><div class="h-14 rounded-lg border border-dashed border-slate-400"></div></div>
+                <div class="grid grid-cols-3 gap-2"><div class="h-14 rounded-lg border border-dashed border-slate-400"></div><div class="h-14 rounded-lg border border-dashed border-slate-400"></div><div class="h-14 rounded-lg border border-dashed border-slate-400"></div></div>
+              </div>
+              <div class="col-span-3 rounded-lg border border-dashed border-slate-400"></div>
+            </div>
+            <div class="absolute inset-x-16 top-[110px] rounded-xl border border-slate-400 bg-white p-5 text-center shadow-lg">
+              <div class="ph mx-auto h-14 w-14 rounded-full">插圖</div>
+              <div class="mt-2 text-sm font-bold">還沒有任何保單資料</div>
+              <div class="mt-1 text-xs text-slate-500">上傳保單截圖讓 AI 幫你歸類，或先看看範例。</div>
+              <div class="mt-3 flex justify-center gap-2"><span class="btn-p">＋ AI 解析截圖</span><span class="btn">載入範例</span><span class="btn-ghost">匯入 JSON</span></div>
+              <div class="mt-2 text-[11px] text-slate-400">也可以點任一空白區塊手動輸入</div>
+            </div>
+            <div class="h-24"></div>
+          </div>
+          <!-- parse error -->
+          <div class="relative bg-white p-6">
+            <span class="mk mk-abs left-3 top-3">②</span>
+            <div class="mb-3 text-[11px] font-semibold text-slate-500">B · 解析失敗（P-4 Step 3）</div>
+            <div class="rounded-lg border-2 border-slate-600 p-4 text-xs">
+              <div class="flex items-start gap-2"><span class="font-bold">×</span><div class="flex-1"><b>3 張中有 1 張無法解析</b><div class="mt-1 text-slate-500">IMG_0420：圖片太模糊或不是保單頁面。其他 2 張已成功，可先繼續。</div></div></div>
+              <div class="mt-3 flex gap-2 pl-5"><span class="btn">重新上傳這張</span><span class="btn">略過，繼續下一步</span></div>
+            </div>
+            <div class="mt-3 rounded-lg border border-dashed border-slate-500 p-4 text-xs">
+              <div class="flex items-start gap-2"><span class="font-bold">!</span><div class="flex-1"><b>AI 服務暫時無法使用</b><div class="mt-1 text-slate-500">可能是網路中斷或今日額度已用完（錯誤碼 503）。已上傳的檔案未送出，資料沒有變動。</div></div></div>
+              <div class="mt-3 flex gap-2 pl-5"><span class="btn-p">重試</span><span class="btn-ghost">改用手動輸入</span></div>
+            </div>
+            <div class="mt-3 flex items-center gap-2 rounded border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-500"><span class="font-bold">⚡</span>離線中：可瀏覽與編輯，AI 解析暫停（Toast 樣式）</div>
+          </div>
+          <!-- wrong passcode -->
+          <div class="relative bg-white p-6">
+            <span class="mk mk-abs left-3 top-3">③</span>
+            <div class="mb-3 text-[11px] font-semibold text-slate-500">C · Passcode 錯誤（P-4 Step 1）</div>
+            <div class="box mx-auto max-w-md p-5">
+              <div class="text-base font-bold">輸入 Passcode 以使用 AI 解析</div>
+              <div class="mt-4 text-[11px] text-slate-500">Passcode</div>
+              <div class="mt-1 flex gap-2"><span class="inp flex-1 border-2 border-slate-700 py-2">••••••</span><span class="btn">👁</span></div>
+              <div class="mt-1.5 text-[11px] font-semibold text-slate-700">× 通關密碼不正確，還可再試 4 次</div>
+              <div class="mt-3 rounded border border-dashed border-slate-400 p-2 text-[11px] text-slate-500">連續錯誤 5 次後鎖定 10 分鐘。沒有 Passcode？<u>先體驗 Demo</u></div>
+              <div class="mt-4 flex justify-end"><span class="btn-p">驗證並繼續</span></div>
+            </div>
+          </div>
+          <!-- skeleton -->
+          <div class="relative bg-white p-6">
+            <span class="mk mk-abs left-3 top-3">④</span>
+            <div class="mb-3 text-[11px] font-semibold text-slate-500">D · 載入骨架（讀取 localStorage / 寫入後重算）</div>
+            <div class="grid grid-cols-4 gap-2"><div class="h-12 animate-pulse rounded bg-slate-200"></div><div class="h-12 animate-pulse rounded bg-slate-200"></div><div class="h-12 animate-pulse rounded bg-slate-200"></div><div class="h-12 animate-pulse rounded bg-slate-200"></div></div>
+            <div class="mt-3 grid grid-cols-12 gap-3">
+              <div class="col-span-9 space-y-2">
+                <div class="mx-auto h-16 w-40 animate-pulse rounded-lg bg-slate-200"></div>
+                <div class="mx-auto grid w-72 grid-cols-2 gap-2"><div class="h-16 animate-pulse rounded-lg bg-slate-200"></div><div class="h-16 animate-pulse rounded-lg bg-slate-200"></div></div>
+                <div class="grid grid-cols-3 gap-2"><div class="h-16 animate-pulse rounded-lg bg-slate-200"></div><div class="h-16 animate-pulse rounded-lg bg-slate-200"></div><div class="h-16 animate-pulse rounded-lg bg-slate-200"></div></div>
+              </div>
+              <div class="col-span-3 animate-pulse rounded-lg bg-slate-200"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="mk">①</span>空狀態：保留金字塔虛線輪廓讓使用者理解最終樣貌，中央卡片提供三種起點（AI 解析／範例／匯入），空白區塊仍可點擊手動輸入。</li>
+      <li><span class="mk">②</span>解析失敗分兩級：單張失敗（不中斷整批、可重試或略過）與服務層失敗（明確說明資料未變動）；離線以 Toast 提示。文案避免技術用語，錯誤碼放次要位置。</li>
+      <li><span class="mk">③</span>Passcode 錯誤：欄位加粗框＋圖示文字錯誤訊息，顯示剩餘次數；提供 Demo 出口，避免死路。鎖定次數由 Worker 端決定。</li>
+      <li><span class="mk">④</span>骨架：結構與 P-2 相同（總覽 4 格＋三層＋支柱），使用 animate-pulse；localStorage 讀取通常極快，僅在 &gt; 200ms 時顯示，避免閃爍。</li>
+    </ul>
+  </section>
+
+  <!-- =========================================================
+       Open questions
+  ========================================================== -->
+  <section id="oq" class="scroll-mt-20 rounded-lg border border-slate-300 bg-white p-6">
+    <h2 class="sec-h">Open Questions（待產品負責人決定）</h2>
+    <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-600">
+      <li><b>Landing 出現時機</b>：每次都顯示，還是 localStorage 已有資料就直接進 P-2？</li>
+      <li><b>範例資料與真實資料混用</b>：在 Demo 模式下跑 AI 解析，預設「取代範例」還是允許合併？</li>
+      <li><b>目前總額可否手動覆寫</b>：原型允許直接改總額；線框建議只由明細加總（需要時新增一筆「手動調整」明細）。是否同意？</li>
+      <li><b>原始截圖是否保存</b>：存縮圖到 localStorage 方便核對，但會吃掉約 5 MB 配額，且匯出 JSON 會變大、也更敏感。還是只存檔名與 hash？</li>
+      <li><b>「待確認」是否計入缺口統計</b>：待確認的金額要先算進去（樂觀），還是視為 0（保守）？</li>
+      <li><b>目標門檻</b>：維持固定預設值，還是之後加入依年收入／家庭狀況推算的引導（尤其是壽險責任支柱）？</li>
+      <li><b>編輯即時預覽</b>：P-3 編輯時要即時反映到背景金字塔，還是儲存後才更新？</li>
+      <li><b>Passcode 記憶範圍</b>：只記在 sessionStorage（關閉分頁就清除），還是也提供「記住此裝置」？</li>
+      <li><b>匯入 JSON</b>：是否需要合併模式？合併時同一筆保單的去重規則為何（依 hash／公司＋險種）？</li>
+      <li><b>單位混用</b>：元/月、元/日、萬元並存，總覽卡是否統一以「達成率 %」呈現以利比較？</li>
+      <li><b>系列導覽（P-7）</b>：02～04「規劃中」是否開放「通知我」之類的收集意願（涉及個資，與只存本機的承諾衝突）？</li>
+    </ol>
+  </section>
+
+  <footer class="pb-10 text-center text-xs text-slate-400">CoverMap 保障圖鑑 · Lo-fi Wireframes v0.1 · 2026-12-10 · design/wireframes/index.html</footer>
+</main>
+</body>
+</html>

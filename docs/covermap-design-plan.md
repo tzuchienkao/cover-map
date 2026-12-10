@@ -1,0 +1,229 @@
+# CoverMap 保障圖鑑 — Design System 與網頁畫面設計工作規劃
+
+> 依據：`mapfolio-system-logo.jpeg`、`docs/mapfolio-vision.md` §3 視覺識別規範、`README.md` MVP 範圍，以及 `frontend/` 現有原型（`App.vue`、`PyramidView.vue`、`EditBlockModal.vue`）。
+> 狀態：**草案 v0.1（待確認）** — 文末「待確認決策」需先拍板，才能定稿 Token。
+
+---
+
+## 0. 現況盤點與主要落差
+
+| # | 觀察 | 影響 |
+| :-- | :-- | :-- |
+| G1 | 原型全面使用 Tailwind `emerald`（綠色）當主色，但 CoverMap 代表色是 **探索藍 `#477CF5`**；綠色在 VIS 中屬於 02 FlowMap。 | 品牌錯置，需整批換色。 |
+| G2 | 語意燈號（綠／黃／紅）與系列模組色撞色：流動綠 `#369B76` ≈ 充足綠、收藏黃 `#C58B24` ≈ 警示黃。 | 在 My Financial Map 合流頁面會混淆「這是 FlowMap」還是「這是充足」。 |
+| G3 | 品牌色對白底對比度不足以當內文字色：`#477CF5` 3.84:1、`#749BF7` 2.70:1（WCAG AA 內文需 4.5:1）。 | 需衍生 600／700 深階作為文字與連結色。 |
+| G4 | `low` 與 `uncertain` 共用同一個 amber 樣式，使用者無法分辨「偏低」與「AI 不確定」。 | 狀態系統需拆成「達標程度」與「資料可信度」兩個維度。 |
+| G5 | 卡片樣式在 `PyramidView.vue` 中重複 4 次（頂／中／底／側），無共用元件。 | 先抽元件，後續換 Token 才不會漏改。 |
+| G6 | `mapfolio-vision.md` §3.4 TODO：Bento 網格、基準色票、字體、RWD 斷點尚未定義。 | 本規劃 Phase 1 直接補齊，並回寫至系列文件。 |
+| G7 | ~~沒有 Logo 向量檔~~ → 已提供於 `public/brand/`（見 §4）。 | 改為整合與補齊標準字。 |
+
+---
+
+## 1. 分層原則：系列共用 vs. CoverMap 專屬
+
+Design System 分兩層，避免 02～04 模組重做：
+
+```text
+Mapfolio Foundation（系列共用，回寫 mapfolio-vision.md）
+├── 基準色票：中性灰階、品牌海軍藍、星芒暖橘、4 個模組色階
+├── 語意色：達標狀態、資料可信度、系統回饋（成功/錯誤/資訊）
+├── 字體、字級、間距、圓角、陰影、Bento 網格、RWD 斷點
+└── 共用元件：Pill Badge、Button、Card、Modal、Toast、Input、Header 殼層
+
+CoverMap Module Layer（01 專屬）
+├── module accent = 探索藍色階（以 CSS 變數 --mf-module-* 注入）
+├── 保障金字塔版型（三層 + 責任支柱）
+└── 專屬元件：CoverBlockCard、PolicyItemRow、TargetGauge、SourceTag
+```
+
+實作方式：Tailwind v4 `@theme` 定義 Token → CSS 變數；模組色透過 `[data-module="cover"]` 切換，未來 FlowMap 只需換一組變數。
+
+### 1.1 品牌架構：產品為主角，拾財探集為背書與故事（2026-12-10 確認）
+
+四個產品各自是**獨立的小工具**，按自己的節奏開發、單獨上線、單獨使用；「拾財探集」不是使用者必須先進入的平台，而是**等四個都完成後，串起它們的故事**。
+
+| 層面 | 規範 |
+| :-- | :-- |
+| 品牌主從 | 背書品牌（endorsed brand）：**CoverMap 保障圖鑑**是主角；「拾財探集 Mapfolio · 01」只以小字背書（Pill Badge＋系列名）出現。 |
+| Header | 左側用 CoverMap 書本徽章＋產品名作為主識別；系列 Logo 不放在主位。 |
+| Landing（P-1） | 只講 CoverMap 的價值，不推銷系列；頁尾一行「拾財探集系列 01」即可。 |
+| 系列導覽（P-7） | 降為低調入口（頁尾或選單內），未完成的模組顯示「規劃中」；不做通知訂閱。 |
+| 視覺一致性 | 共用 Foundation Token、元件語彙、Pill Badge 與書本徽章造型，讓工具「放在一起時看得出是一家人」，但各自獨立時也完整。 |
+| 技術獨立 | 每個工具可單獨部署；共用的只有 Token／元件（未來可抽成共用套件或複製一份），以及 `mapfolio:<module>:v1` 儲存命名與匯出 JSON 的 `series` / `module` 欄位。 |
+| 故事收束 | 四個工具都完成後，再做「拾財探集」品牌頁／**我的財務地圖**：讀取各工具匯出的 JSON，把四個象限拼成完整的財務樣貌，對應主 Logo 的四色書本。 |
+
+---
+
+## 2. 工作項目
+
+### Phase 1 — Foundation Tokens（系列基準，約 2–3 天）
+
+| ID | 工作項目 | 產出 | 備註 |
+| :-- | :-- | :-- | :-- |
+| F-1 | **模組色階展開**：將 4 個主色各展開 50–900 共 10 階，標定「Primary=500、Secondary=400、文字用=700」 | 色票表 + `@theme` 變數 | 確保 700 階對白底 ≥ 4.5:1 |
+| F-2 | **品牌中性色**：從 Logo 標準字取樣「深海軍藍」作為文字主色，定義 slate 系中性灰 9 階（背景、框線、次要文字） | 色票表 | 需從 Logo 原檔確認 HEX |
+| F-3 | **品牌點綴色**：「財」字暖橘星芒色，定義用途（僅限品牌記憶點、新功能提示，不作語意色） | 使用規則 | |
+| F-4 | **語意色系統（雙維度）**：①達標燈號 sufficient / low / missing；②資料可信度 ai_estimated / uncertain / user_verified / demo | 語意 Token + 對照表 | 解決 G2、G4，見決策 Q1 |
+| F-5 | **字體**：中文、英數、數字（tabular-nums）字族與 fallback；字級階層 display / h1–h3 / body / caption / number-xl | Type scale 表 | 見決策 Q2 |
+| F-6 | **間距與圓角**：4px 基準間距；圓角 sm 8 / md 12 / lg 16 / xl 24 / pill 9999 | Token | 延續原型 `rounded-2xl` 調性 |
+| F-7 | **陰影與層級**：卡片、懸浮、Modal、Toast 4 級 elevation | Token | |
+| F-8 | **Bento Map 網格**：12 欄網格、gutter、卡片尺寸規格（1×1、2×1、2×2、全寬）、背景微網格紋理 28px | 網格規範圖 | 補 vision §3.4 |
+| F-9 | **RWD 斷點**：mobile < 640 / tablet 640–1023 / desktop ≥ 1024 / wide ≥ 1280；各斷點金字塔排列方式 | 斷點表 | 見決策 Q4 |
+| F-10 | **動態規範**：hover、點擊、燈號變化、數字跳動的 duration / easing；`prefers-reduced-motion` 降級 | Token | |
+| F-11 | **深色模式**（可選） | 暗色 Token 對照 | 見決策 Q3 |
+
+### Phase 2 — 品牌資產（約 1–2 天，可與 Phase 1 平行）
+
+| ID | 工作項目 | 產出 |
+| :-- | :-- | :-- |
+| B-1 | Mapfolio 主 Logo、CoverMap 書本徽章重繪為 SVG（彩色、單色、反白三版） | `frontend/public/brand/*.svg` |
+| B-2 | 圖鑑徽章簡化版（16/32/180px 可辨識）→ favicon、apple-touch-icon | favicon 組 |
+| B-3 | 系列編號膠囊 Pill Badge 元件（vision §3.3：白底、1.5px 框線、半粗體） | `<MfPillBadge module="01">` |
+| B-4 | OG 分享圖（1200×630），用於作品集連結預覽 | `og-cover.png` |
+| B-5 | Logo 使用規範：最小尺寸、留白、禁止事項 | guideline 章節 |
+
+### Phase 3 — 元件庫（約 3–4 天）
+
+**共用元件（Mapfolio 層）**
+
+| ID | 元件 | 狀態 / 變體 |
+| :-- | :-- | :-- |
+| C-1 | `MfButton` | primary / secondary / ghost / danger；sm / md；loading / disabled |
+| C-2 | `MfCard`（Bento 板塊） | default / interactive / accent；尺寸對應 F-8 |
+| C-3 | `MfStatusPill`（燈號膠囊） | 對應 F-4 達標燈號 |
+| C-4 | `MfSourceTag`（可信度標籤） | AI 推估 / 待確認 / 已核對 / 範例 |
+| C-5 | `MfInput` / `MfNumberInput` / `MfFileDrop` | 含單位後綴、錯誤態、拖放上傳 |
+| C-6 | `MfModal` / `MfDrawer` | 桌機 Modal、手機 Bottom Sheet |
+| C-7 | `MfToast` / `MfBanner` | success / error / info，取代目前的頂部狀態列 |
+| C-8 | `MfAppHeader` | 系列 Logo + 模組徽章 + Pill + 操作區 |
+| C-9 | `MfEmptyState` | 插圖 + CTA |
+
+**CoverMap 專屬元件**
+
+| ID | 元件 | 說明 |
+| :-- | :-- | :-- |
+| C-10 | `CoverBlockCard` | 抽出 `PyramidView` 重複的 4 份卡片；含層級標籤、燈號、目前值／目標、缺口摘要 |
+| C-11 | `TargetGauge` | 目前值 / 目標 進度條或環形，視覺化缺口比例 |
+| C-12 | `PolicyItemRow` | 明細列：公司、險種、原文、金額、納入開關、來源截圖、移動分類 |
+| C-13 | `CoverPyramid` 版型 | 三層金字塔 + 右側責任支柱；含 RWD 重排 |
+| C-14 | `GapSummaryPanel` | 全局總覽：達標數、缺口數、待確認數、最大缺口提示 |
+
+### Phase 4 — 網頁畫面設計（約 4–5 天）
+
+| ID | 畫面 / 流程 | 重點 |
+| :-- | :-- | :-- |
+| P-1 | **首次進入（Landing / Onboarding）** | 一句話說明價值、「免登入體驗 Demo」主 CTA、隱私承諾（資料只存瀏覽器） |
+| P-2 | **保障金字塔主畫面（Dashboard）** | 總覽面板 + 金字塔 + 責任支柱；Demo 模式需有明顯「範例資料」浮水印/標籤 |
+| P-3 | **區塊原地編輯（Click-to-Edit）** | 明細列表、納入/排除、修正金額、調整目標、移動分類；手機用 Bottom Sheet |
+| P-4 | **AI 截圖解析流程** | Passcode 驗證 → 拖放上傳 → 遮蔽個資提醒 → 逐張解析進度 → 結果差異預覽（新增了哪些項目）→ 確認寫入 |
+| P-5 | **資料管理** | 匯出 / 匯入 JSON、清空確認、localStorage 狀態提示 |
+| P-6 | **空狀態 / 錯誤 / 載入** | 尚無資料、解析失敗、Passcode 錯誤、離線 |
+| P-7 | **系列導覽（預留）** | 01～04 模組切換入口，02～04 顯示「規劃中」 |
+| P-8 | **RWD 版本** | 上述 P-2～P-4 的 mobile / tablet 版 |
+
+### Phase 5 — 文件化與落地（約 2 天）
+
+| ID | 工作項目 | 產出 |
+| :-- | :-- | :-- |
+| D-1 | 回寫 `mapfolio-vision.md` §3.4，關閉 TODO | 系列文件更新 |
+| D-2 | 撰寫 `docs/covermap-design-system.md`（Token、元件、使用規範） | Guideline 文件 |
+| D-3 | 線上 Style Guide 頁（`/styleguide` 路由或獨立 artifact），展示色票、字級、元件所有狀態 | 可分享的活文件 |
+| D-4 | 無障礙檢查：對比度、鍵盤操作、focus ring、燈號不只靠顏色（加圖示/文字） | 檢查清單 |
+| D-5 | 原型重構：以新 Token 與元件替換 `App.vue` / `PyramidView.vue` / `EditBlockModal.vue` | 程式碼 PR |
+
+---
+
+## 3. 建議執行順序與分工
+
+（依 Q5「先出設計稿」調整）
+
+```text
+Step 1:  F-1~F-10 Token  ─┬─ 平行 ─ B-1~B-5 品牌 SVG
+                          └─ 平行 ─ P-1~P-6 Lo-fi 線框（確認流程，不依賴色票）
+Step 2:  P-1~P-8 Hi-fi 設計稿（HTML + Tailwind 可點擊稿）→ 使用者確認
+Step 3:  C-1~C-14 依定稿抽元件 → D-5 重構原型
+Step 4:  D-1~D-4 文件與無障礙檢查
+```
+
+可平行的獨立工作（適合派發子代理人）：
+- **Agent A — Token & 色階**：F-1～F-4、F-10，含對比度驗證腳本。
+- **Agent B — 品牌 SVG**：B-1～B-4。
+- **Agent C — 頁面線框**：P-1～P-6 Lo-fi（不依賴最終色票）。
+
+Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D-5 重構。
+
+---
+
+## 4. 決策紀錄
+
+### 已確認（2026-12-10）
+
+| # | 決策 | 對規劃的影響 |
+| :-- | :-- | :-- |
+| Q1 | **燈號維持綠／黃／紅** | F-4 燈號色不刻意避開模組色相，但①燈號色值不得與模組主色相同（如充足綠不可用 `#369B76`）；②一律搭配圖示＋文字（✓ / ! / ×）；③「待確認」仍拆到可信度維度（虛線框＋AI 標籤），與「偏低」黃色分開。 |
+| Q3 | **MVP 僅交付淺色** | F-11 降為「Token 命名預留暗色擴充」，不設計暗色畫面。 |
+| Q4 | **桌機優先** | 畫面以 ≥1280 寬設計為主稿；mobile 版保證可瀏覽與編輯（Bottom Sheet），不另做手機專屬流程。 |
+| Q5 | **先出設計稿再寫碼，設計需以可實作為前提** | 執行順序調整為：Token → Hi-fi 設計稿（P 系列）確認 → 元件實作（C 系列）→ 重構（D-5）。設計稿只使用 Tailwind 可表達的間距／圓角／色階、原生 SVG 可繪製的圖形，並以 HTML + Tailwind 製作可點擊稿，確認後可直接轉 Vue 元件。 |
+
+| Q2 | **字體：Noto Sans TC + Inter，數字開啟 `tabular-nums`** | F-5 定案：`font-family: "Inter", "Noto Sans TC", system-ui, sans-serif`（Inter 負責英數、Noto Sans TC 負責中文）；金額、目標值、表格數字一律加 `tabular-nums`。由 Google Fonts 載入，Noto Sans TC 只取 400/500/700 三個字重，控制載入量。 |
+| Q6 | **向量檔已提供於 `public/brand/`** | B-1 從「重繪」改為「整合」，見下方「品牌資產現況」。 |
+
+### 線框 Open Questions 定案（2026-12-10，依建議）
+
+| # | 問題 | 決策 |
+| :-- | :-- | :-- |
+| OQ1 | 已有存檔時是否略過 Landing | 有存檔就直接進入主畫面 |
+| OQ2 | Demo 模式下執行 AI 解析 | 取代範例資料 |
+| OQ3 | 區塊總額可否手動覆寫 | 不可，只由明細加總；修改某筆明細金額時，該筆標為「已核對」 |
+| OQ4 | 截圖縮圖是否存入 localStorage | 不存，只存檔名＋hash |
+| OQ5 | 「待確認」金額是否計入總額 | 計入，但卡片以虛線框標示 |
+| OQ6 | 目標門檻 | 先用固定預設值，引導式目標之後再做 |
+| OQ7 | 編輯時金字塔是否即時預覽 | 即時預覽 |
+| OQ8 | Passcode 記憶範圍 | 只記在目前分頁（sessionStorage） |
+| OQ9 | 匯入 JSON | 先只做取代，合併之後再做 |
+| OQ10 | 是否顯示達成率 % | 顯示，讓單位不同的區塊也能比較 |
+| OQ11 | 02～04 是否提供「通知我」 | 不提供，維持資料只存本機的承諾 |
+
+### 機敏資料遮蔽聲明（必放文案）
+
+> **機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。**
+
+出現位置：
+- **P-4 步驟②上傳區**：聲明放在拖放區上方，勾選「我已自行遮蔽機敏資料，並了解上述聲明」後才能上傳（線框已更新）。
+- **P-1 Landing 隱私承諾區**：以一行小字附上。
+- **README / 頁尾**：放上同一段文字。
+- 範圍：不設計任何圖片編輯、塗抹或自動遮蔽功能；「看遮蔽範例」只是說明圖，不是工具。
+
+### 品牌資產現況（`public/brand/`）
+
+| 檔案 | 內容 |
+| :-- | :-- |
+| `logo-mapfolio-icon.svg` | Mapfolio 主圖形（僅圖形，不含「拾財探集 / Mapfolio」標準字） |
+| `icon-01-covermap.svg` ～ `icon-04-retiremap.svg` | 四個模組的書本圖鑑徽章（240×240） |
+| `tokens.css` | 各模組 primary / secondary / deep / page-edge，以及 ink-navy `#1E293B`、accent-star `#F59E42`、divider `#C7D2FE`、surface-white |
+
+由此帶來的調整：
+- **F-1 色階**：以 `tokens.css` 為基準擴充，不另取色。`deep` 色階對白底的對比度：cover `#3B6CE0` 4.76、flow `#2B8463` 4.58、retire `#8464C4` 4.56，都可以當文字色；asset `#B37B1B` 只有 3.64，需要再加深一階才能當文字色（CoverMap MVP 不受影響）。
+- **F-2 / F-3**：深海軍藍 = `--mapfolio-ink-navy`，暖橘星芒 = `--mapfolio-accent-star`，已定案。
+- **B-1**：`public/brand/` 目前位於 repo 根目錄，但 Vite 只會提供 `frontend/public/` 底下的靜態檔，需要把檔案移到 `frontend/public/brand/`（或另設 `publicDir`）。資料夾目前尚未進版控。
+- **B-1b（新增）**：缺「拾財探集 / Mapfolio」標準字 SVG，Header 可以暫時用 Noto Sans TC 文字排版代替，或另外補檔。
+- **B-2**：徽章為 240px 細節稿，需要測試 16 / 32px 是否仍可辨識，必要時另做簡化版 favicon。
+- **Token 命名**：沿用既有的 `--mapfolio-*` 前綴，在 Tailwind `@theme` 中對映成 utility（例如 `bg-cover-primary`）。
+
+---
+
+## 5. 進度紀錄
+
+### Step 1（2026-12-10）
+- [x] 品牌檔搬移：`public/brand/` → `frontend/public/brand/`（Vite 可直接以 `/brand/*.svg` 引用）；favicon 暫用 `icon-01-covermap.svg`。
+- [x] F-1～F-10 Token：`frontend/src/styles/tokens.css`（Tailwind v4 `@theme`），由 `src/style.css` 引入。
+  - 模組色階 `cover / flow / asset / retire` 50–900；`module-*` 依 `<body data-module="cover">` 切換。
+  - 語意色：`ok / low / gap`（燈號，含 `-text / -bg / -line`）、`src-ai / src-uncertain / src-verified / src-demo`（可信度）。
+  - 中性：`ink / ink-muted / ink-subtle / canvas / surface / line / line-strong / divider / star`。
+  - 字級 `text-display / text-number-lg / text-number-md / text-caption`；圓角 `rounded-control / card / panel`；陰影 `shadow-card / hover / toast / overlay`；`ease-standard`、`--duration-*`（支援 reduced-motion）。
+  - `--mapfolio-*` 變數對映回 Token，inline SVG 與 `public/brand/tokens.css` 數值一致。
+- [x] 字體：Google Fonts 載入 Inter（400–700）＋ Noto Sans TC（400/500/700）。
+- [x] Token 預覽頁：`frontend/styleguide.html`（dev server 開 `/styleguide.html`），對比度由頁面即時計算。
+- [x] P-1～P-6 Lo-fi 線框：`design/wireframes/index.html`（含 11 項 Open Questions，見檔案底部）。
+- 注意：`cover-600` 疊在 `cover-50` 底上只有 4.36:1，淺色底上的小字請用 `module-700`。
+- 原型仍使用 `emerald` 類別，依 Q5 待設計稿定案後於 D-5 統一替換。

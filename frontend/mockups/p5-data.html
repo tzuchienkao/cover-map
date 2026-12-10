@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>P-5 我的資料 精稿</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/icon-01-covermap.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+    <!--
+      CoverMap P-5 我的資料（資料管理）· Hi-fi v0.1「圖鑑卡牌 × 手帳」
+      - 從 P-2 頁首「我的資料」開啟；桌機為右側抽屜（w-[440px]），手機為全螢幕
+      - 四張卡：① 資料放在哪裡（儲存狀態）② 備份一份（匯出）③ 從備份還原（匯入，MVP 只做取代，OQ9）④ 重新開始（危險區，虛線框隔離）
+      - 匯出檔不含任何截圖（OQ4）；匯入先驗證 series / module / version，失敗用 P-6 樣式，成功先顯示預覽
+      - 清空確認：說明範圍與不可復原，預設勾選「先下載備份」，輸入「清空」才能按
+      - 背景以 iframe 載入 P-2（看稿用）；上方「設計審閱」列可切換三種狀態
+      - 元件拆分：DataDrawer / StorageCard / ExportCard / ImportCard（ImportPreview）/ ResetCard / ClearConfirmDialog
+    -->
+  </head>
+  <body class="overflow-hidden antialiased" data-module="cover">
+    <iframe src="p2-collection.html" title="P-2 背景" class="pointer-events-none fixed inset-0 h-full w-full border-0" tabindex="-1" aria-hidden="true"></iframe>
+    <div class="fixed inset-0 bg-ink/40 backdrop-blur-[2px]"></div>
+
+    <!-- 設計審閱列（非產品畫面） -->
+    <div class="fixed inset-x-0 top-0 z-50 border-b border-dashed border-line-strong bg-white/90 text-caption text-ink-subtle backdrop-blur">
+      <div class="flex flex-wrap items-center gap-2 px-4 py-2">
+        <span class="font-semibold text-ink-muted">設計審閱</span>
+        <span class="hidden sm:inline">P-5 我的資料 · v0.1</span>
+        <div class="ml-auto flex gap-1" id="review">
+          <button type="button" data-view="drawer" class="rounded-full border border-line px-3 py-0.5 font-semibold">抽屜</button>
+          <button type="button" data-view="preview" class="rounded-full border border-line px-3 py-0.5 font-semibold">匯入預覽</button>
+          <button type="button" data-view="confirm" class="rounded-full border border-line px-3 py-0.5 font-semibold">清空確認</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ DataDrawer ============ -->
+    <aside role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="fixed inset-0 z-40 flex flex-col bg-canvas pt-9 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[440px] sm:rounded-l-[28px] sm:shadow-overlay">
+      <header class="flex items-center gap-3 border-b border-line/70 bg-surface/80 px-5 py-4">
+        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-cover-50 text-module-600" data-icon="book"></span>
+        <div class="min-w-0 flex-1">
+          <h2 id="drawer-title" class="text-lg font-bold text-ink">我的資料</h2>
+          <p class="text-caption text-ink-subtle">自動存好了 · 今天 14:32</p>
+        </div>
+        <button type="button" aria-label="關閉" class="rounded-full p-2 text-ink-subtle hover:bg-canvas hover:text-ink">
+          <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15" /></svg>
+        </button>
+      </header>
+
+      <div class="flex-1 space-y-9 overflow-y-auto bg-map-grid px-5 pb-10 pt-7">
+        <!-- ① 資料放在哪裡 -->
+        <section>
+          <h3 class="mb-3 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>資料放在哪裡</h3>
+          <div class="relative -rotate-[0.5deg] rounded-[20px] bg-surface shadow-card ring-1 ring-line">
+            <span class="absolute -top-2.5 left-10 z-10 h-5 w-14 -rotate-3 rounded-sm bg-star/35" aria-hidden="true"></span>
+            <div class="flex items-center gap-3 rounded-t-[20px] bg-cover-50 px-4 py-3">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-module-600 shadow-card" data-icon="lock"></span>
+              <div>
+                <p class="font-bold text-ink">只存在這台裝置的瀏覽器</p>
+                <p class="text-caption text-module-700">沒有上傳到任何地方</p>
+              </div>
+            </div>
+            <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 px-4 py-4 text-sm">
+              <dt class="text-ink-subtle">現在的資料</dt><dd class="font-semibold text-ink">我的保單 <span class="font-normal text-ink-subtle">（不是範例）</span></dd>
+              <dt class="text-ink-subtle">收集到</dt><dd class="font-semibold tabular-nums text-ink">6 / 7 張卡 · 14 筆保單</dd>
+              <dt class="text-ink-subtle">最後更新</dt><dd class="tabular-nums text-ink">2026-12-10 14:32</dd>
+              <dt class="text-ink-subtle">用了多少空間</dt>
+              <dd>
+                <div class="flex items-center gap-2"><div class="h-2 flex-1 overflow-hidden rounded-full bg-canvas"><div class="h-full w-[8%] rounded-full bg-module-500"></div></div><span class="text-caption tabular-nums text-ink-subtle">0.4 / 5 MB</span></div>
+              </dd>
+            </dl>
+            <p class="mx-4 mb-4 rounded-2xl bg-low-bg px-3 py-2.5 text-caption text-low-text">清除瀏覽器資料、用無痕模式、換手機或電腦，資料都會不見。記得偶爾備份一份。</p>
+          </div>
+        </section>
+
+        <!-- ② 備份一份 -->
+        <section>
+          <h3 class="mb-3 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>備份一份</h3>
+          <div class="relative rotate-[0.5deg] rounded-[20px] bg-surface p-4 shadow-card ring-1 ring-line">
+            <span class="absolute -top-2.5 right-10 z-10 h-5 w-14 rotate-3 rounded-sm bg-cover-200/80" aria-hidden="true"></span>
+            <p class="text-sm text-ink-muted">把整本圖鑑存成一個檔案，換裝置時可以還原。檔案裡<b class="text-ink">不會有任何截圖</b>。</p>
+            <div class="mt-3 flex items-center gap-2 rounded-2xl bg-canvas px-3 py-2 text-caption text-ink-muted"><span class="text-ink-subtle" data-icon-sm="book"></span><span class="truncate font-mono">covermap-2026-12-10.json</span></div>
+            <button type="button" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-module-600 px-5 py-2.5 text-sm font-semibold text-white shadow-card hover:bg-module-700"><span data-icon-sm="download"></span>下載備份檔</button>
+          </div>
+        </section>
+
+        <!-- ③ 從備份還原 -->
+        <section>
+          <h3 class="mb-3 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>從備份還原</h3>
+          <!-- 預設：放檔案 -->
+          <div id="import-drop" class="flex flex-col items-center gap-2 rounded-[20px] border-2 border-dashed border-line-strong bg-[repeating-linear-gradient(135deg,var(--color-canvas)_0_10px,var(--color-surface)_10px_20px)] px-5 py-6 text-center">
+            <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-module-600 shadow-card" data-icon="upload"></span>
+            <p class="text-sm font-semibold text-ink">把備份檔拖到這裡，或 <span class="text-module-700 underline">選擇檔案</span></p>
+            <p class="rounded-full bg-surface px-3 py-0.5 text-caption text-ink-muted">還原會<b class="text-ink">換掉</b>現在整本圖鑑</p>
+          </div>
+          <!-- 匯入預覽 -->
+          <div id="import-preview" class="relative hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line">
+            <span class="absolute -top-2.5 left-10 z-10 h-5 w-14 -rotate-3 rounded-sm bg-ok-line/90" aria-hidden="true"></span>
+            <div class="flex items-center gap-3 rounded-t-[20px] bg-ok-bg px-4 py-3">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ok-text shadow-card" data-icon="book"></span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-mono text-sm font-semibold text-ink">covermap-2026-11-02.json</p>
+                <p class="text-caption text-ok-text">檔案沒問題，可以還原</p>
+              </div>
+              <span class="-rotate-6 rounded-full border-2 border-ok bg-surface px-2 py-0.5 text-caption font-bold text-ok-text">讀好了</span>
+            </div>
+            <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 py-4 text-center text-sm">
+              <div class="rounded-2xl bg-canvas px-2 py-2.5"><p class="text-caption text-ink-subtle">現在</p><p class="font-bold tabular-nums text-ink">6 / 7 張</p><p class="text-caption tabular-nums text-ink-subtle">14 筆 · 12-10</p></div>
+              <span class="text-ink-subtle" aria-hidden="true">→</span>
+              <div class="rounded-2xl bg-cover-50 px-2 py-2.5 ring-1 ring-module-300"><p class="text-caption text-module-700">還原後</p><p class="font-bold tabular-nums text-ink">4 / 7 張</p><p class="text-caption tabular-nums text-ink-subtle">9 筆 · 11-02</p></div>
+            </div>
+            <p class="mx-4 text-caption text-low-text">這份備份比較舊，還原後會少 2 張卡、5 筆保單。</p>
+            <div class="flex gap-2 p-4">
+              <button type="button" class="flex-1 rounded-full border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas">取消</button>
+              <button type="button" class="flex-[2] rounded-full bg-module-600 px-4 py-2.5 text-sm font-semibold text-white shadow-card hover:bg-module-700">換成這份</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ④ 重新開始（危險區） -->
+        <section>
+          <h3 class="mb-3 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>重新開始</h3>
+          <div class="rounded-[20px] border-2 border-dashed border-gap-line bg-surface/80 p-4">
+            <div class="flex items-start gap-3">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gap-bg text-gap-text" data-icon="reset"></span>
+              <div class="min-w-0 text-sm">
+                <p class="font-bold text-ink">只重設「希望至少」的金額</p>
+                <p class="text-caption text-ink-muted">保單都留著，只把每張卡的目標改回建議值。</p>
+                <button type="button" class="mt-2 rounded-full border border-line-strong bg-surface px-4 py-1.5 text-xs font-semibold text-ink-muted hover:bg-canvas">重設目標</button>
+              </div>
+            </div>
+            <div class="mt-4 flex items-start gap-3 border-t border-dashed border-gap-line pt-4">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gap-bg text-gap-text" data-icon="trash"></span>
+              <div class="min-w-0 text-sm">
+                <p class="font-bold text-ink">清空整本圖鑑</p>
+                <p class="text-caption text-ink-muted">刪掉所有保單和目標，回到空白。刪了就救不回來。</p>
+                <button type="button" data-open-confirm class="mt-2 rounded-full border-2 border-gap bg-surface px-4 py-1.5 text-xs font-bold text-gap-text hover:bg-gap-bg">清空全部…</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <p class="text-caption text-ink-subtle">機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具及遮蔽責任</p>
+      </div>
+    </aside>
+
+    <!-- ============ ClearConfirmDialog ============ -->
+    <div id="confirm" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink/40 pt-9 sm:items-center sm:p-6">
+      <section role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" class="relative w-full overflow-hidden rounded-t-[28px] bg-surface shadow-overlay sm:max-w-md sm:rounded-[28px]">
+        <div class="relative flex items-center gap-4 bg-gap-bg py-5 pl-6 pr-24">
+          <span class="absolute right-5 top-4 rotate-12 rounded-full border-2 border-gap bg-surface px-2 py-0.5 text-caption font-bold text-gap-text shadow-card">救不回來</span>
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-gap-text shadow-card" data-icon="trash"></span>
+          <h2 id="confirm-title" class="text-lg font-bold text-ink">確定要清空整本圖鑑？</h2>
+        </div>
+        <div class="space-y-4 px-6 py-5 text-sm">
+          <p class="text-ink-muted">會刪掉 <b class="text-ink">6 張卡、14 筆保單</b>和你設定的目標。資料只存在這台裝置，刪了就沒辦法找回來。</p>
+          <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-canvas px-3 py-2.5">
+            <input type="checkbox" checked class="mt-0.5 h-4 w-4 shrink-0 accent-cover-600" />
+            <span>清空前先下載一份備份 <span class="text-ink-subtle">（建議）</span></span>
+          </label>
+          <div>
+            <label for="confirm-word" class="block font-semibold text-ink">請輸入「清空」確認</label>
+            <input id="confirm-word" type="text" placeholder="清空" class="mt-1.5 w-full rounded-full border border-line-strong px-4 py-2.5 outline-none focus:border-gap focus:ring-2 focus:ring-gap-bg" />
+          </div>
+        </div>
+        <div class="flex gap-2 border-t border-line px-6 py-4">
+          <button type="button" data-close-confirm class="flex-1 rounded-full border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas">先不要</button>
+          <button type="button" id="confirm-go" disabled class="flex-[2] rounded-full bg-gap px-4 py-2.5 text-sm font-semibold text-white shadow-card hover:bg-gap-text disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none">下載備份並清空</button>
+        </div>
+      </section>
+    </div>
+
+    <script type="module">
+      import { svg } from "./shared/cards.js";
+      document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = svg(el.dataset.icon, "h-5 w-5")));
+      document.querySelectorAll("[data-icon-sm]").forEach((el) => (el.innerHTML = svg(el.dataset.iconSm, "h-4 w-4")));
+
+      const confirmEl = document.getElementById("confirm");
+      const word = document.getElementById("confirm-word");
+      const go = document.getElementById("confirm-go");
+      word.addEventListener("input", () => (go.disabled = word.value.trim() !== "清空"));
+
+      function show(view) {
+        confirmEl.classList.toggle("hidden", view !== "confirm");
+        confirmEl.classList.toggle("flex", view === "confirm");
+        document.getElementById("import-drop").classList.toggle("hidden", view === "preview");
+        document.getElementById("import-preview").classList.toggle("hidden", view !== "preview");
+        if (view === "preview") document.getElementById("import-preview").scrollIntoView({ block: "center" });
+        document.querySelectorAll("[data-view]").forEach((b) => {
+          const on = b.dataset.view === view;
+          b.classList.toggle("bg-module-600", on); b.classList.toggle("text-white", on);
+        });
+        history.replaceState(null, "", `#${view}`);
+      }
+      document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
+      document.querySelector("[data-open-confirm]").addEventListener("click", () => show("confirm"));
+      document.querySelector("[data-close-confirm]").addEventListener("click", () => show("drawer"));
+      show(location.hash.slice(1) || "drawer");
+    </script>
+  </body>
+</html>

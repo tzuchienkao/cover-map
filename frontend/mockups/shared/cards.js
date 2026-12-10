@@ -18,6 +18,9 @@ export const ICON = {
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M9 8h7M9 11h5" />',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />',
   image: '<rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="1.8" /><path d="M21 16l-5-5-8 9" />',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14" />',
+  upload: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14" />',
+  reset: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5" />',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />',
 };
 export const svg = (k, cls = "h-6 w-6") =>

@@ -11,7 +11,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
     />
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
     <!--
       風格方向探索（看稿用，非產品畫面）
       同一份資料（與 P-2 相同）用三種方向呈現主畫面上半部：
@@ -235,7 +235,8 @@
         history.replaceState(null, "", `#${id}`);
       }
       tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
-      show(location.hash.slice(1) || "a");
+      const h = location.hash.slice(1);
+      show([...tabs].some((t) => t.dataset.tab === h) ? h : "a"); // 不認得的 hash 回到預設
     </script>
   </body>
 </html>

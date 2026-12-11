@@ -11,7 +11,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
     />
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
     <!--
       CoverMap P-5 我的資料（資料管理）· Hi-fi v0.1「圖鑑卡牌 × 手帳」
       - 從 P-2 頁首「我的資料」開啟；桌機為右側抽屜（w-[440px]），手機為全螢幕
@@ -198,9 +198,13 @@
         history.replaceState(null, "", `#${view}`);
       }
       document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
-      document.querySelector("[data-open-confirm]").addEventListener("click", () => show("confirm"));
+      document.querySelector("[data-open-confirm]").addEventListener("click", () => {
+        word.value = ""; go.disabled = true; // 每次打開都重設
+        show("confirm");
+      });
       document.querySelector("[data-close-confirm]").addEventListener("click", () => show("drawer"));
-      show(location.hash.slice(1) || "drawer");
+      const h = location.hash.slice(1);
+      show(["drawer", "preview", "confirm"].includes(h) ? h : "drawer"); // 不認得的 hash 回到預設
     </script>
   </body>
 </html>

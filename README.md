@@ -42,14 +42,19 @@
 ## 技術棧與架構
 
 - **Frontend**：Vue 3 (`<script setup lang="ts">`) + Vite + Tailwind CSS + 原生 SVG（部署於 Cloudflare Pages）
-- **Backend / BFF**：Cloudflare Workers (TypeScript) + Workers AI (`@cf/google/gemma-4-26b-a4b-it`)
+- **Backend / BFF**：Cloudflare Workers (TypeScript) + Workers AI (`@cf/meta/llama-4-scout-17b-16e-instruct`)
 - **Storage**：瀏覽器 `localStorage` + JSON 匯出／匯入（敏感保單資料不進伺服器資料庫）
-- **Dev Environment**：Docker (`node:22-slim`) + Wrangler CLI
+- **Dev Environment**：Docker（`docker compose up`：前端 :5173、Worker :8787）+ Wrangler CLI
+
+**設定**
+- 前端：`VITE_WORKER_URL` 指定 Worker 網址（未設定時用 `http://localhost:8787`）
+- Worker：`ADMIN_PASSCODE`（通關密碼，`wrangler secret put`）；選填 `ALLOWED_ORIGIN`（限定 CORS 網域）、`DEBUG=1`（錯誤回應附上 AI 原始輸出，只在開發環境使用）
+- 測試：`cd frontend && npm test`、`cd worker && npm test`；AI 解析準確率：`cd worker && node eval/eval.mjs`
 
 ```text
 cover-map/
 ├── docs/              # Mapfolio 系列共通設計與技術原則
-├── frontend/          # Vue 3 前端介面與互動式金字塔（待建置）
-├── worker/            # Cloudflare Worker BFF 與 AI 串接（待建置）
+├── frontend/          # Vue 3 前端（src/）與 Hi-fi 設計稿（mockups/）
+├── worker/            # Cloudflare Worker BFF 與 AI 串接（eval/ 為解析準確率評估）
 └── README.md
 ```

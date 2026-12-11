@@ -11,7 +11,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
     />
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
     <!--
       P-1 首頁三種構圖提案（看稿用）。視覺風格相同：手帳底頁、圖鑑卡牌（shared/cards.js）、紙膠帶、印章、星芒。
       1 圖鑑封面：首頁就是一本還沒開始收集的圖鑑封面
@@ -205,7 +205,8 @@
         history.replaceState(null, "", `#${id}`);
       }
       document.querySelectorAll("[data-tab]").forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
-      show(location.hash.slice(1) || "1");
+      const h = location.hash.slice(1);
+      show(h in render ? h : "1"); // 不認得的 hash 回到預設
     </script>
   </body>
 </html>

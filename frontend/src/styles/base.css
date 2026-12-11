@@ -1,0 +1,44 @@
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+  }
+}
+
+/* 地圖微網格底紋（Bento Map 背景，格距 28px） */
+.bg-map-grid {
+  background-color: var(--color-canvas);
+  background-image:
+    linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* 開頁骨架（index.html）：讀取超過 200ms 才開始閃，避免快速載入時一閃而過 */
+.boot-pulse {
+  animation: boot-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 200ms infinite;
+}
+@keyframes boot-pulse {
+  50% { opacity: 0.5; }
+}
+
+/* 收進圖鑑後，有更新的卡亮一下 */
+.card-glow {
+  animation: card-glow 1.6s var(--ease-standard, ease) 2;
+}
+@keyframes card-glow {
+  0%, 100% { box-shadow: var(--shadow-card), 0 0 0 0 color-mix(in srgb, var(--color-star) 0%, transparent); }
+  45% { box-shadow: var(--shadow-card), 0 0 0 6px color-mix(in srgb, var(--color-star) 45%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-pulse,
+  .card-glow {
+    animation: none;
+  }
+  /* 不閃的時候改用靜態外框標示 */
+  .card-glow {
+    box-shadow: var(--shadow-card), 0 0 0 3px color-mix(in srgb, var(--color-star) 45%, transparent);
+  }
+}

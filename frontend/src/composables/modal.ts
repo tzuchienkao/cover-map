@@ -1,0 +1,33 @@
+// 疊層共用行為：Esc 關閉、鎖住背景捲動、開啟時把焦點移進去、關閉後還給原本的元素
+import { nextTick, onBeforeUnmount, onMounted, type Ref } from "vue";
+
+let openCount = 0;
+
+export function useModal(panel: Ref<HTMLElement | null>, onEscape: () => void) {
+  let returnTo: HTMLElement | null = null;
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key !== "Escape") return;
+    // 只讓最上層的疊層處理
+    const layers = document.querySelectorAll("[data-modal-layer]");
+    if (layers[layers.length - 1] !== panel.value) return;
+    e.preventDefault();
+    onEscape();
+  }
+
+  onMounted(async () => {
+    returnTo = document.activeElement as HTMLElement | null;
+    if (openCount++ === 0) document.documentElement.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    await nextTick();
+    panel.value?.focus();
+  });
+
+  onBeforeUnmount(() => {
+    document.removeEventListener("keydown", onKey);
+    if (--openCount === 0) document.documentElement.style.overflow = "";
+    returnTo?.focus?.();
+  });
+}
+
+export const parseNum = (v: string) => Number(String(v).replace(/[^\d.]/g, "")) || 0;

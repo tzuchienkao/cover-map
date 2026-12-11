@@ -11,7 +11,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
     />
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
     <!--
       A 方向「圖鑑收集冊」的三種視覺風格（看稿用）
       A1 手帳貼紙：貼在本子裡的貼紙與紙膠帶，溫暖、手作感
@@ -222,7 +222,8 @@
         history.replaceState(null, "", `#${id}`);
       }
       document.querySelectorAll("[data-tab]").forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
-      show(location.hash.slice(1) || "a1");
+      const h = location.hash.slice(1);
+      show(h in render ? h : "a1"); // 不認得的 hash 回到預設
     </script>
   </body>
 </html>

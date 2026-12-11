@@ -11,7 +11,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
     />
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
     <!--
       CoverMap P-6 空狀態／錯誤／載入 · Hi-fi v0.1「圖鑑卡牌 × 手帳」
       上方「設計審閱」列切換四種狀態，每種都是完整畫面：
@@ -215,7 +215,8 @@
         window.scrollTo({ top: 0 });
       }
       document.querySelectorAll("[data-tab]").forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
-      show(location.hash.slice(1) || "A");
+      const h = location.hash.slice(1);
+      show(h in render ? h : "A"); // 不認得的 hash 回到預設
     </script>
   </body>
 </html>

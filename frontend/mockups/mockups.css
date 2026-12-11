@@ -1,0 +1,7 @@
+/* 設計稿與 Token 預覽頁專用：掃描設計稿、styleguide 與 src（P-3／P-5 用 iframe 載入 P-2） */
+@import "tailwindcss" source(".");
+@import "../src/styles/tokens.css";
+@import "../src/styles/base.css";
+
+@source "../styleguide.html";
+@source "../src";

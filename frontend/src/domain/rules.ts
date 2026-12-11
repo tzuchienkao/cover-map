@@ -1,0 +1,106 @@
+// 再確認規則（規劃文件「待確認提示規則」A＋C）：只用既有欄位比對，提示文字是固定句型，
+// 不顯示 AI 自由生成的原因。
+
+import { BLOCK_DEFINITIONS, type CoverBlock, type PolicyItem } from "../types/cover";
+import { fmt } from "./status";
+
+export type RuleId = "R1" | "R2" | "R3" | "R4" | "C";
+
+export interface RuleHit {
+  rule: RuleId;
+  itemId?: string;
+  message: string;
+}
+
+export const FALLBACK_MESSAGE = "AI 對這張卡有些地方不太確定，請打開原始截圖看一下每一筆金額。";
+
+interface NumberToken {
+  text: string;
+  value: number;
+  wan: boolean;
+  hasUnit: boolean;
+}
+
+const NUM_RE = /(\d[\d,]*(?:\.\d+)?)\s*(萬)?\s*(元)?\s*([／/]\s*[日月次年])?/g;
+
+export function parseNumbers(raw: string): NumberToken[] {
+  const out: NumberToken[] = [];
+  for (const m of raw.matchAll(NUM_RE)) {
+    const value = Number(m[1].replace(/,/g, ""));
+    if (!Number.isFinite(value)) continue;
+    out.push({
+      text: m[0].trim(),
+      value,
+      wan: Boolean(m[2]),
+      hasUnit: Boolean(m[2] || m[3] || m[4]),
+    });
+  }
+  return out;
+}
+
+/** 把原文數字換算成區塊單位 */
+function toBlockUnit(tok: NumberToken, unit: string): number {
+  if (unit === "萬元") {
+    if (tok.wan) return tok.value;
+    return tok.hasUnit ? tok.value / 10000 : tok.value;
+  }
+  return tok.wan ? tok.value * 10000 : tok.value;
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(Math.abs(b) * 0.01, 1e-9);
+
+const R3_KEYWORDS = ["單位", "元/次", "元／次", "/次", "／次"];
+const R3_YEARLY = ["年給付", "每年"];
+
+function r3Keyword(item: PolicyItem, unit: string): string | null {
+  const k = R3_KEYWORDS.find((w) => item.raw_text.includes(w));
+  if (k) return k;
+  if (unit === "元/月") return R3_YEARLY.find((w) => item.raw_text.includes(w)) ?? null;
+  return null;
+}
+
+export function itemRule(item: PolicyItem, unit: string): RuleHit | null {
+  if (item.verified || !item.included) return null;
+  const raw = item.raw_text ?? "";
+  const label = item.company ? `${item.company} · ${item.name}` : item.name;
+  const nums = parseNumbers(raw);
+
+  if (!item.amount && nums.length > 0) {
+    return { rule: "R2", itemId: item.id, message: `${label}：看不出金額或單位，請自己填一下。` };
+  }
+  const kw = r3Keyword(item, unit);
+  if (kw) {
+    return { rule: "R3", itemId: item.id, message: `${label}：截圖寫的是「${kw}」，要照條款換算成 ${unit}。` };
+  }
+  if (item.amount && nums.length > 0 && !nums.some((n) => near(toBlockUnit(n, unit), item.amount))) {
+    return {
+      rule: "R1",
+      itemId: item.id,
+      message: `${label}：截圖寫「${nums[0].text}」，但算成 ${fmt(item.amount)}，請看一下哪個才對。`,
+    };
+  }
+  return null;
+}
+
+export function blockRules(block: CoverBlock): RuleHit[] {
+  if (block.verified) return [];
+  const unit = BLOCK_DEFINITIONS[block.id].unit;
+  const hits: RuleHit[] = [];
+  for (const item of block.items) {
+    const hit = itemRule(item, unit);
+    if (hit) hits.push(hit);
+  }
+  const included = block.items.filter((i) => i.included);
+  const hasDetail = included.some((i) => i.screenshot_type === "detail");
+  if (hasDetail) {
+    for (const i of included) {
+      if (i.screenshot_type === "summary" && !i.verified && !hits.some((h) => h.itemId === i.id)) {
+        hits.push({ rule: "R4", itemId: i.id, message: `${i.company ? `${i.company} · ` : ""}${i.name}：總覽頁和明細頁可能算了兩次，請看看要不要拿掉一筆。` });
+      }
+    }
+  }
+  if (hits.length === 0 && block.uncertain) {
+    hits.push({ rule: "C", message: FALLBACK_MESSAGE });
+  }
+  return hits;
+}

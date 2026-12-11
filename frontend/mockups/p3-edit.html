@@ -11,7 +11,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
     />
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
     <!--
       CoverMap P-3 卡片原地編輯 · Hi-fi v0.2（圖鑑卡牌風格、口語用詞）
       - 桌機（≥ sm）：置中 Modal（max-w-3xl）；手機：Bottom Sheet（最高 92vh，標題與底部按鈕固定、內容獨立捲動）
@@ -133,7 +133,7 @@
                 </div>
                 <div class="col-start-2 grid grid-cols-2 gap-2 md:col-start-auto md:contents">
                   <input data-amount type="text" inputmode="numeric" value="1,000" aria-label="金額" class="w-full rounded-control border border-line-strong px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums text-ink outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100" />
-                  <span class="hidden truncate text-xs text-ink-subtle md:block">📄 IMG_0412.jpg</span>
+                  <span class="hidden break-all text-xs leading-snug text-ink-subtle md:block">📄 IMG_0412.jpg</span>
                   <select aria-label="放在哪張卡" class="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 text-xs text-ink-muted outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100">
                     <option>住院日額（這張）</option><option>改放：醫療實支</option><option>改放：意外實支</option>
                   </select>
@@ -150,7 +150,7 @@
                 </div>
                 <div class="col-start-2 grid grid-cols-2 gap-2 md:col-start-auto md:contents">
                   <input data-amount type="text" inputmode="numeric" value="1,000" aria-label="金額" class="w-full rounded-control border border-line-strong px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums text-ink outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100" />
-                  <span class="hidden truncate text-xs text-ink-subtle md:block">📄 IMG_0415.jpg</span>
+                  <span class="hidden break-all text-xs leading-snug text-ink-subtle md:block">📄 IMG_0415.jpg</span>
                   <select aria-label="放在哪張卡" class="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 text-xs text-ink-muted outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100">
                     <option>住院日額（這張）</option><option>改放：醫療實支</option><option>改放：意外實支</option>
                   </select>
@@ -167,7 +167,7 @@
                 </div>
                 <div class="col-start-2 grid grid-cols-2 gap-2 md:col-start-auto md:contents">
                   <input data-amount type="text" inputmode="numeric" value="1,000" aria-label="金額" class="w-full rounded-control border border-line px-2.5 py-1.5 text-right text-sm tabular-nums text-ink-subtle outline-none" />
-                  <span class="hidden truncate text-xs text-ink-subtle md:block">📄 IMG_0410.jpg</span>
+                  <span class="hidden break-all text-xs leading-snug text-ink-subtle md:block">📄 IMG_0410.jpg</span>
                   <select aria-label="放在哪張卡" class="w-full rounded-control border border-line bg-surface px-2 py-1.5 text-xs text-ink-subtle">
                     <option>住院日額（這張）</option><option>改放：醫療實支</option><option>改放：意外實支</option>
                   </select>
@@ -183,12 +183,12 @@
               <svg viewBox="0 0 20 20" class="h-4 w-4 transition group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12" /></svg>
               自己加一筆
             </summary>
-            <div class="grid gap-2 px-4 pb-4 sm:grid-cols-[1fr_1fr_1.4fr_112px_auto]">
-              <input type="text" placeholder="保險公司" class="rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
-              <input type="text" placeholder="險種名稱" class="rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
-              <input type="text" placeholder="截圖上的文字（選填）" class="rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
-              <input type="text" inputmode="numeric" placeholder="金額" class="rounded-control border border-line-strong px-2.5 py-1.5 text-right text-sm tabular-nums outline-none focus:border-module-500" />
-              <button type="button" class="rounded-full bg-module-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-module-700">加入</button>
+            <div class="grid grid-cols-1 gap-2 px-4 pb-4 sm:grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_112px_auto]">
+              <input type="text" placeholder="保險公司" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
+              <input type="text" placeholder="險種名稱" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
+              <input type="text" placeholder="截圖上的文字（選填）" class="sm:col-span-2 md:col-span-1 w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
+              <input type="text" inputmode="numeric" placeholder="金額" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-right text-sm tabular-nums outline-none focus:border-module-500" />
+              <button type="button" class="whitespace-nowrap rounded-full bg-module-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-module-700">加入</button>
             </div>
           </details>
 

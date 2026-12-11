@@ -11,7 +11,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
     />
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
     <!--
       CoverMap P-4 加入保單（AI 截圖解析）· Hi-fi v0.2「圖鑑卡牌 × 手帳」
       - 流程：① 通關密碼 → ② 放截圖 → ③ AI 整理中 → ④ 看看結果 → ⑤ 收進圖鑑
@@ -357,7 +357,8 @@
       const footer = document.querySelector("footer");
       const ack = document.getElementById("privacy-ack");
       const dz = document.getElementById("dropzone");
-      let step = +(location.hash.slice(1)) || 2;
+      const h = Math.round(+location.hash.slice(1));
+      let step = h >= 1 && h <= 5 ? h : 2; // 步驟限制在 1～5
 
       function render() {
         document.querySelectorAll("[data-step]").forEach((s) => s.classList.toggle("hidden", +s.dataset.step !== step));

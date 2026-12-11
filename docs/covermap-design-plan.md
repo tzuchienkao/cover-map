@@ -308,6 +308,8 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 
 依分工：設計這邊先調整畫面與文件；Worker 的修改列為待辦，進入實作階段時再改，改完需用 `worker/eval` 重跑驗證。
 
+**2026-12-11 Step 3 處理狀態**：W1～W5、W7、W9、W10 已完成；W6 已改固定時間比較，嘗試次數限制待上線前用 Cloudflare Rate Limiting 設定；W8 前端已改用 `VITE_WORKER_URL`，Worker 可用 `ALLOWED_ORIGIN` 限定網域（未設定時為 `*`）。錯誤回應的 AI 原始輸出片段只在 `DEBUG=1` 時附上。
+
 | # | 現況 | 與設計的關係 | 待辦 |
 | :-- | :-- | :-- | :-- |
 | W1 | prompt 要求 AI 回傳區塊總額 `current_value`，前端在明細沒有金額時會退回使用它 | 衝突：OQ3「總額只由明細加總」、系列文件 §2.1「AI 不計算總額」 | prompt 拿掉 `current_value`，只要求每筆 `amount`；無法判斷填 0（交給規則 R2）。前端移除退回邏輯 |
@@ -387,3 +389,19 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 - 舊稿：`p2-dashboard.html`、`direction-explore.html`、`a-styles.html` 保留為決策紀錄
 
 下一步（Step 3）：依精稿抽 C 系列 Vue 元件（CoverCard、CoverPyramid、StampBadge、StarHeading 等）→ D-5 重構原型；同時處理 Worker 對齊待辦 W1～W10，改完以 `worker/eval` 重跑驗證。
+
+### Step 3 實作（2026-12-11）
+
+精稿實作成 Vue 3 App（`frontend/src/`），舊原型（`App.vue`、`EditBlockSheet` 前身、`PyramidView`）不再沿用。
+
+- [x] 路由（hash 模式）：`/` P-1（已有自己的資料就直接轉到圖鑑）、`/collection` P-2（`?demo` 範例模式）、`/add` P-4；P-3（`?edit=<blockId>`）與 P-5（`?data=1`）是圖鑑上的疊層，可用上一頁關閉
+- [x] 資料模型 v2（`src/types/cover.ts`）：存檔只存明細、目標、`uncertain`／`verified` 旗標與筆記；加總、燈號、差多少即時計算。讀檔時自動轉換 v1 格式
+- [x] 純邏輯 `src/domain/`（vitest 14 個測試）：`status`（燈號、三點程度）、`rules`（再確認 R1～R4＋退路 C）、`merge`（總覽頁／明細頁去重、合併／取代）、`schema`（匯入驗證）、`sample`（範例資料，數字與精稿一致）
+- [x] 狀態 `src/stores/cover.ts`：記憶體裡的響應式文件為唯一來源，localStorage `mapfolio:cover:v1` 延遲 300ms 自動儲存；範例不寫入 localStorage；通關密碼放 sessionStorage
+- [x] 元件：CoverCard（`<article>`＋蓋滿的按鈕、`aria-label` 唸出重點，傾斜與紙膠帶依卡片編號固定）、CoverPyramid、EditBlockSheet、DataDrawer、ClearConfirmDialog（每次開啟重設）、OfflineToast 等
+- [x] P-4 逐張送出、逐張進度；單張沒讀到可再試／跳過；服務層失敗整批暫停且圖鑑不變；之前整理過的截圖（檔案雜湊相同）自動跳過
+- [x] 正式版 CSS 只掃描 `src` 與 `index.html`；設計稿與 styleguide 改用 `mockups/mockups.css`
+- [x] 設計稿 hash 防呆：不認得的 hash 回到預設，P-4 步驟限制在 1～5
+- 前端環境變數：`VITE_WORKER_URL`（未設定時用 `http://localhost:8787`）
+- [x] P-6D 開頁骨架：直接寫在 `index.html` 的 `#app` 裡，Vue 程式下載完成前顯示（網路慢時不會是空白頁）；超過 200ms 才開始閃
+- [x] 收進圖鑑後，有更新的卡亮一下（約 3 秒，並用 live region 告知讀螢幕使用者）；「減少動態效果」時改為靜態外框

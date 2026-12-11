@@ -1,23 +1,6 @@
-@import "tailwindcss";
+/* 正式版只掃描 src 與 index.html，設計稿的 utility 不會進到正式版 CSS（設計稿改用 mockups/mockups.css） */
+@import "tailwindcss" source(".");
 @import "./styles/tokens.css";
+@import "./styles/base.css";
 
-/* 設計稿與 Token 預覽頁也需要產生 utility */
-@source "../styleguide.html";
-@source "../mockups";
-
-@layer base {
-  body {
-    font-family: var(--font-sans);
-    color: var(--color-ink);
-    background-color: var(--color-canvas);
-  }
-}
-
-/* 地圖微網格底紋（Bento Map 背景，格距 28px） */
-.bg-map-grid {
-  background-color: var(--color-canvas);
-  background-image:
-    linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
+@source "../index.html";

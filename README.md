@@ -57,6 +57,7 @@
 - 前端：`VITE_WORKER_URL` 指定 Worker 網址（未設定時用 `http://localhost:8787`）
 - 前端使用統計：`VITE_GA_ID`（GA4 評估 ID，`G-` 開頭；未設定時不載入 GA4，也不顯示相關介面）、`VITE_GA_DEBUG=1`（事件顯示在 GA4 DebugView）。只在正式環境設定，避免混入測試流量
 - Worker：`ADMIN_PASSCODE`（通關密碼，`wrangler secret put`）；選填 `ALLOWED_ORIGIN`（限定 CORS 網域）、`DEBUG=1`（錯誤回應附上 AI 原始輸出，只在開發環境使用）
+- 次數限制：同一來源每 60 秒最多 20 次（`worker/wrangler.jsonc` 的 `ratelimits`）。這是近似值且各地機房分開計算，所以通關密碼仍要夠長
 - 測試：`cd frontend && npm test`、`cd worker && npm test`；AI 解析準確率：`cd worker && node eval/eval.mjs`
 
 ```text

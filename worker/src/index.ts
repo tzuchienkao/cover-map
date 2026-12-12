@@ -1,7 +1,11 @@
+import { clientKey } from "./client-key";
 import { MAX_BODY_BYTES, MAX_IMAGES } from "./limits";
+
 export interface Env {
   AI: Ai;
   ADMIN_PASSCODE: string; // 透過 wrangler secret put ADMIN_PASSCODE 設定
+  /** 次數限制，設定在 wrangler.jsonc 的 ratelimits */
+  RATE_LIMITER: { limit(opts: { key: string }): Promise<{ success: boolean }> };
   /** 允許的前端網域（W8），未設定時為 *（本機開發） */
   ALLOWED_ORIGIN?: string;
   /** "1" 時錯誤回應附上 AI 原始輸出片段（只在開發環境開，W7） */
@@ -21,7 +25,7 @@ export const BLOCK_IDS = [
 ] as const;
 type BlockId = (typeof BLOCK_IDS)[number];
 
-export type ErrorCode = "UNAUTHORIZED" | "BAD_REQUEST" | "NO_IMAGE" | "TOO_LARGE" | "AI_NO_JSON" | "AI_PARSE_FAILED" | "AI_CALL_FAILED";
+export type ErrorCode = "RATE_LIMITED" | "UNAUTHORIZED" | "BAD_REQUEST" | "NO_IMAGE" | "TOO_LARGE" | "AI_NO_JSON" | "AI_PARSE_FAILED" | "AI_CALL_FAILED";
 
 
 // 回應格式（W1～W3）：只回每筆 amount 與每區塊 uncertain；總額、達標燈號、缺口文字都由前端計算
@@ -73,7 +77,11 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (request.method !== "POST") return json({ error: "Method Not Allowed" }, 405);
 
-    // Passcode：固定時間比較（W6）；嘗試次數限制請在上線前用 Cloudflare Rate Limiting 規則設定
+    // 次數限制要在比對密碼之前：超過後就算猜對也不放行（W6）
+    const { success } = await env.RATE_LIMITER.limit({ key: clientKey(request.headers.get("CF-Connecting-IP")) });
+    if (!success) return fail("RATE_LIMITED", "試太多次了，請等一分鐘再試", 429);
+
+    // Passcode：固定時間比較（W6）
     const passcode = request.headers.get("X-Admin-Passcode") ?? "";
     if (!env.ADMIN_PASSCODE || !(await safeEqual(passcode, env.ADMIN_PASSCODE))) {
       return fail("UNAUTHORIZED", "通關密碼不正確", 401);

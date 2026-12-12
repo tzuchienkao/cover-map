@@ -42,7 +42,7 @@ function leave() {
 const passcode = ref("");
 const showPasscode = ref(false);
 const verifying = ref(false);
-const passError = ref<"" | "unauthorized" | "service">("");
+const passError = ref<"" | "unauthorized" | "limited" | "service">("");
 async function submitPasscode() {
   if (!passcode.value.trim() || verifying.value) return;
   verifying.value = true;
@@ -52,7 +52,8 @@ async function submitPasscode() {
     passcodeStore.set(passcode.value.trim());
     step.value = 2;
   } catch (e) {
-    passError.value = e instanceof WorkerError && e.kind === "unauthorized" ? "unauthorized" : "service";
+    const kind = e instanceof WorkerError ? e.kind : "service";
+    passError.value = kind === "unauthorized" || kind === "limited" ? kind : "service";
   } finally {
     verifying.value = false;
   }
@@ -100,7 +101,8 @@ onBeforeUnmount(() => jobs.forEach((j) => URL.revokeObjectURL(j.url)));
 // ---------- ③ AI 整理中 ----------
 const running = ref(false);
 const stopRequested = ref(false);
-const serviceDown = ref(false);
+/** 整批暫停的原因；空字串代表沒有暫停 */
+const serviceDown = ref<"" | "limited" | "service">("");
 const queue = computed(() => toParse.value);
 const doneJobs = computed(() => queue.value.filter((j) => j.status === "done"));
 const current = computed(() => queue.value.findIndex((j) => j.status === "run") + 1 || doneJobs.value.length);
@@ -129,7 +131,7 @@ async function runJob(job: Job, pc: string): Promise<"ok" | "stop"> {
       passcodeStore.clear();
       passError.value = "unauthorized";
       step.value = 1;
-    } else serviceDown.value = true;
+    } else serviceDown.value = kind;
     return "stop";
   }
 }
@@ -141,7 +143,7 @@ async function runQueue() {
     return;
   }
   running.value = true;
-  serviceDown.value = false;
+  serviceDown.value = "";
   stopRequested.value = false;
   for (const job of queue.value) {
     if (job.status !== "wait") continue;
@@ -150,7 +152,7 @@ async function runQueue() {
       continue;
     }
     if (!navigator.onLine) {
-      serviceDown.value = true;
+      serviceDown.value = "service";
       break;
     }
     if ((await runJob(job, pc)) === "stop") break;
@@ -384,6 +386,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                 <p v-if="passError === 'unauthorized'" id="pc-msg" role="alert" class="mt-2 flex items-center gap-1.5 text-sm font-semibold text-gap-text">
                   <span class="flex h-5 w-5 items-center justify-center rounded-full bg-gap text-xs text-white" aria-hidden="true">×</span>通關密碼不正確，請再確認一次
                 </p>
+                <p v-else-if="passError === 'limited'" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">試太多次了，請等一分鐘再試。</p>
                 <p v-else-if="passError === 'service'" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">現在連不上 AI 服務，請稍後再試一次。</p>
                 <p v-else id="pc-msg" class="mt-2 text-caption text-ink-subtle">只記在這個分頁，關掉就會清除。</p>
                 <button type="submit" :disabled="!passcode.trim() || verifying" class="mt-6 w-full rounded-full bg-module-600 px-4 py-3 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none">
@@ -485,8 +488,8 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
               <div class="flex items-center gap-4 rounded-t-[20px] bg-low-bg px-5 py-4">
                 <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-xl font-bold text-low-text shadow-card">!</span>
                 <div class="min-w-0">
-                  <p class="font-bold text-ink">AI 現在有點忙，先休息一下</p>
-                  <p class="text-caption text-low-text">可能是網路斷了、使用的人太多，或今天的額度用完了</p>
+                  <p class="font-bold text-ink">{{ serviceDown === "limited" ? "送得太快了，先等一分鐘" : "AI 現在有點忙，先休息一下" }}</p>
+                  <p class="text-caption text-low-text">{{ serviceDown === "limited" ? "短時間內整理太多張，過一分鐘再按「再試一次」就可以繼續" : "可能是網路斷了、使用的人太多，或今天的額度用完了" }}</p>
                 </div>
               </div>
               <div class="px-5 py-4 text-sm text-ink-muted">

@@ -8,6 +8,17 @@
 	"ai": {
 		"binding": "AI"
 	},
+	// 同一來源每 60 秒最多 20 次（近似值，各地機房分開計算）；擋住一直試通關密碼
+	"ratelimits": [
+		{
+			"name": "RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": {
+				"limit": 20,
+				"period": 60
+			}
+		}
+	],
 	"routes": [
 		{
 			"pattern": "api-mapfolio-cover.agnes-kao.cc",

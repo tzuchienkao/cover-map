@@ -14,7 +14,7 @@ import { fmt, formatShort, summarize, TONE_WORD, viewBlock, type Tone } from "..
 import { useCoverStore } from "../stores/cover";
 import { BLOCK_DEFINITIONS, createEmptyDocument, tierName, type BlockId, type CoverMapDocument, type PolicyItem } from "../types/cover";
 import { compressImageToDataUrl, hashFileSha256 } from "../utils/image";
-import { parseNum } from "../composables/modal";
+import { AMOUNT_ERROR, parseAmount } from "../composables/modal";
 import ShotViewer from "../components/ShotViewer.vue";
 
 const router = useRouter();
@@ -176,6 +176,10 @@ const mode = ref<ImportMode>("merge");
 // 第 4 步的修改（勾選、公司、險種、金額）記在這裡；每次重算預覽時先套上，再判斷重複
 const edits = reactive(new Map<string, ItemEdit>());
 const edit = (id: string, patch: ItemEdit) => edits.set(id, { ...edits.get(id), ...patch });
+// 公司、險種名稱不影響加總，另外記；收進圖鑑時才套上，打字時不必重算整份預覽
+const textEdits = new Map<string, { company?: string; name?: string }>();
+const editText = (id: string, patch: { company?: string; name?: string }) => textEdits.set(id, { ...textEdits.get(id), ...patch });
+const textOf = (it: PolicyItem, key: "company" | "name") => textEdits.get(it.id)?.[key] ?? it[key];
 // 看範例時也以使用者自己的圖鑑為基礎，範例不會被收進去，也不會蓋掉自己的資料
 const showMode = computed(() => !store.mineIsEmpty.value);
 const baseDoc = computed<CoverMapDocument>(() => store.state.mine);
@@ -219,9 +223,13 @@ function toggleItem(item: PolicyItem, on: boolean) {
 const amountDrafts = reactive<Record<string, string>>({});
 function onAmountInput(item: PolicyItem, v: string) {
   amountDrafts[item.id] = v;
-  edit(item.id, { amount: parseNum(v) });
+  const n = parseAmount(v);
+  if (n !== null) edit(item.id, { amount: n });
 }
+/** 格式看不懂：保留使用者打的字並提示，不寫入 0、不算核對過 */
+const amountInvalid = (id: string) => id in amountDrafts && parseAmount(amountDrafts[id]) === null;
 function onAmountChange(item: PolicyItem) {
+  if (amountInvalid(item.id)) return;
   delete amountDrafts[item.id];
   edit(item.id, { verified: true });
 }
@@ -264,7 +272,14 @@ const updatedCards = computed(() =>
 );
 
 function commit() {
-  store.commitImport(plan.value.doc, touched.value);
+  const doc: CoverMapDocument = JSON.parse(JSON.stringify(plan.value.doc));
+  for (const b of doc.blocks)
+    for (const i of b.items) {
+      const t = textEdits.get(i.id);
+      if (t?.company !== undefined) i.company = t.company;
+      if (t?.name !== undefined) i.name = t.name;
+    }
+  store.commitImport(doc, touched.value);
   router.push("/collection");
 }
 
@@ -585,21 +600,21 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                         <div class="flex flex-wrap items-center gap-1.5">
                           <input
                             type="text"
-                            :value="it.company"
+                            :value="textOf(it, 'company')"
                             placeholder="保險公司"
                             aria-label="保險公司"
                             class="mf-state w-28 min-w-0 rounded-control border border-line px-2 py-1 text-sm font-semibold line-through outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100 sm:w-32"
                             :class="it.included ? 'text-ink decoration-transparent' : 'text-ink-subtle decoration-ink-subtle'"
-                            @input="edit(it.id, { company: ($event.target as HTMLInputElement).value })"
+                            @input="editText(it.id, { company: ($event.target as HTMLInputElement).value })"
                           />
                           <input
                             type="text"
-                            :value="it.name"
+                            :value="textOf(it, 'name')"
                             placeholder="險種名稱"
                             aria-label="險種名稱"
                             class="mf-state min-w-0 flex-1 basis-48 rounded-control border border-line px-2 py-1 text-sm font-semibold line-through outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100"
                             :class="it.included ? 'text-ink decoration-transparent' : 'text-ink-subtle decoration-ink-subtle'"
-                            @input="edit(it.id, { name: ($event.target as HTMLInputElement).value })"
+                            @input="editText(it.id, { name: ($event.target as HTMLInputElement).value })"
                           />
                           <template v-if="it.included">
                             <span v-if="itemRule(it, d.def.unit)" class="rounded-full border border-dashed border-src-uncertain px-2 py-px text-caption font-medium text-ink-muted">? 再確認</span>
@@ -609,18 +624,24 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                         </div>
                         <div v-if="!it.included && it.excluded_reason" class="mt-1 text-caption text-ink-subtle">沒算進去：和明細頁重複了<template v-if="!newIds.has(it.id)">（原本就在圖鑑裡）</template> · {{ it.source_file }}</div>
                         <div v-else class="mt-1 text-caption text-ink-subtle">截圖寫：「{{ it.raw_text }}」· {{ it.source_file }}</div>
+                        <p v-if="amountInvalid(it.id)" :id="`amt-err-${it.id}`" class="mt-1 text-caption font-semibold text-gap-text">金額{{ AMOUNT_ERROR }}</p>
                         <div v-if="it.included && itemRule(it, d.def.unit)" class="mt-1 text-caption text-ink-muted">{{ itemRule(it, d.def.unit)!.message.split("：").slice(1).join("：") }}</div>
                       </div>
                       <div class="col-start-2 flex items-center gap-2 sm:col-start-auto sm:justify-end sm:self-start">
                         <button v-if="itemShot.get(it.id)" type="button" class="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-muted hover:bg-canvas" @click="viewing = itemShot.get(it.id)!">
                           <MfIcon name="image" cls="h-3.5 w-3.5" />看截圖
                         </button>
-                        <label class="flex items-center gap-1.5 rounded-control border border-line-strong bg-surface px-2 py-1 focus-within:border-module-500 focus-within:ring-2 focus-within:ring-module-100">
+                        <label
+                          class="flex items-center gap-1.5 rounded-control border bg-surface px-2 py-1 focus-within:ring-2"
+                          :class="amountInvalid(it.id) ? 'border-gap focus-within:ring-gap-line' : 'border-line-strong focus-within:border-module-500 focus-within:ring-module-100'"
+                        >
                           <span class="sr-only">{{ it.company }} {{ it.name }} 金額（{{ d.def.unit }}）</span>
                           <input
                             type="text"
                             inputmode="decimal"
                             :value="amountDrafts[it.id] ?? fmt(it.amount)"
+                            :aria-invalid="amountInvalid(it.id)"
+                            :aria-describedby="amountInvalid(it.id) ? `amt-err-${it.id}` : undefined"
                             class="mf-state w-20 min-w-0 bg-transparent text-right text-sm tabular-nums outline-none"
                             :class="it.included ? 'font-semibold text-ink' : 'text-ink-subtle'"
                             @input="onAmountInput(it, ($event.target as HTMLInputElement).value)"

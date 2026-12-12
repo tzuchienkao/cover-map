@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import worker, { normalize, stripTrailingCommas, type Env } from "../src/index";
+import { MAX_BODY_BYTES, MAX_IMAGES } from "../src/limits";
 
 const IMG = "data:image/png;base64,AAAA";
 
@@ -38,6 +39,17 @@ describe("worker", () => {
     const res = await worker.fetch(post({ images: [] }), makeEnv());
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ code: "NO_IMAGE" });
+  });
+
+  it("圖片太多或請求太大回 413 TOO_LARGE，且不呼叫 AI", async () => {
+    let called = false;
+    const env = makeEnv(async () => { called = true; return { response: "{}" }; });
+    const many = await worker.fetch(post({ images: Array(MAX_IMAGES + 1).fill(IMG) }), env);
+    expect(many.status).toBe(413);
+    expect(await many.json()).toMatchObject({ code: "TOO_LARGE" });
+    const big = await worker.fetch(post({ images: [IMG + "A".repeat(MAX_BODY_BYTES)] }), env);
+    expect(big.status).toBe(413);
+    expect(called).toBe(false);
   });
 
   it("AI 失敗回 AI_CALL_FAILED，非 DEBUG 不附細節", async () => {

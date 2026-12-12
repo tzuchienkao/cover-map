@@ -1,3 +1,4 @@
+import { MAX_BODY_BYTES, MAX_IMAGES } from "./limits";
 export interface Env {
   AI: Ai;
   ADMIN_PASSCODE: string; // 透過 wrangler secret put ADMIN_PASSCODE 設定
@@ -20,7 +21,8 @@ export const BLOCK_IDS = [
 ] as const;
 type BlockId = (typeof BLOCK_IDS)[number];
 
-export type ErrorCode = "UNAUTHORIZED" | "BAD_REQUEST" | "NO_IMAGE" | "AI_NO_JSON" | "AI_PARSE_FAILED" | "AI_CALL_FAILED";
+export type ErrorCode = "UNAUTHORIZED" | "BAD_REQUEST" | "NO_IMAGE" | "TOO_LARGE" | "AI_NO_JSON" | "AI_PARSE_FAILED" | "AI_CALL_FAILED";
+
 
 // 回應格式（W1～W3）：只回每筆 amount 與每區塊 uncertain；總額、達標燈號、缺口文字都由前端計算
 const SYSTEM_PROMPT = `你是一位台灣保單整理助手，請一律使用「繁體中文」。先判斷這張截圖屬於哪種頁面：
@@ -77,9 +79,14 @@ export default {
       return fail("UNAUTHORIZED", "通關密碼不正確", 401);
     }
 
+    const declared = Number(request.headers.get("Content-Length") ?? 0);
+    if (declared > MAX_BODY_BYTES) return fail("TOO_LARGE", "圖片太大了，請換一張小一點的截圖", 413);
+
     let body: { images?: unknown; verify?: unknown };
     try {
-      body = (await request.json()) as typeof body;
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) return fail("TOO_LARGE", "圖片太大了，請換一張小一點的截圖", 413);
+      body = JSON.parse(text) as typeof body;
     } catch {
       return fail("BAD_REQUEST", "請求格式不正確", 400);
     }
@@ -89,6 +96,7 @@ export default {
 
     const images = Array.isArray(body?.images) ? body.images.filter((u): u is string => typeof u === "string" && u.startsWith("data:image/")) : [];
     if (images.length === 0) return fail("NO_IMAGE", "請至少上傳一張圖片", 400);
+    if (images.length > MAX_IMAGES) return fail("TOO_LARGE", `一次最多 ${MAX_IMAGES} 張圖片`, 413);
 
     let aiResult: any;
     try {

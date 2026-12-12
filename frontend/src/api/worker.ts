@@ -38,7 +38,7 @@ async function call(passcode: string, body: unknown): Promise<Response> {
   if (res.status === 401) throw new WorkerError("unauthorized", "UNAUTHORIZED");
   if (!res.ok) {
     const code = ((await res.json().catch(() => null)) as { code?: string } | null)?.code;
-    if (code === "AI_NO_JSON" || code === "AI_PARSE_FAILED" || code === "NO_IMAGE") throw new WorkerError("unreadable", code);
+    if (code === "AI_NO_JSON" || code === "AI_PARSE_FAILED" || code === "NO_IMAGE" || code === "TOO_LARGE") throw new WorkerError("unreadable", code);
     throw new WorkerError("service", code ?? `HTTP_${res.status}`);
   }
   return res;

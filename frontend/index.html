@@ -25,7 +25,8 @@
             <div class="min-w-0"><p class="truncate text-lg font-bold tracking-tight text-ink">CoverMap 保障圖鑑</p><p class="hidden text-caption text-ink-subtle sm:block">讀取中…</p></div>
           </div>
         </header>
-        <section class="border-b border-line/70 bg-surface/50">
+        <!-- 圖鑑頁（P-6D）骨架 -->
+        <section data-boot="collection" class="border-b border-line/70 bg-surface/50">
           <div class="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
             <div class="flex flex-wrap items-end justify-between gap-4">
               <div class="space-y-2.5"><div class="boot-pulse rounded-full bg-line/70 h-3 w-20"></div><div class="boot-pulse rounded-full bg-line/70 h-8 w-44"></div><div class="boot-pulse rounded-full bg-line/70 h-3 w-32"></div></div>
@@ -37,6 +38,31 @@
             </div>
           </div>
         </section>
+        <!-- 其他頁（首頁、加入保單）：只有標題與內容區，不預先畫圖鑑版型 -->
+        <section data-boot="page" hidden>
+          <div class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8 sm:py-10 lg:px-10">
+            <div class="space-y-3"><div class="boot-pulse rounded-full bg-line/70 h-8 w-56"></div><div class="boot-pulse rounded-full bg-line/70 h-3 w-72 max-w-full"></div></div>
+            <div class="boot-pulse h-40 rounded-[20px] bg-surface ring-1 ring-line"></div>
+            <div class="boot-pulse h-24 rounded-[20px] bg-surface ring-1 ring-line"></div>
+          </div>
+        </section>
+        <script>
+          // 依網址選骨架：#/collection，或首頁但已有存檔（會直接轉到圖鑑）時用圖鑑骨架
+          (function () {
+            var h = location.hash || "#/";
+            var c = /^#\/collection/.test(h);
+            if (!c && (h === "#/" || h === "#")) {
+              try {
+                var d = JSON.parse(localStorage.getItem("mapfolio:cover:v1") || "null");
+                c = !!(d && d.blocks && d.blocks.some(function (b) { return b.items && b.items.length; }));
+              } catch (e) {}
+            }
+            if (!c) {
+              document.querySelector('[data-boot="collection"]').hidden = true;
+              document.querySelector('[data-boot="page"]').hidden = false;
+            }
+          })();
+        </script>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

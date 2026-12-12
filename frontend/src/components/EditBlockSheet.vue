@@ -2,7 +2,7 @@
 // P-3 原地編輯：改動即時反映在圖鑑上（OQ7），按「取消」還原成打開時的樣子。
 // 總額唯讀，只由算進去的明細加總（OQ3）；改某筆金額 → 該筆標為已核對並重跑規則。
 import { computed, reactive, ref } from "vue";
-import { useModal, parseNum } from "../composables/modal";
+import { AMOUNT_ERROR, parseAmount, useModal } from "../composables/modal";
 import { newId } from "../domain/merge";
 import { blockRules } from "../domain/rules";
 import { fmt, TONE_WORD, viewBlock } from "../domain/status";
@@ -39,20 +39,26 @@ const includedCount = computed(() => block.value.items.filter((i) => i.included)
 // 輸入中的文字（離開欄位才重新排版）
 const drafts = reactive<Record<string, string>>({});
 const show = (key: string, n: number) => drafts[key] ?? fmt(n);
+/** 格式看不懂的欄位：保留使用者打的字並提示，不寫入 0 */
+const invalid = (key: string) => key in drafts && parseAmount(drafts[key]) === null;
 
 function onAmountInput(item: PolicyItem, v: string) {
   drafts[item.id] = v;
-  item.amount = parseNum(v);
+  const n = parseAmount(v);
+  if (n !== null) item.amount = n;
 }
 function onAmountChange(item: PolicyItem) {
+  if (invalid(item.id)) return;
   delete drafts[item.id];
   item.verified = true;
 }
 function onTargetInput(v: string) {
   drafts.target = v;
-  block.value.target = parseNum(v);
+  const n = parseAmount(v);
+  if (n !== null) block.value.target = n;
 }
 function onTargetChange() {
+  if (invalid("target")) return;
   delete drafts.target;
   if (block.value.target <= 0) block.value.target = def.defaultTarget;
 }
@@ -84,7 +90,7 @@ function confirmAll() {
 
 const manual = reactive({ company: "", name: "", raw: "", amount: "" });
 const manualOpen = ref(block.value.items.length === 0);
-const canAdd = computed(() => manual.name.trim() !== "" && parseNum(manual.amount) > 0);
+const canAdd = computed(() => manual.name.trim() !== "" && (parseAmount(manual.amount) ?? 0) > 0);
 function addManual() {
   if (!canAdd.value) return;
   block.value.items.push({
@@ -92,7 +98,7 @@ function addManual() {
     company: manual.company.trim(),
     name: manual.name.trim(),
     raw_text: manual.raw.trim(),
-    amount: parseNum(manual.amount),
+    amount: parseAmount(manual.amount) ?? 0,
     included: true,
     verified: true,
     manual: true,
@@ -163,11 +169,16 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
             </div>
             <div class="rounded-[20px] border border-line p-3.5">
               <label for="target" class="text-xs text-ink-subtle">希望至少能領</label>
-              <div class="mt-1 flex items-center gap-1.5 rounded-control border border-line-strong bg-surface px-2.5 py-1.5 focus-within:border-module-500 focus-within:ring-2 focus-within:ring-module-100">
+              <div
+                class="mt-1 flex items-center gap-1.5 rounded-control border bg-surface px-2.5 py-1.5 focus-within:ring-2"
+                :class="invalid('target') ? 'border-gap focus-within:ring-gap-line' : 'border-line-strong focus-within:border-module-500 focus-within:ring-module-100'"
+              >
                 <input
                   id="target"
                   type="text"
                   inputmode="decimal"
+                  :aria-invalid="invalid('target')"
+                  :aria-describedby="invalid('target') ? 'target-err' : undefined"
                   :value="show('target', block.target)"
                   class="w-full min-w-0 bg-transparent text-lg font-bold tabular-nums text-ink outline-none"
                   @input="onTargetInput(($event.target as HTMLInputElement).value)"
@@ -175,6 +186,7 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
                 />
                 <span class="shrink-0 text-xs text-ink-subtle">{{ def.unit }}</span>
               </div>
+              <p v-if="invalid('target')" id="target-err" class="mt-1 text-caption text-gap-text">{{ AMOUNT_ERROR }}</p>
               <button v-if="block.target !== def.defaultTarget" type="button" class="mt-1 text-caption font-semibold text-module-700 hover:underline" @click="block.target = def.defaultTarget">用建議值 {{ fmt(def.defaultTarget) }}</button>
             </div>
             <div class="col-span-2 rounded-[20px] bg-canvas p-3.5 sm:col-span-1">
@@ -258,6 +270,7 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
                   <div v-else-if="item.raw_text" class="mt-0.5 text-xs text-ink-subtle">
                     截圖寫：「{{ item.raw_text }}」<template v-if="itemHits.get(item.id)?.rule === 'R1'"> → AI 算成 {{ fmt(item.amount) }}</template>
                   </div>
+                  <p v-if="invalid(item.id)" :id="`amt-err-${item.id}`" class="mt-0.5 text-caption font-semibold text-gap-text">金額{{ AMOUNT_ERROR }}</p>
                   <div v-if="item.source_file" class="mt-0.5 text-caption text-ink-subtle md:hidden">📄 {{ item.source_file }}</div>
                   <button v-if="item.manual" type="button" class="mt-0.5 text-caption font-semibold text-gap-text hover:underline" @click="removeItem(item)">刪掉這筆</button>
                 </div>
@@ -267,8 +280,13 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
                     inputmode="decimal"
                     :value="show(item.id, item.amount)"
                     :aria-label="`${label(item)} 金額（${def.unit}）`"
-                    class="w-full rounded-control border px-2.5 py-1.5 text-right text-sm tabular-nums outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100"
-                    :class="item.included ? 'border-line-strong font-semibold text-ink' : 'border-line text-ink-subtle'"
+                    :aria-invalid="invalid(item.id)"
+                    :aria-describedby="invalid(item.id) ? `amt-err-${item.id}` : undefined"
+                    class="w-full rounded-control border px-2.5 py-1.5 text-right text-sm tabular-nums outline-none focus:ring-2"
+                    :class="[
+                      invalid(item.id) ? 'border-gap text-gap-text focus:ring-gap-line' : 'focus:border-module-500 focus:ring-module-100',
+                      !invalid(item.id) && (item.included ? 'border-line-strong font-semibold text-ink' : 'border-line text-ink-subtle'),
+                    ]"
                     @input="onAmountInput(item, ($event.target as HTMLInputElement).value)"
                     @change="onAmountChange(item)"
                   />

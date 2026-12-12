@@ -8,7 +8,7 @@ import CoverCard from "../components/CoverCard.vue";
 import MfIcon from "../components/MfIcon.vue";
 import ProgressSlots from "../components/ProgressSlots.vue";
 import StarHeading from "../components/StarHeading.vue";
-import { newId, type ImportMode, type ParsedFileResult } from "../domain/merge";
+import { newId, type ImportMode, type ItemEdit, type ParsedFileResult } from "../domain/merge";
 import { blockRules, itemRule } from "../domain/rules";
 import { fmt, formatShort, summarize, TONE_WORD, viewBlock, type Tone } from "../domain/status";
 import { useCoverStore } from "../stores/cover";
@@ -173,40 +173,19 @@ function stopRest() {
 // ---------- ④ 看看結果 ／ ⑤ 收進圖鑑 ----------
 const results = computed(() => doneJobs.value.map((j) => j.result!));
 const mode = ref<ImportMode>("merge");
-// 第 4 步的修改（勾選、公司、險種、金額）先記在這裡，每次重算預覽時套上
-interface ItemEdit { included?: boolean; company?: string; name?: string; amount?: number; verified?: boolean }
+// 第 4 步的修改（勾選、公司、險種、金額）記在這裡；每次重算預覽時先套上，再判斷重複
 const edits = reactive(new Map<string, ItemEdit>());
 const edit = (id: string, patch: ItemEdit) => edits.set(id, { ...edits.get(id), ...patch });
-const showMode = computed(() => !store.isDemo.value && !store.mineIsEmpty.value);
-const baseDoc = computed<CoverMapDocument>(() => (store.isDemo.value ? createEmptyDocument() : store.state.mine));
+// 看範例時也以使用者自己的圖鑑為基礎，範例不會被收進去，也不會蓋掉自己的資料
+const showMode = computed(() => !store.mineIsEmpty.value);
+const baseDoc = computed<CoverMapDocument>(() => store.state.mine);
 
-function applyOverrides(doc: CoverMapDocument) {
-  for (const b of doc.blocks)
-    for (const i of b.items) {
-      const e = edits.get(i.id);
-      if (!e) continue;
-      if (e.company !== undefined) i.company = e.company;
-      if (e.name !== undefined) i.name = e.name;
-      if (e.amount !== undefined) i.amount = e.amount;
-      if (e.verified) i.verified = true;
-      if (e.included !== undefined) {
-        i.included = e.included;
-        if (e.included && i.excluded_reason) {
-          i.excluded_reason = undefined;
-          i.verified = true; // 使用者明確選擇「還是要算」
-        }
-      }
-    }
-  return doc;
-}
-const plan = computed(() => {
-  const p = store.previewImport(results.value, showMode.value ? mode.value : "merge");
-  applyOverrides(p.doc);
-  return p;
-});
-const newIds = computed(() => new Set(results.value.flatMap((r) => r.response.blocks.flatMap((b) => b.items.map((i) => i.id!)))));
-const includedNew = computed(() => plan.value.doc.blocks.flatMap((b) => b.items).filter((i) => newIds.value.has(i.id) && i.included).length);
-const autoExcluded = computed(() => plan.value.doc.blocks.flatMap((b) => b.items).filter((i) => newIds.value.has(i.id) && i.excluded_reason).length);
+const plan = computed(() => store.previewImport(results.value, showMode.value ? mode.value : "merge", edits));
+const newIds = computed(() => new Set(plan.value.newIds));
+// 原本就在圖鑑裡、這次被判定重複（或使用者改過）的項目也要列出來
+const shownExisting = computed(() => new Set([...plan.value.excludedExisting, ...[...edits.keys()].filter((id) => !newIds.value.has(id))]));
+const includedNew = computed(() => plan.value.added);
+const autoExcluded = computed(() => plan.value.duplicates + plan.value.excludedExisting.length);
 
 // 第 4 步固定和「加進現有的」比較；第 5 步依選擇的方式
 const beforeDoc = computed(() => (showMode.value && mode.value === "replace" && step.value === 5 ? createEmptyDocument() : baseDoc.value));
@@ -216,7 +195,7 @@ const diffs = computed(() =>
     const before = viewBlock(beforeDoc.value.blocks.find((b) => b.id === id)!);
     const after = viewBlock(plan.value.doc.blocks.find((b) => b.id === id)!);
     const def = BLOCK_DEFINITIONS[id];
-    const items = after.block.items.filter((it) => newIds.value.has(it.id));
+    const items = after.block.items.filter((it) => newIds.value.has(it.id) || shownExisting.value.has(it.id));
     return { id, def, before, after, items, defaultOpen: i === 0 || items.some((it) => itemRule(it, def.unit)) };
   }),
 );
@@ -628,7 +607,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                             <span v-else class="rounded-full bg-canvas px-2 py-px text-caption font-medium text-src-ai">✦ AI 讀的</span>
                           </template>
                         </div>
-                        <div v-if="!it.included && it.excluded_reason" class="mt-1 text-caption text-ink-subtle">沒算進去：和明細頁重複了 · {{ it.source_file }}</div>
+                        <div v-if="!it.included && it.excluded_reason" class="mt-1 text-caption text-ink-subtle">沒算進去：和明細頁重複了<template v-if="!newIds.has(it.id)">（原本就在圖鑑裡）</template> · {{ it.source_file }}</div>
                         <div v-else class="mt-1 text-caption text-ink-subtle">截圖寫：「{{ it.raw_text }}」· {{ it.source_file }}</div>
                         <div v-if="it.included && itemRule(it, d.def.unit)" class="mt-1 text-caption text-ink-muted">{{ itemRule(it, d.def.unit)!.message.split("：").slice(1).join("：") }}</div>
                       </div>
@@ -702,7 +681,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                 </label>
               </fieldset>
             </template>
-            <p v-else-if="store.isDemo.value" class="mt-6 text-caption text-ink-subtle">現在看的是範例，收進去會直接換成你的資料。</p>
+            <p v-else-if="store.isDemo.value" class="mt-6 text-caption text-ink-subtle">收進去後會離開範例，回到你自己的圖鑑；範例資料不會被收進去。</p>
             <p class="mt-6 text-caption text-ink-subtle">資料只存在這台裝置的瀏覽器。截圖不會存起來，只記下檔名，用來避免重複整理。</p>
           </section>
           </Transition>

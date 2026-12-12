@@ -9,8 +9,10 @@ export function useModal(panel: Ref<HTMLElement | null>, onEscape: () => void) {
   function onKey(e: KeyboardEvent) {
     if (e.key !== "Escape") return;
     // 只讓最上層的疊層處理
-    const layers = document.querySelectorAll("[data-modal-layer]");
+    const layers = [...document.querySelectorAll("[data-modal-layer]")].filter((l) => !l.closest(".mf-overlay-leave-active"));
     if (layers[layers.length - 1] !== panel.value) return;
+    // 正在淡出的疊層不再處理（見 base.css 的 .mf-overlay-leave-active）
+    if (panel.value?.closest(".mf-overlay-leave-active")) return;
     e.preventDefault();
     onEscape();
   }

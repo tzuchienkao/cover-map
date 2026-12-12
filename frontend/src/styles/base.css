@@ -61,6 +61,9 @@
 .mf-overlay-leave-active { transition: opacity var(--duration-slow) var(--ease-standard); }
 .mf-overlay-enter-from,
 .mf-overlay-leave-to { opacity: 0; }
+/* 淡出中的疊層不再接收點擊，避免重複關閉 */
+.mf-overlay-leave-active,
+.mf-overlay-leave-active * { pointer-events: none !important; }
 .mf-overlay-enter-active [data-modal-layer],
 .mf-overlay-leave-active [data-modal-layer] { transition: transform var(--duration-slow) var(--ease-standard); }
 .mf-overlay-enter-from [data-modal-layer],

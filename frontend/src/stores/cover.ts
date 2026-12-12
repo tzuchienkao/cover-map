@@ -2,7 +2,7 @@
 // 範例模式不寫入 localStorage，關掉範例就回到使用者自己的資料。
 
 import { computed, reactive, watch } from "vue";
-import { applyImport, type ImportMode, type ParsedFileResult } from "../domain/merge";
+import { applyImport, type ImportMode, type ItemEdit, type ParsedFileResult } from "../domain/merge";
 import { createSampleDocument } from "../domain/sample";
 import { ImportError, parseDocument } from "../domain/schema";
 import { summarize } from "../domain/status";
@@ -107,8 +107,9 @@ export function useCoverStore() {
       state.mine = { ...next, mode: "mine" };
       persistNow();
     },
-    previewImport(results: ParsedFileResult[], mode: ImportMode) {
-      return applyImport(state.demo ?? state.mine, results, mode);
+    /** 一律以使用者自己的圖鑑為基礎（看範例時也是），範例不會被收進去 */
+    previewImport(results: ParsedFileResult[], mode: ImportMode, edits?: ReadonlyMap<string, ItemEdit>) {
+      return applyImport(state.mine, results, mode, edits);
     },
     knownHashes() {
       return new Set(state.mine.parsed_files.map((f) => f.hash));

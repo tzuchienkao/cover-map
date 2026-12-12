@@ -97,6 +97,30 @@ describe("merge", () => {
     expect(plan.doc.blocks[0]).toMatchObject({ target: 99, items: [] });
     expect(base.blocks[0].items).toHaveLength(1);
   });
+  it("取消勾選明細頁後，總覽頁那筆自動算回來", () => {
+    const first = applyImport(createEmptyDocument(), [result("a.png", "summary", 600), result("b.png", "detail", 600)], "merge");
+    const detailId = first.newIds[1];
+    const plan = applyImport(
+      createEmptyDocument(),
+      [result("a.png", "summary", 600), result("b.png", "detail", 600)].map((r, i) => ({ ...r, response: { ...r.response, blocks: [{ ...r.response.blocks[0], items: [{ ...r.response.blocks[0].items[0], id: first.newIds[i] }] }] } })),
+      "merge",
+      new Map([[detailId, { included: false }]]),
+    );
+    const items = plan.doc.blocks.find((b) => b.id === "life")!.items;
+    expect(items.map((i) => [i.screenshot_type, i.included])).toEqual([["summary", true], ["detail", false]]);
+    expect(plan.duplicates).toBe(0);
+  });
+  it("原本就在圖鑑裡的總覽頁項目被排除時要回報", () => {
+    const base = createEmptyDocument();
+    base.blocks.find((b) => b.id === "life")!.items.push(item({ id: "old", amount: 300, screenshot_type: "summary" }));
+    const plan = applyImport(base, [result("b.png", "detail", 200)], "merge");
+    expect(plan.excludedExisting).toEqual(["old"]);
+    expect(plan.duplicates).toBe(0);
+    // 使用者在第 4 步把它勾回來，就保留
+    const kept = applyImport(base, [result("b.png", "detail", 200)], "merge", new Map([["old", { included: true }]]));
+    expect(kept.excludedExisting).toEqual([]);
+    expect(kept.doc.blocks.find((b) => b.id === "life")!.items.find((i) => i.id === "old")!.included).toBe(true);
+  });
 });
 
 describe("schema", () => {

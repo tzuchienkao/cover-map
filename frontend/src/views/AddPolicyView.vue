@@ -31,7 +31,8 @@ const S = {
 } as const;
 
 const step = ref(passcodeStore.get() ? 2 : 1);
-watch(step, () => window.scrollTo({ top: 0 }));
+// 換步驟：舊的淡出後才捲回頂端（見 <Transition @after-leave>）
+const toTop = () => window.scrollTo({ top: 0 });
 
 function leave() {
   router.push(store.mineIsEmpty.value && !store.isDemo.value ? "/" : { path: "/collection", query: store.isDemo.value ? { demo: null } : {} });
@@ -224,10 +225,10 @@ const openIds = ref(new Set<BlockId>());
 watch(step, (s, prev) => {
   if (s === 4 && prev === 3) openIds.value = new Set(diffs.value.filter((d) => d.defaultOpen).map((d) => d.id));
 });
-function onToggle(id: BlockId, e: Event) {
+function toggleOpen(id: BlockId) {
   const set = new Set(openIds.value);
-  if ((e.target as HTMLDetailsElement).open) set.add(id);
-  else set.delete(id);
+  if (set.has(id)) set.delete(id);
+  else set.add(id);
   openIds.value = set;
 }
 const recheckItems = computed(() => diffs.value.reduce((n, d) => n + d.items.filter((it) => itemRule(it, d.def.unit)).length, 0));
@@ -326,13 +327,13 @@ function back() {
   } else step.value--;
 }
 
-const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
+const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text}`;
 </script>
 
 <template>
   <div class="min-h-svh bg-map-grid">
     <header class="sticky top-0 z-30 border-b border-line/70 bg-surface/90 backdrop-blur">
-      <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+      <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
         <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas" aria-label="回到保障圖鑑" @click="leave"><MfIcon name="back" cls="h-5 w-5" /></button>
         <img src="/brand/icon-01-covermap.svg" alt="" class="hidden h-10 w-10 shrink-0 sm:block" />
         <div class="min-w-0">
@@ -359,8 +360,9 @@ const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
 
     <main class="pb-28">
       <section class="border-b border-line/70 bg-surface/50">
-        <div class="mx-auto min-h-[calc(100svh-15rem)] max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+        <div class="mx-auto min-h-[calc(100svh-15rem)] max-w-6xl px-4 py-8 sm:px-8 sm:py-10 lg:px-10">
           <!-- ① 通關密碼 -->
+          <Transition name="mf-step" mode="out-in" @after-leave="toTop">
           <section v-if="step === 1">
             <form class="relative mx-auto max-w-md -rotate-[0.5deg] rounded-[20px] bg-surface shadow-card ring-1 ring-line" @submit.prevent="submitPasscode">
               <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
@@ -556,13 +558,21 @@ const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
             <div class="mt-8 space-y-6">
               <div v-for="(d, i) in diffs" :key="d.id" class="relative">
                 <span class="absolute -top-2.5 left-12 z-10 h-5 w-14 -rotate-3 rounded-sm" :class="TAPE[i % 4]" aria-hidden="true" />
-                <details :open="openIds.has(d.id)" class="group overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line" @toggle="onToggle(d.id, $event)">
-                  <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5" :class="S[d.after.tone].band">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-card" :class="S[d.after.tone].text"><MfIcon :name="d.def.icon" /></span>
-                    <div class="min-w-0">
-                      <div class="text-caption font-semibold tabular-nums" :class="S[d.after.tone].text">No.{{ String(d.def.no).padStart(2, "0") }} · {{ tierName(d.id) }}</div>
+                <div class="overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line">
+                  <button
+                    :id="`diff-head-${d.id}`"
+                    type="button"
+                    class="mf-state flex w-full cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-module-500 sm:px-5"
+                    :class="S[d.after.tone].band"
+                    :aria-expanded="openIds.has(d.id)"
+                    :aria-controls="`diff-body-${d.id}`"
+                    @click="toggleOpen(d.id)"
+                  >
+                    <span class="mf-state flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-card" :class="S[d.after.tone].text"><MfIcon :name="d.def.icon" /></span>
+                    <span class="block min-w-0">
+                      <span class="mf-state block text-caption font-semibold tabular-nums" :class="S[d.after.tone].text">No.{{ String(d.def.no).padStart(2, "0") }} · {{ tierName(d.id) }}</span>
                       <b class="text-base text-ink">{{ d.def.label }}</b>
-                    </div>
+                    </span>
                     <span class="ml-auto flex items-baseline gap-1.5 text-sm tabular-nums">
                       <span class="text-ink-subtle">{{ shortVal(d.before.current, d.def.unit) }}</span><span class="text-ink-subtle" aria-hidden="true">→</span>
                       <b class="text-lg text-ink">{{ shortVal(d.after.current, d.def.unit) }}</b><span class="text-caption text-ink-subtle">{{ unitShort(d.def.unit) }}</span>
@@ -572,14 +582,24 @@ const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
                       <span class="text-ink-subtle" aria-hidden="true">→</span>
                       <span class="inline-block -rotate-6 rounded-full bg-surface px-2 py-0.5 text-caption font-bold shadow-card" :class="stamp(d.after.tone)">{{ TONE_WORD[d.after.tone] }}</span>
                     </span>
-                    <span class="text-ink-subtle transition group-open:rotate-180" aria-hidden="true">▾</span>
-                  </summary>
+                    <span class="text-ink-subtle transition-transform duration-[var(--duration-slow)] ease-standard" :class="openIds.has(d.id) && 'rotate-180'" aria-hidden="true">▾</span>
+                  </button>
+                  <!-- 收合用 grid 0fr ↔ 1fr 做高度過渡；收起時 inert，鍵盤不會跳進看不見的欄位 -->
+                  <div
+                    :id="`diff-body-${d.id}`"
+                    role="region"
+                    :aria-labelledby="`diff-head-${d.id}`"
+                    class="mf-collapse"
+                    :class="openIds.has(d.id) && 'is-open'"
+                    :inert="!openIds.has(d.id)"
+                  >
+                  <div class="min-h-0">
                   <ul class="divide-y divide-line">
                     <li
                       v-for="it in d.items"
                       :key="it.id"
-                      class="grid grid-cols-[16px_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[16px_minmax(0,1fr)_auto] sm:px-5"
-                      :class="[!it.included && 'bg-canvas/60', it.included && itemRule(it, d.def.unit) && 'border-l-4 border-dashed border-l-src-uncertain']"
+                      class="mf-state grid grid-cols-[16px_minmax(0,1fr)] gap-x-3 gap-y-2 border-l-4 px-4 py-3 [border-left-style:dashed] sm:grid-cols-[16px_minmax(0,1fr)_auto] sm:px-5"
+                      :class="[it.included ? 'bg-surface' : 'bg-canvas/60', it.included && itemRule(it, d.def.unit) ? 'border-l-src-uncertain' : 'border-l-transparent']"
                     >
                       <input type="checkbox" :checked="it.included" class="mt-2.5 h-4 w-4 accent-cover-600" :aria-label="`${it.company} ${it.name} 算進去`" @change="toggleItem(it, ($event.target as HTMLInputElement).checked)" />
                       <div class="min-w-0">
@@ -589,8 +609,8 @@ const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
                             :value="it.company"
                             placeholder="保險公司"
                             aria-label="保險公司"
-                            class="w-28 min-w-0 rounded-control border border-line px-2 py-1 text-sm font-semibold outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100 sm:w-32"
-                            :class="it.included ? 'text-ink' : 'text-ink-subtle line-through'"
+                            class="mf-state w-28 min-w-0 rounded-control border border-line px-2 py-1 text-sm font-semibold line-through outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100 sm:w-32"
+                            :class="it.included ? 'text-ink decoration-transparent' : 'text-ink-subtle decoration-ink-subtle'"
                             @input="edit(it.id, { company: ($event.target as HTMLInputElement).value })"
                           />
                           <input
@@ -598,8 +618,8 @@ const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
                             :value="it.name"
                             placeholder="險種名稱"
                             aria-label="險種名稱"
-                            class="min-w-0 flex-1 basis-48 rounded-control border border-line px-2 py-1 text-sm font-semibold outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100"
-                            :class="it.included ? 'text-ink' : 'text-ink-subtle line-through'"
+                            class="mf-state min-w-0 flex-1 basis-48 rounded-control border border-line px-2 py-1 text-sm font-semibold line-through outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100"
+                            :class="it.included ? 'text-ink decoration-transparent' : 'text-ink-subtle decoration-ink-subtle'"
                             @input="edit(it.id, { name: ($event.target as HTMLInputElement).value })"
                           />
                           <template v-if="it.included">
@@ -622,7 +642,7 @@ const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
                             type="text"
                             inputmode="decimal"
                             :value="amountDrafts[it.id] ?? fmt(it.amount)"
-                            class="w-20 min-w-0 bg-transparent text-right text-sm tabular-nums outline-none"
+                            class="mf-state w-20 min-w-0 bg-transparent text-right text-sm tabular-nums outline-none"
                             :class="it.included ? 'font-semibold text-ink' : 'text-ink-subtle'"
                             @input="onAmountInput(it, ($event.target as HTMLInputElement).value)"
                             @change="onAmountChange(it)"
@@ -632,7 +652,9 @@ const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
                       </div>
                     </li>
                   </ul>
-                </details>
+                  </div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -683,14 +705,15 @@ const stamp = (tone: Tone) => `border-2 ${S[tone].stamp} ${S[tone].text}`;
             <p v-else-if="store.isDemo.value" class="mt-6 text-caption text-ink-subtle">現在看的是範例，收進去會直接換成你的資料。</p>
             <p class="mt-6 text-caption text-ink-subtle">資料只存在這台裝置的瀏覽器。截圖不會存起來，只記下檔名，用來避免重複整理。</p>
           </section>
+          </Transition>
         </div>
       </section>
     </main>
 
-    <ShotViewer v-if="viewing" :src="viewing.url" :name="viewing.name" @close="viewing = null" />
+    <Transition name="mf-overlay"><ShotViewer v-if="viewing" :src="viewing.url" :name="viewing.name" @close="viewing = null" /></Transition>
 
     <footer v-if="step > 1" class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-toast backdrop-blur">
-      <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+      <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-8 lg:px-10">
         <p class="hidden flex-1 text-caption text-ink-subtle sm:block">{{ footNote }}</p>
         <button type="button" class="flex-1 rounded-full border border-line-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none" @click="back">{{ step === 2 ? "取消" : "上一步" }}</button>
         <button

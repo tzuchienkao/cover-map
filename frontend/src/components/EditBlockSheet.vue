@@ -223,8 +223,8 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
               <div
                 v-for="item in block.items"
                 :key="item.id"
-                class="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[24px_minmax(0,1fr)_112px_120px_150px] md:items-center"
-                :class="[itemHits.has(item.id) && 'border-l-4 border-l-src-uncertain', !item.included && 'bg-canvas']"
+                class="mf-state grid grid-cols-[24px_minmax(0,1fr)] gap-x-3 gap-y-2 border-b border-l-4 border-line px-4 py-3 last:border-b-0 md:grid-cols-[24px_minmax(0,1fr)_112px_120px_150px] md:items-center"
+                :class="[itemHits.has(item.id) ? 'border-l-src-uncertain' : 'border-l-transparent', item.included ? 'bg-surface' : 'bg-canvas']"
               >
                 <input type="checkbox" :checked="item.included" :aria-label="`${label(item)} 算進去`" class="mt-0.5 h-4 w-4 accent-cover-600 md:mt-0" @change="toggle(item, ($event.target as HTMLInputElement).checked)" />
                 <div class="min-w-0">
@@ -234,16 +234,16 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
                       type="text"
                       placeholder="保險公司"
                       aria-label="保險公司"
-                      class="w-28 min-w-0 rounded-control border border-line px-2 py-1 text-sm font-semibold outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100"
-                      :class="item.included ? 'text-ink' : 'text-ink-subtle line-through'"
+                      class="mf-state w-28 min-w-0 rounded-control border border-line px-2 py-1 text-sm font-semibold line-through outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100"
+                      :class="item.included ? 'text-ink decoration-transparent' : 'text-ink-subtle decoration-ink-subtle'"
                     />
                     <input
                       v-model="item.name"
                       type="text"
                       placeholder="險種名稱"
                       aria-label="險種名稱"
-                      class="min-w-0 flex-1 basis-40 rounded-control border border-line px-2 py-1 text-sm font-semibold outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100"
-                      :class="item.included ? 'text-ink' : 'text-ink-subtle line-through'"
+                      class="mf-state min-w-0 flex-1 basis-40 rounded-control border border-line px-2 py-1 text-sm font-semibold line-through outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100"
+                      :class="item.included ? 'text-ink decoration-transparent' : 'text-ink-subtle decoration-ink-subtle'"
                     />
                     <template v-if="item.included">
                       <span v-if="itemHits.has(item.id)" class="rounded-md border border-dashed border-src-uncertain px-1.5 py-px text-caption font-medium text-ink-muted no-underline">? 再確認</span>

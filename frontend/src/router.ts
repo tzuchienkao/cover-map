@@ -20,7 +20,8 @@ export const router = createRouter({
     { path: "/add", name: "add", component: () => import("./views/AddPolicyView.vue") },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
-  scrollBehavior: (to, from) => (to.path === from.path ? false : { top: 0 }),
+  // 換頁捲回頂端改在 App.vue 的頁面過渡裡做（舊頁淡出後才捲）
+  scrollBehavior: () => false,
 });
 
 router.beforeEach((to) => {

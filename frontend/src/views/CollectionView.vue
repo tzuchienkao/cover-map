@@ -138,7 +138,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
       </div>
     </nav>
 
-    <EditBlockSheet v-if="editId" :key="editId" :block-id="editId" @close="edit.close()" />
-    <DataDrawer v-if="data.value.value" :initial="data.value.value" @close="data.close()" />
+    <Transition name="mf-overlay"><EditBlockSheet v-if="editId" :key="editId" :block-id="editId" @close="edit.close()" /></Transition>
+    <Transition name="mf-overlay"><DataDrawer v-if="data.value.value" :initial="data.value.value" @close="data.close()" /></Transition>
   </div>
 </template>

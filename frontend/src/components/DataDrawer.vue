@@ -122,6 +122,7 @@ onMounted(async () => {
     <aside
       ref="panel"
       data-modal-layer
+      data-slide="right"
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-title"
@@ -269,6 +270,7 @@ onMounted(async () => {
       </div>
     </aside>
 
+    <Transition name="mf-overlay">
     <ClearConfirmDialog
       v-if="confirming"
       :cards="mineSummary.collected"
@@ -276,5 +278,6 @@ onMounted(async () => {
       @cancel="confirming = false"
       @confirm="clearAll"
     />
+    </Transition>
   </div>
 </template>

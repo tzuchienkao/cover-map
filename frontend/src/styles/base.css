@@ -42,3 +42,47 @@
     box-shadow: var(--shadow-card), 0 0 0 3px color-mix(in srgb, var(--color-star) 45%, transparent);
   }
 }
+
+/* ---------- 過渡效果（「減少動態效果」時 duration 變 0，見 tokens.css） ---------- */
+/* 換頁：淡出 → 淡入並微微上移 */
+.mf-page-enter-active { transition: opacity var(--duration-slow) var(--ease-standard), transform var(--duration-slow) var(--ease-standard); }
+.mf-page-leave-active { transition: opacity var(--duration-fast) ease-in; }
+.mf-page-enter-from { opacity: 0; transform: translateY(8px); }
+.mf-page-leave-to { opacity: 0; }
+
+/* P-4 換步驟：往前滑 */
+.mf-step-enter-active { transition: opacity var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-standard); }
+.mf-step-leave-active { transition: opacity var(--duration-fast) ease-in, transform var(--duration-fast) ease-in; }
+.mf-step-enter-from { opacity: 0; transform: translateX(16px); }
+.mf-step-leave-to { opacity: 0; transform: translateX(-8px); }
+
+/* 疊層（Modal、Bottom Sheet、Drawer）：背景淡入，面板滑入 */
+.mf-overlay-enter-active,
+.mf-overlay-leave-active { transition: opacity var(--duration-slow) var(--ease-standard); }
+.mf-overlay-enter-from,
+.mf-overlay-leave-to { opacity: 0; }
+.mf-overlay-enter-active [data-modal-layer],
+.mf-overlay-leave-active [data-modal-layer] { transition: transform var(--duration-slow) var(--ease-standard); }
+.mf-overlay-enter-from [data-modal-layer],
+.mf-overlay-leave-to [data-modal-layer] { transform: translateY(24px) scale(0.98); }
+@media (min-width: 640px) {
+  .mf-overlay-enter-from [data-modal-layer][data-slide="right"],
+  .mf-overlay-leave-to [data-modal-layer][data-slide="right"] { transform: translateX(48px); }
+}
+
+/* 收合展開：grid-template-rows 0fr ↔ 1fr，內層需 min-h-0 */
+.mf-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--duration-slow) var(--ease-standard), opacity var(--duration-base) var(--ease-standard);
+}
+.mf-collapse.is-open { grid-template-rows: 1fr; opacity: 1; }
+.mf-collapse > * { overflow: hidden; }
+
+/* 狀態切換（勾選、燈號）：顏色、底色、虛線、刪除線淡入淡出 */
+.mf-state {
+  transition-property: color, background-color, border-color, text-decoration-color, box-shadow, opacity;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease-standard);
+}

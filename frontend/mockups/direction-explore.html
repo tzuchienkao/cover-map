@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>風格方向探索</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/icon-01-covermap.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
+    <!--
+      風格方向探索（看稿用，非產品畫面）
+      同一份資料（與 P-2 相同）用三種方向呈現主畫面上半部：
+      A 圖鑑收集冊、B 拼圖金字塔、C 溫和儀表板。選定後再回頭改 P-1～P-4。
+      資料：長照 偏低、重大傷病 偏低、癌症一次金 缺口、醫療實支 達標、住院日額 偏低（待確認）、意外實支 偏低、壽險 達標
+    -->
+  </head>
+  <body class="bg-map-grid antialiased" data-module="cover">
+    <div class="sticky top-0 z-30 border-b border-dashed border-line-strong bg-white/90 text-caption text-ink-subtle backdrop-blur">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
+        <span class="font-semibold text-ink-muted">設計審閱</span>
+        <span>風格方向探索 · 同一份資料，三種呈現</span>
+        <div class="ml-auto flex gap-1" id="tabs">
+          <button type="button" data-tab="a" class="rounded-full border border-line px-3 py-1 font-semibold">A 圖鑑收集冊</button>
+          <button type="button" data-tab="b" class="rounded-full border border-line px-3 py-1 font-semibold">B 拼圖金字塔</button>
+          <button type="button" data-tab="c" class="rounded-full border border-line px-3 py-1 font-semibold">C 溫和儀表板</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 共用頁首（三個方向都一樣） -->
+    <header class="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-6 sm:px-6">
+      <img src="/brand/icon-01-covermap.svg" alt="" class="h-10 w-10" />
+      <span class="text-lg font-bold tracking-tight text-ink">CoverMap 保障圖鑑</span>
+      <button type="button" class="ml-auto rounded-full bg-module-600 px-4 py-2 text-sm font-semibold text-white shadow-card">＋ 加入保單</button>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+      <!-- =====================================================
+           A 圖鑑收集冊：7 個區塊是 7 張要收集的圖鑑卡，依「什麼時候用得到」分頁
+           ===================================================== -->
+      <section data-panel="a" class="hidden">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-ink">我的保障圖鑑</h1>
+            <p class="mt-1 text-ink-muted">已收集 <b class="text-ink tabular-nums">6 / 7</b> 張，還差一張「癌症一次金」</p>
+          </div>
+          <div class="flex items-center gap-1" aria-label="收集進度 6/7">
+            <i class="h-3 w-3 rounded-full bg-module-500"></i><i class="h-3 w-3 rounded-full bg-module-500"></i><i class="h-3 w-3 rounded-full bg-module-500"></i><i class="h-3 w-3 rounded-full bg-module-500"></i><i class="h-3 w-3 rounded-full bg-module-500"></i><i class="h-3 w-3 rounded-full bg-module-500"></i><i class="h-3 w-3 rounded-full border-2 border-dashed border-line-strong"></i>
+          </div>
+        </div>
+
+        <!-- 書本跨頁 -->
+        <div class="mt-6 grid gap-0 overflow-hidden rounded-[28px] bg-surface shadow-overlay lg:grid-cols-2">
+          <!-- 左頁 -->
+          <div class="space-y-6 p-6 sm:p-8 lg:border-r lg:border-dashed lg:border-line-strong">
+            <div>
+              <h2 class="flex items-center gap-2 text-sm font-bold text-ink-muted"><span class="h-2 w-2 rounded-full bg-star"></span>看病住院時</h2>
+              <div class="mt-3 grid grid-cols-3 gap-3">
+                <article class="rounded-[20px] bg-ok-bg p-3 text-center">
+                  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ok-text shadow-card"><svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12" /></svg></span>
+                  <h3 class="mt-2 text-sm font-bold text-ink">醫療實支</h3>
+                  <p class="text-caption text-ink-subtle">住院花費能報多少</p>
+                  <span class="mt-2 inline-block rounded-full bg-surface px-2 py-0.5 text-caption font-bold text-ok-text">夠了 ✓</span>
+                </article>
+                <article class="rounded-[20px] border-2 border-dashed border-src-uncertain bg-low-bg p-3 text-center">
+                  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface text-low-text shadow-card"><svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /><circle cx="7" cy="11" r="1.5" /></svg></span>
+                  <h3 class="mt-2 text-sm font-bold text-ink">住院日額</h3>
+                  <p class="text-caption text-ink-subtle">住院一天能領多少</p>
+                  <span class="mt-2 inline-block rounded-full bg-surface px-2 py-0.5 text-caption font-bold text-low-text">有點少 · 再確認</span>
+                </article>
+                <article class="rounded-[20px] bg-low-bg p-3 text-center">
+                  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface text-low-text shadow-card"><svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)" /><path d="M10 10l4 4" /></svg></span>
+                  <h3 class="mt-2 text-sm font-bold text-ink">意外實支</h3>
+                  <p class="text-caption text-ink-subtle">受傷看病能報多少</p>
+                  <span class="mt-2 inline-block rounded-full bg-surface px-2 py-0.5 text-caption font-bold text-low-text">有點少</span>
+                </article>
+              </div>
+            </div>
+            <div>
+              <h2 class="flex items-center gap-2 text-sm font-bold text-ink-muted"><span class="h-2 w-2 rounded-full bg-star"></span>生大病時</h2>
+              <div class="mt-3 grid grid-cols-3 gap-3">
+                <article class="rounded-[20px] bg-low-bg p-3 text-center">
+                  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface text-low-text shadow-card"><svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg></span>
+                  <h3 class="mt-2 text-sm font-bold text-ink">重大傷病</h3>
+                  <p class="text-caption text-ink-subtle">確診重病領一筆錢</p>
+                  <span class="mt-2 inline-block rounded-full bg-surface px-2 py-0.5 text-caption font-bold text-low-text">有點少</span>
+                </article>
+                <article class="flex flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-line-strong p-3 text-center">
+                  <span class="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-line-strong text-xl text-ink-subtle">?</span>
+                  <h3 class="mt-2 text-sm font-bold text-ink-muted">癌症一次金</h3>
+                  <p class="text-caption text-ink-subtle">還沒收集到這張</p>
+                  <span class="mt-2 inline-block rounded-full bg-gap-bg px-2 py-0.5 text-caption font-bold text-gap-text">還缺</span>
+                </article>
+              </div>
+            </div>
+          </div>
+          <!-- 右頁 -->
+          <div class="space-y-6 bg-canvas/50 p-6 sm:p-8">
+            <div>
+              <h2 class="flex items-center gap-2 text-sm font-bold text-ink-muted"><span class="h-2 w-2 rounded-full bg-star"></span>老了需要照顧時</h2>
+              <div class="mt-3 grid grid-cols-3 gap-3">
+                <article class="rounded-[20px] bg-low-bg p-3 text-center">
+                  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface text-low-text shadow-card"><svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="2.5" /><path d="M12 9v6M9 21l3-6 3 6M8 12h8" /></svg></span>
+                  <h3 class="mt-2 text-sm font-bold text-ink">長照</h3>
+                  <p class="text-caption text-ink-subtle">每月能領多少照顧費</p>
+                  <span class="mt-2 inline-block rounded-full bg-surface px-2 py-0.5 text-caption font-bold text-low-text">有點少</span>
+                </article>
+              </div>
+            </div>
+            <div>
+              <h2 class="flex items-center gap-2 text-sm font-bold text-ink-muted"><span class="h-2 w-2 rounded-full bg-star"></span>留給家人的</h2>
+              <div class="mt-3 grid grid-cols-3 gap-3">
+                <article class="rounded-[20px] bg-ok-bg p-3 text-center">
+                  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ok-text shadow-card"><svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6 8 6v9H4z" /><path d="M10 20v-5h4v5" /></svg></span>
+                  <h3 class="mt-2 text-sm font-bold text-ink">壽險</h3>
+                  <p class="text-caption text-ink-subtle">留給家人的保障</p>
+                  <span class="mt-2 inline-block rounded-full bg-surface px-2 py-0.5 text-caption font-bold text-ok-text">夠了 ✓</span>
+                </article>
+              </div>
+            </div>
+            <div class="rounded-[20px] border border-dashed border-line-strong bg-surface p-4 text-sm text-ink-muted">
+              <b class="text-ink">點開任一張卡</b>，就能看到金額、來自哪張保單，也能自己修改。
+            </div>
+          </div>
+        </div>
+        <p class="mt-4 text-sm text-ink-subtle"><b class="text-ink-muted">特色：</b>最貼近「圖鑑」與「收集拼圖」；用「什麼時候用得到」取代金字塔層級名稱；數字收進卡片裡。<b class="text-ink-muted">代價：</b>金字塔形狀變弱，一眼比較金額比較不直接。</p>
+      </section>
+
+      <!-- =====================================================
+           B 拼圖金字塔：保留金字塔，但由拼圖片組成；缺的那塊真的是空的
+           ===================================================== -->
+      <section data-panel="b" class="hidden">
+        <div class="text-center">
+          <h1 class="text-2xl font-bold text-ink">你的保障拼圖，拼上 <span class="tabular-nums text-module-600">6</span> 塊了</h1>
+          <p class="mt-1 text-ink-muted">還缺一塊「癌症一次金」，點空格看看怎麼補</p>
+        </div>
+        <div class="mx-auto mt-6 max-w-3xl rounded-[28px] bg-surface p-4 shadow-overlay sm:p-8">
+          <svg viewBox="0 0 700 400" class="w-full" role="img" aria-label="保障拼圖金字塔">
+            <g stroke="#fff" stroke-width="8" stroke-linejoin="round" font-family="inherit" text-anchor="middle">
+              <!-- 頂：長照 偏低 -->
+              <polygon points="300,20 386.7,140 213.3,140" fill="var(--color-low-line)" />
+              <!-- 中：重大傷病 偏低 -->
+              <polygon points="213.3,140 300,140 300,260 126.7,260" fill="var(--color-low-line)" />
+              <!-- 中：癌症 缺口（空格） -->
+              <polygon points="300,140 386.7,140 473.3,260 300,260" fill="var(--color-canvas)" />
+              <!-- 底：醫療 達標 -->
+              <polygon points="126.7,260 213.3,260 213.3,380 40,380" fill="var(--color-ok-line)" />
+              <!-- 底：住院 偏低 -->
+              <polygon points="213.3,260 386.7,260 386.7,380 213.3,380" fill="var(--color-low-line)" />
+              <!-- 底：意外 偏低 -->
+              <polygon points="386.7,260 473.3,260 560,380 386.7,380" fill="var(--color-low-line)" />
+              <!-- 拼圖凸點 -->
+              <circle cx="300" cy="140" r="15" fill="var(--color-low-line)" />
+              <circle cx="300" cy="215" r="15" fill="var(--color-low-line)" />
+              <circle cx="213.3" cy="320" r="15" fill="var(--color-ok-line)" />
+              <circle cx="386.7" cy="320" r="15" fill="var(--color-low-line)" />
+              <circle cx="170" cy="260" r="15" fill="var(--color-low-line)" />
+              <circle cx="300" cy="260" r="15" fill="var(--color-low-line)" />
+              <!-- 支柱：壽險 達標 -->
+              <rect x="600" y="40" width="72" height="340" rx="22" fill="var(--color-ok-line)" />
+              <circle cx="636" cy="40" r="15" fill="var(--color-ok-line)" />
+            </g>
+            <!-- 缺口虛線 -->
+            <polygon points="306,146 383,146 463,254 306,254" fill="none" stroke="var(--color-gap)" stroke-width="2.5" stroke-dasharray="8 6" stroke-linejoin="round" />
+            <polygon points="219,266 381,266 381,374 219,374" fill="none" stroke="var(--color-ink-subtle)" stroke-width="2" stroke-dasharray="5 5" />
+            <g font-size="17" font-weight="700" text-anchor="middle">
+              <text x="300" y="108" fill="var(--color-low-text)">長照</text>
+              <text x="230" y="208" fill="var(--color-low-text)">重大傷病</text>
+              <text x="372" y="200" fill="var(--color-gap-text)">癌症一次金</text>
+              <text x="372" y="224" font-size="13" font-weight="500" fill="var(--color-gap-text)">還缺這塊</text>
+              <text x="140" y="334" fill="var(--color-ok-text)">醫療</text>
+              <text x="300" y="326" fill="var(--color-low-text)">住院</text>
+              <text x="300" y="348" font-size="12" font-weight="500" fill="var(--color-ink-subtle)">再確認</text>
+              <text x="455" y="334" fill="var(--color-low-text)">意外</text>
+              <text x="636" y="216" fill="var(--color-ok-text)" writing-mode="vertical-rl">壽險</text>
+            </g>
+          </svg>
+          <div class="mt-4 flex flex-wrap justify-center gap-4 text-caption text-ink-muted">
+            <span class="flex items-center gap-1.5"><i class="h-3 w-3 rounded bg-ok-line"></i>夠了</span>
+            <span class="flex items-center gap-1.5"><i class="h-3 w-3 rounded bg-low-line"></i>有點少</span>
+            <span class="flex items-center gap-1.5"><i class="h-3 w-3 rounded border-2 border-dashed border-gap"></i>還缺</span>
+            <span class="flex items-center gap-1.5"><i class="h-3 w-3 rounded border-2 border-dashed border-ink-subtle"></i>再確認</span>
+          </div>
+        </div>
+        <p class="mt-4 text-sm text-ink-subtle"><b class="text-ink-muted">特色：</b>直接呼應「收集每一塊重要拼圖」，金字塔結構保留，缺口一眼看到；記憶點最強。<b class="text-ink-muted">代價：</b>拼圖是自訂 SVG，實作與 RWD 比卡片複雜；金額要點進去才看得到。</p>
+      </section>
+
+      <!-- =====================================================
+           C 溫和儀表板：保留現在的資訊結構，改語氣、圓角、白話說明
+           ===================================================== -->
+      <section data-panel="c" class="hidden">
+        <h1 class="text-2xl font-bold text-ink">嗨，你的保障大致是這樣</h1>
+        <p class="mt-1 text-ink-muted">7 項裡 2 項夠了、4 項有點少、1 項還缺</p>
+        <div class="mt-6 grid gap-4 sm:grid-cols-3">
+          <article class="rounded-[24px] bg-surface p-5 shadow-card">
+            <div class="flex items-center justify-between"><h3 class="font-bold text-ink">住院日額</h3><span class="rounded-full bg-low-bg px-2.5 py-0.5 text-caption font-bold text-low-text">有點少</span></div>
+            <p class="mt-1 text-caption text-ink-subtle">住院一天能領多少</p>
+            <p class="mt-4 text-ink-muted">一天能領 <b class="text-number-md text-ink tabular-nums">2,000</b> 元</p>
+            <div class="mt-2 h-2.5 rounded-full bg-canvas"><div class="h-full w-2/3 rounded-full bg-low"></div></div>
+            <p class="mt-2 text-caption text-ink-subtle">建議 3,000 元，還差 1,000</p>
+          </article>
+          <article class="rounded-[24px] bg-surface p-5 shadow-card">
+            <div class="flex items-center justify-between"><h3 class="font-bold text-ink">醫療實支</h3><span class="rounded-full bg-ok-bg px-2.5 py-0.5 text-caption font-bold text-ok-text">夠了</span></div>
+            <p class="mt-1 text-caption text-ink-subtle">住院花費能報多少</p>
+            <p class="mt-4 text-ink-muted">最多能報 <b class="text-number-md text-ink tabular-nums">30</b> 萬</p>
+            <div class="mt-2 h-2.5 rounded-full bg-canvas"><div class="h-full w-full rounded-full bg-ok"></div></div>
+            <p class="mt-2 text-caption text-ink-subtle">建議 20 萬，已經足夠</p>
+          </article>
+          <article class="rounded-[24px] border-2 border-dashed border-gap-line bg-surface p-5">
+            <div class="flex items-center justify-between"><h3 class="font-bold text-ink">癌症一次金</h3><span class="rounded-full bg-gap-bg px-2.5 py-0.5 text-caption font-bold text-gap-text">還缺</span></div>
+            <p class="mt-1 text-caption text-ink-subtle">確診癌症能領一筆錢</p>
+            <p class="mt-4 text-ink-muted">目前沒有找到這項保障</p>
+            <button type="button" class="mt-3 rounded-full bg-gap-bg px-3 py-1.5 text-caption font-bold text-gap-text">看看怎麼補</button>
+          </article>
+        </div>
+        <p class="mt-4 text-sm text-ink-subtle"><b class="text-ink-muted">特色：</b>改動最小，數字最清楚，現有 P-2～P-4 能直接沿用。<b class="text-ink-muted">代價：</b>還是看得出「儀表板」，品牌記憶點最弱。</p>
+      </section>
+    </main>
+
+    <script type="module">
+      const tabs = document.querySelectorAll("[data-tab]");
+      function show(id) {
+        document.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== id));
+        tabs.forEach((t) => {
+          const on = t.dataset.tab === id;
+          t.classList.toggle("bg-module-600", on);
+          t.classList.toggle("text-white", on);
+          t.classList.toggle("border-module-600", on);
+        });
+        history.replaceState(null, "", `#${id}`);
+      }
+      tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+      const h = location.hash.slice(1);
+      show([...tabs].some((t) => t.dataset.tab === h) ? h : "a"); // 不認得的 hash 回到預設
+    </script>
+  </body>
+</html>

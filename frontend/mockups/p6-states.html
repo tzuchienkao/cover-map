@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>P-6 空狀態／錯誤／載入 精稿</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/icon-01-covermap.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
+    <!--
+      CoverMap P-6 空狀態／錯誤／載入 · Hi-fi v0.1「圖鑑卡牌 × 手帳」
+      上方「設計審閱」列切換四種狀態，每種都是完整畫面：
+      A 空圖鑑（P-2 沒有資料）：7 張空卡排成金字塔，上方一張「從這裡開始」卡給三個起點；空卡本身也能點，自己填金額
+      B 整理失敗（P-4 第 3 步）：
+        - 單張沒讀到（AI_NO_JSON／AI_PARSE_FAILED）：不中斷整批，可再試或跳過
+        - AI 暫時不能用（AI_CALL_FAILED、連線失敗）：明說「圖鑑沒有任何變動」
+        - 離線：底部 Toast
+        文案由前端依錯誤代碼對應，不直接顯示 Worker 回傳的訊息（W7）
+      C 通關密碼錯誤（P-4 第 1 步，UNAUTHORIZED 401）：欄位紅框＋圖示文字；給「先看看範例」出口；不顯示剩餘次數（W6）
+      D 載入中骨架：結構同 P-2（標題、進度格、金字塔、支柱），animate-pulse；讀取超過 200ms 才顯示
+      元件拆分：EmptyCollection（StartCard）/ ParseErrorCard / ServiceErrorCard / OfflineToast / PasscodeError / CollectionSkeleton
+    -->
+  </head>
+  <body class="bg-map-grid antialiased" data-module="cover">
+    <div class="sticky top-0 z-50 border-b border-dashed border-line-strong bg-white/90 text-caption text-ink-subtle backdrop-blur">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
+        <span class="font-semibold text-ink-muted">設計審閱</span>
+        <span class="hidden sm:inline">P-6 · v0.1</span>
+        <div class="ml-auto flex flex-wrap gap-1">
+          <button type="button" data-tab="A" class="rounded-full border border-line px-3 py-0.5 font-semibold">A 空圖鑑</button>
+          <button type="button" data-tab="B" class="rounded-full border border-line px-3 py-0.5 font-semibold">B 整理失敗</button>
+          <button type="button" data-tab="C" class="rounded-full border border-line px-3 py-0.5 font-semibold">C 密碼錯誤</button>
+          <button type="button" data-tab="D" class="rounded-full border border-line px-3 py-0.5 font-semibold">D 載入中</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="view"></div>
+
+    <script type="module">
+      import { coverPyramid, coverCard, svg, slots, SAMPLE } from "./shared/cards.js";
+
+      const footer = `
+        <footer class="mx-auto mt-8 flex max-w-6xl flex-col gap-2 px-4 pb-10 text-caption text-ink-subtle sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+          <span>機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</span>
+          <span class="inline-flex items-center gap-1.5 self-start text-ink-muted sm:self-auto"><img src="/brand/logo-mapfolio-icon.svg" alt="" class="h-5 w-5" /><span class="font-semibold">拾財探集</span><span class="rounded-full border-[1.5px] border-cover-500 bg-white px-1.5 font-semibold text-cover-600 tabular-nums">01</span></span>
+        </footer>`;
+      const p2Header = (sub) => `
+        <header class="border-b border-line/70 bg-surface/90">
+          <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+            <img src="/brand/icon-01-covermap.svg" alt="" class="h-10 w-10 shrink-0" />
+            <div class="min-w-0"><h1 class="truncate text-lg font-bold tracking-tight text-ink">CoverMap 保障圖鑑</h1><p class="hidden text-caption text-ink-subtle sm:block">${sub}</p></div>
+            <div class="ml-auto hidden items-center gap-2 lg:flex">
+              <button type="button" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card">＋ 加入保單</button>
+              <button type="button" class="rounded-full px-4 py-2 text-sm font-semibold text-ink-muted">我的資料</button>
+            </div>
+          </div>
+        </header>`;
+      const p4Header = (step, label) => `
+        <header class="border-b border-line/70 bg-surface/90">
+          <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted">←</span>
+            <img src="/brand/icon-01-covermap.svg" alt="" class="hidden h-10 w-10 shrink-0 sm:block" />
+            <div class="min-w-0"><h1 class="truncate text-lg font-bold tracking-tight text-ink">加入保單</h1><p class="text-caption text-ink-subtle">第 ${step} 步 / 共 5 步 · ${label}</p></div>
+          </div>
+        </header>`;
+      const note = (codes) => `<p class="mt-3 inline-block rounded-md border border-dashed border-line-strong bg-white/80 px-2 py-0.5 font-mono text-[11px] text-ink-subtle">設計備註：對應 ${codes}</p>`;
+      const band = (inner, max = "max-w-6xl") => `<section class="border-b border-line/70 bg-surface/50"><div class="mx-auto ${max} px-4 py-8 sm:px-8 sm:py-10 lg:px-10">${inner}</div></section>`;
+
+      // ---------- A 空圖鑑 ----------
+      function A() {
+        const empty = {
+          tiers: SAMPLE.tiers.map((t) => ({ ...t, items: t.items.map((i) => ({ ...i, s: "gap" })) })),
+          pillar: { ...SAMPLE.pillar, s: "gap" },
+        };
+        const start = (icon, title, desc, primary) => `
+          <button type="button" class="flex items-center gap-3 rounded-2xl px-4 py-3 text-left transition duration-200 ease-standard ${primary ? "bg-module-600 text-white shadow-card hover:bg-module-700" : "bg-surface ring-1 ring-line hover:ring-module-300"}">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${primary ? "bg-white/20" : "bg-cover-50 text-module-600"}">${svg(icon, "h-5 w-5")}</span>
+            <span><b class="block text-sm">${title}</b><span class="text-caption ${primary ? "text-white/80" : "text-ink-subtle"}">${desc}</span></span>
+          </button>`;
+        return p2Header("自動存在這台裝置") + band(`
+          <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+            <div>
+              <p class="text-caption font-semibold text-module-700">我的保障圖鑑</p>
+              <h2 class="mt-1 text-[26px] font-bold text-ink sm:text-[30px]">收集到 <span class="tabular-nums text-ink-subtle">0</span><span class="text-ink-subtle"> / 7</span> 張</h2>
+              <p class="mt-1 text-sm text-ink-muted">圖鑑還是空白的，從第一張開始吧。</p>
+              <div class="mt-4 flex max-w-xs gap-1">${slots(7, [1, 2, 3, 4, 5, 6, 7])}</div>
+            </div>
+            <!-- StartCard -->
+            <div class="relative -rotate-[0.5deg] rounded-[20px] bg-surface p-4 shadow-card ring-1 ring-line">
+              <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true"></span>
+              <h3 class="mb-3 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>從這裡開始</h3>
+              <div class="grid gap-2">
+                ${start("phone", "放保單截圖", "AI 幫你分到 7 張卡裡", true)}
+                ${start("book", "先看看範例", "用假資料看看圖鑑長什麼樣子")}
+                ${start("upload", "從備份還原", "之前下載過備份檔的話")}
+              </div>
+              <p class="mt-3 text-caption text-ink-subtle">也可以直接點下面任何一張空卡，自己填金額。</p>
+            </div>
+          </div>
+          <div class="mt-10">${coverPyramid(empty)}</div>`) + footer;
+      }
+
+      // ---------- B 整理失敗 ----------
+      function B() {
+        const shot = `<div class="h-14 w-11 shrink-0 -rotate-1 rounded-lg bg-surface p-1 shadow-card ring-1 ring-line"><div class="h-full rounded bg-gradient-to-b from-canvas to-line"></div></div>`;
+        return p4Header(3, "AI 整理中") + band(`
+          <h2 class="text-[26px] font-bold text-ink">遇到一點狀況</h2>
+          <p class="mt-1 text-sm text-ink-muted">下面兩種是不同的情況，畫面上一次只會出現其中一種。</p>
+
+          <h3 class="mt-8 mb-3 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>其中一張沒讀到</h3>
+          <div class="relative rounded-[20px] bg-surface shadow-card ring-1 ring-line">
+            <span class="absolute -top-2.5 left-10 z-10 h-5 w-14 -rotate-3 rounded-sm bg-low-line/90" aria-hidden="true"></span>
+            <span class="absolute right-5 top-4 rotate-12 rounded-full border-2 border-gap bg-surface px-2 py-0.5 text-caption font-bold text-gap-text shadow-card">沒讀到</span>
+            <div class="flex items-center gap-4 rounded-t-[20px] bg-gap-bg py-4 pl-5 pr-24">
+              ${shot}
+              <div class="min-w-0"><p class="font-bold text-ink">4 張裡有 1 張沒讀到</p><p class="truncate text-caption text-ink-muted">IMG_0420.jpg</p></div>
+            </div>
+            <div class="px-5 py-4 text-sm text-ink-muted">
+              <p>可能是圖片太模糊，或不是保單頁面。其他 3 張都讀好了，可以先繼續。</p>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" class="rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas">換一張重新放</button>
+                <button type="button" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card hover:bg-module-700">跳過這張，繼續</button>
+              </div>
+              ${note("AI_NO_JSON、AI_PARSE_FAILED（502）")}
+            </div>
+          </div>
+
+          <h3 class="mt-10 mb-3 flex items-center gap-1.5 text-sm font-bold text-ink-muted"><span class="text-star" aria-hidden="true">✦</span>AI 暫時不能用</h3>
+          <div class="relative rounded-[20px] bg-surface shadow-card ring-1 ring-line">
+            <span class="absolute -top-2.5 left-10 z-10 h-5 w-14 -rotate-3 rounded-sm bg-cover-200/80" aria-hidden="true"></span>
+            <div class="flex items-center gap-4 rounded-t-[20px] bg-low-bg px-5 py-4">
+              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-xl font-bold text-low-text shadow-card">!</span>
+              <div class="min-w-0"><p class="font-bold text-ink">AI 現在有點忙，先休息一下</p><p class="text-caption text-low-text">可能是使用的人太多，或今天的額度用完了</p></div>
+            </div>
+            <div class="px-5 py-4 text-sm text-ink-muted">
+              <p class="flex items-start gap-2 rounded-2xl bg-ok-bg px-3 py-2.5 text-ok-text"><span class="font-bold">✓</span><span>還沒整理的截圖都沒有送出，<b>你的圖鑑也沒有任何變動</b>。</span></p>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" class="rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas">改成自己輸入</button>
+                <button type="button" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card hover:bg-module-700">再試一次</button>
+              </div>
+              ${note("AI_CALL_FAILED（502）、連線失敗（fetch 例外）")}
+            </div>
+          </div>
+        `, "max-w-3xl") + `
+          <!-- OfflineToast -->
+          <div class="fixed inset-x-4 bottom-5 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink sm:rounded-full px-4 py-3 text-sm text-white shadow-toast">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15">⚡</span>
+            <span class="min-w-0 flex-1">目前沒有網路。圖鑑還是可以看、可以改，AI 整理先暫停。</span>
+          </div>
+          <div class="h-20"></div>`;
+      }
+
+      // ---------- C 通關密碼錯誤 ----------
+      function C() {
+        return p4Header(1, "通關密碼") + band(`
+          <div class="relative mx-auto max-w-md -rotate-[0.5deg] rounded-[20px] bg-surface shadow-card ring-1 ring-line">
+            <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true"></span>
+            <div class="flex h-24 items-center justify-center rounded-t-[20px] bg-cover-50">
+              <span class="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-module-600 shadow-card">${svg("lock")}</span>
+            </div>
+            <div class="p-6 sm:p-8">
+              <h2 class="text-xl font-bold text-ink">輸入通關密碼</h2>
+              <p class="mt-2 text-sm text-ink-muted">AI 整理需要花費服務額度，目前先開放給有通關密碼的朋友使用。</p>
+              <label for="pc" class="mt-5 block text-sm font-semibold text-ink">通關密碼</label>
+              <div class="mt-1.5 flex gap-2">
+                <input id="pc" type="password" value="mapfoli0" aria-invalid="true" aria-describedby="pc-err" class="w-full rounded-full border-2 border-gap bg-surface px-4 py-2.5 text-sm outline-none ring-2 ring-gap-bg" />
+                <button type="button" class="shrink-0 rounded-full border border-line-strong px-4 text-sm text-ink-muted">顯示</button>
+              </div>
+              <p id="pc-err" class="mt-2 flex items-center gap-1.5 text-sm font-semibold text-gap-text"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-gap text-xs text-white" aria-hidden="true">×</span>通關密碼不正確，請再確認一次</p>
+              ${note("UNAUTHORIZED（401）· 不顯示剩餘次數（W6）")}
+              <button type="button" class="mt-6 w-full rounded-full bg-module-600 px-4 py-3 text-sm font-semibold text-white shadow-card hover:bg-module-700">確認，下一步</button>
+              <p class="mt-5 border-t border-dashed border-line-strong pt-4 text-center text-sm text-ink-muted">沒有通關密碼？<a href="p2-collection.html?demo" class="font-semibold text-module-700 hover:underline">先看看範例</a>，或 <a href="#" class="font-semibold text-module-700 hover:underline">自己輸入金額</a></p>
+            </div>
+          </div>`) ;
+      }
+
+      // ---------- D 載入中骨架 ----------
+      function D() {
+        const bone = (cls) => `<div class="animate-pulse rounded-full bg-line/70 ${cls}"></div>`;
+        const card = () => `
+          <div class="flex h-full flex-col rounded-[20px] bg-surface ring-1 ring-line">
+            <div class="flex h-20 animate-pulse items-center justify-center rounded-t-[20px] bg-canvas sm:h-[72px]"><div class="h-11 w-11 rounded-full bg-surface"></div></div>
+            <div class="space-y-2 px-3 pb-4 pt-3">${bone("h-3.5 w-3/5")}${bone("hidden h-2.5 w-4/5 sm:block")}${bone("h-3 w-2/5")}</div>
+          </div>`;
+        const tiers = [["w-[34%]", "grid-cols-1", 1], ["w-[68%]", "grid-cols-2", 2], ["w-full", "grid-cols-3", 3]];
+        return p2Header("讀取中…") + band(`
+          <div aria-busy="true" aria-label="圖鑑載入中">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div class="space-y-2.5">${bone("h-3 w-20")}${bone("h-8 w-44")}${bone("h-3 w-32")}</div>
+              <div class="flex w-full gap-1 sm:w-72">${Array.from({ length: 7 }, () => `<i class="h-2.5 flex-1 animate-pulse rounded-full bg-line/70"></i>`).join("")}</div>
+            </div>
+            <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_180px] lg:gap-8">
+              <div class="space-y-5">${tiers.map(([w, c, n]) => `
+                <section class="mx-auto ${w}"><div class="mx-auto mb-3 h-3 w-24 animate-pulse rounded-full bg-line/70"></div><div class="grid ${c} gap-3 sm:gap-5">${Array.from({ length: n }, card).join("")}</div></section>`).join("")}
+              </div>
+              <section class="mx-auto flex w-[34%] flex-col lg:w-full"><div class="mx-auto mb-3 h-3 w-20 animate-pulse rounded-full bg-line/70"></div><div class="flex-1">${card()}</div></section>
+            </div>
+          </div>`) + footer;
+      }
+
+      const render = { A, B, C, D };
+      function show(id) {
+        document.getElementById("view").innerHTML = render[id]();
+        document.querySelectorAll("[data-tab]").forEach((t) => {
+          const on = t.dataset.tab === id;
+          t.classList.toggle("bg-module-600", on); t.classList.toggle("text-white", on); t.classList.toggle("border-module-600", on);
+        });
+        history.replaceState(null, "", `#${id}`);
+        window.scrollTo({ top: 0 });
+      }
+      document.querySelectorAll("[data-tab]").forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+      const h = location.hash.slice(1);
+      show(h in render ? h : "A"); // 不認得的 hash 回到預設
+    </script>
+  </body>
+</html>

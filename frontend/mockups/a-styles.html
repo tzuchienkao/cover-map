@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A 方向：三種風格</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/icon-01-covermap.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
+    <!--
+      A 方向「圖鑑收集冊」的三種視覺風格（看稿用）
+      A1 手帳貼紙：貼在本子裡的貼紙與紙膠帶，溫暖、手作感
+      A2 圖鑑卡牌：編號收集卡，有「集滿」的遊戲感
+      A3 探索路徑：極簡留白，用品牌的虛線探索路徑串起每一站
+      三種都只用既有 Token（色票、字體、圓角），內容與資料完全相同。
+    -->
+  </head>
+  <body class="bg-map-grid antialiased" data-module="cover">
+    <div class="sticky top-0 z-30 border-b border-dashed border-line-strong bg-white/90 text-caption text-ink-subtle backdrop-blur">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
+        <span class="font-semibold text-ink-muted">設計審閱</span>
+        <span class="hidden sm:inline">A 圖鑑收集冊 · 三種風格</span>
+        <div class="ml-auto flex gap-1">
+          <button type="button" data-tab="a1" class="rounded-full border border-line px-3 py-1 font-semibold">A1 手帳貼紙</button>
+          <button type="button" data-tab="a2" class="rounded-full border border-line px-3 py-1 font-semibold">A2 圖鑑卡牌</button>
+          <button type="button" data-tab="a3" class="rounded-full border border-line px-3 py-1 font-semibold">A3 探索路徑</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-6 sm:px-6">
+      <img src="/brand/icon-01-covermap.svg" alt="" class="h-10 w-10" />
+      <span class="text-lg font-bold tracking-tight text-ink">CoverMap 保障圖鑑</span>
+      <button type="button" class="ml-auto rounded-full bg-module-600 px-4 py-2 text-sm font-semibold text-white shadow-card">＋ 加入保單</button>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+      <section data-panel="a1" class="hidden"></section>
+      <section data-panel="a2" class="hidden"></section>
+      <section data-panel="a3" class="hidden"></section>
+      <p id="note" class="mt-6 text-sm text-ink-subtle"></p>
+    </main>
+
+    <script type="module">
+      // ---------- 共用資料 ----------
+      const ICON = {
+        medical: '<path d="M12 6v12M6 12h12" />',
+        bed: '<path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /><circle cx="7" cy="11" r="1.5" />',
+        bandage: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)" /><path d="M10.5 10.5h.01M13.5 13.5h.01" />',
+        heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />',
+        ribbon: '<path d="M12 3a3.5 3.5 0 0 0-3.5 3.5c0 2.5 3.5 6.5 3.5 6.5s3.5-4 3.5-6.5A3.5 3.5 0 0 0 12 3z" /><path d="M10 12l-4 9 3-1 1.5 2.5L12 15M14 12l4 9-3-1-1.5 2.5L12 15" />',
+        care: '<circle cx="12" cy="5.5" r="2.5" /><path d="M12 8.5v6M8.5 21l3.5-6.5 3.5 6.5M8 11.5h8" />',
+        home: '<path d="M4 11l8-6 8 6v9H4z" /><path d="M10 20v-5h4v5" />',
+      };
+      const svg = (k, cls = "h-6 w-6") => `<svg viewBox="0 0 24 24" class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+      const groups = [
+        { name: "看病住院時", items: [
+          { no: 1, name: "醫療實支", desc: "住院花費能報多少", icon: "medical", s: "ok" },
+          { no: 2, name: "住院日額", desc: "住院一天能領多少", icon: "bed", s: "low", recheck: true },
+          { no: 3, name: "意外實支", desc: "受傷看病能報多少", icon: "bandage", s: "low" },
+        ]},
+        { name: "生大病時", items: [
+          { no: 4, name: "重大傷病", desc: "確診重病領一筆錢", icon: "heart", s: "low" },
+          { no: 5, name: "癌症一次金", desc: "確診癌症領一筆錢", icon: "ribbon", s: "gap" },
+        ]},
+        { name: "老了需要照顧時", items: [
+          { no: 6, name: "長照", desc: "每月能領多少照顧費", icon: "care", s: "low" },
+        ]},
+        { name: "留給家人的", items: [
+          { no: 7, name: "壽險", desc: "留給家人的保障", icon: "home", s: "ok" },
+        ]},
+      ];
+      const all = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.name })));
+      const WORD = { ok: "夠了", low: "有點少", gap: "還缺" };
+      const TXT = { ok: "text-ok-text", low: "text-low-text", gap: "text-gap-text" };
+      const BG = { ok: "bg-ok-bg", low: "bg-low-bg", gap: "bg-gap-bg" };
+      const DOTS = { ok: 3, low: 2, gap: 0 };
+
+      // ---------- A1 手帳貼紙 ----------
+      const tilt = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2"];
+      const tape = ["bg-star/30", "bg-cover-200/70", "bg-ok-line/80", "bg-low-line/80"];
+      function a1() {
+        let n = 0;
+        const card = (i) => {
+          const t = tilt[n % 4], tp = tape[n++ % 4];
+          if (i.s === "gap") return `
+            <article class="relative ${t} flex min-h-44 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-line-strong bg-surface/60 p-4 text-center">
+              <span class="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-line-strong text-2xl text-ink-subtle">＋</span>
+              <h3 class="mt-2 font-bold text-ink-muted">${i.name}</h3>
+              <p class="text-caption text-ink-subtle">還沒貼上這一張</p>
+            </article>`;
+          return `
+            <article class="relative ${t} min-h-44 rounded-2xl bg-surface p-4 pt-6 text-center shadow-hover transition duration-200 ease-standard hover:rotate-0">
+              <span class="absolute -top-3 left-1/2 h-6 w-16 -translate-x-1/2 -rotate-3 rounded-sm ${tp}"></span>
+              <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full ${BG[i.s]} ${TXT[i.s]}">${svg(i.icon, "h-7 w-7")}</span>
+              <h3 class="mt-2 font-bold text-ink">${i.name}</h3>
+              <p class="text-caption text-ink-subtle">${i.desc}</p>
+              <span class="absolute -bottom-2 -right-2 -rotate-12 rounded-full border-2 ${i.s === "ok" ? "border-ok" : "border-low"} bg-surface px-2 py-0.5 text-caption font-bold ${TXT[i.s]}">${WORD[i.s]}${i.recheck ? "?" : ""}</span>
+            </article>`;
+        };
+        return `
+          <div class="rounded-[32px] bg-star/5 p-6 ring-1 ring-star/20 sm:p-10">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 class="text-[28px] font-bold text-ink">我的保障圖鑑</h1>
+                <p class="mt-1 text-ink-muted">已經貼上 <b class="text-ink">6</b> 張，還差 <span class="relative font-bold text-ink">1 張<svg class="absolute -bottom-1 left-0 h-2 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span></p>
+              </div>
+              <span class="rounded-full bg-surface px-3 py-1 text-caption text-ink-muted shadow-card">點貼紙看看裡面寫什麼</span>
+            </div>
+            <div class="mt-8 grid gap-x-6 gap-y-10 lg:grid-cols-2">
+              ${groups.map((g) => `
+                <div>
+                  <h2 class="mb-5 flex items-center gap-2 text-sm font-bold text-ink-muted"><span class="text-star">✦</span>${g.name}</h2>
+                  <div class="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3">${g.items.map(card).join("")}</div>
+                </div>`).join("")}
+            </div>
+          </div>`;
+      }
+
+      // ---------- A2 圖鑑卡牌 ----------
+      function a2() {
+        const card = (i) => {
+          const no = `No.${String(i.no).padStart(2, "0")}`;
+          if (i.s === "gap") return `
+            <article class="flex flex-col overflow-hidden rounded-[20px] border-2 border-dashed border-line-strong bg-surface/70">
+              <div class="relative flex h-28 items-center justify-center bg-[repeating-linear-gradient(135deg,var(--color-canvas)_0_10px,var(--color-surface)_10px_20px)]">
+                <span class="absolute left-3 top-2 font-semibold tabular-nums text-caption text-ink-subtle">${no}</span>
+                <span class="flex h-14 w-14 items-center justify-center rounded-full bg-surface text-2xl font-bold text-line-strong">?</span>
+              </div>
+              <div class="flex flex-1 flex-col p-3.5">
+                <p class="text-caption text-ink-subtle">${i.group}</p>
+                <h3 class="font-bold text-ink-muted">${i.name}</h3>
+                <p class="mt-auto pt-3 text-caption font-bold text-gap-text">尚未收集 · 看看怎麼補 →</p>
+              </div>
+            </article>`;
+          const dots = Array.from({ length: 3 }, (_, k) => `<i class="h-2 w-2 rounded-full ${k < DOTS[i.s] ? (i.s === "ok" ? "bg-ok" : "bg-low") : "bg-line"}"></i>`).join("");
+          return `
+            <article class="flex flex-col overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line transition duration-200 ease-standard hover:-translate-y-1 hover:shadow-hover">
+              <div class="relative flex h-28 items-center justify-center ${BG[i.s]}">
+                <span class="absolute left-3 top-2 font-semibold tabular-nums text-caption ${TXT[i.s]}">${no}</span>
+                ${i.recheck ? '<span class="absolute right-2 top-2 rounded-full border border-dashed border-src-uncertain bg-surface px-1.5 text-caption text-ink-muted">再確認</span>' : ""}
+                <span class="flex h-16 w-16 items-center justify-center rounded-full bg-surface ${TXT[i.s]} shadow-card">${svg(i.icon, "h-8 w-8")}</span>
+              </div>
+              <div class="flex flex-1 flex-col p-3.5">
+                <p class="text-caption text-ink-subtle">${i.group}</p>
+                <h3 class="font-bold text-ink">${i.name}</h3>
+                <p class="text-caption text-ink-muted">${i.desc}</p>
+                <div class="mt-auto flex items-center justify-between pt-3"><span class="text-caption font-bold ${TXT[i.s]}">${WORD[i.s]}</span><span class="flex gap-1">${dots}</span></div>
+              </div>
+            </article>`;
+        };
+        const slots = all.map((i) => `<i class="h-2.5 flex-1 rounded-full ${i.s === "gap" ? "border border-dashed border-line-strong" : "bg-module-500"}"></i>`).join("");
+        return `
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="text-caption font-semibold text-module-700">保障圖鑑 · 第 1 冊</p>
+              <h1 class="mt-1 text-[28px] font-bold text-ink">收集到 <span class="tabular-nums text-module-600">6</span><span class="text-ink-subtle"> / 7</span> 張</h1>
+            </div>
+            <div class="w-full max-w-xs"><div class="flex gap-1">${slots}</div><p class="mt-1.5 text-right text-caption text-ink-subtle">再收集 1 張就集滿了</p></div>
+          </div>
+          <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">${all.map(card).join("")}</div>`;
+      }
+
+      // ---------- A3 探索路徑 ----------
+      function a3() {
+        const row = (i) => `
+          <li class="group relative flex items-center gap-4 py-3.5">
+            <span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${i.s === "gap" ? "border-2 border-dashed border-line-strong bg-canvas text-ink-subtle" : `bg-surface ring-2 ${i.s === "ok" ? "ring-ok-line" : "ring-low-line"} ${TXT[i.s]}`}">${svg(i.icon, "h-5 w-5")}</span>
+            <div class="min-w-0">
+              <h3 class="font-semibold ${i.s === "gap" ? "text-ink-muted" : "text-ink"}">${i.name}${i.recheck ? ' <span class="ml-1 rounded border border-dashed border-src-uncertain px-1 text-caption font-normal text-ink-subtle">再確認</span>' : ""}</h3>
+              <p class="text-caption text-ink-subtle">${i.desc}</p>
+            </div>
+            <span class="mx-2 hidden flex-1 border-b border-dotted border-line-strong sm:block"></span>
+            <span class="ml-auto shrink-0 text-sm font-semibold ${TXT[i.s]} sm:ml-0">${WORD[i.s]}</span>
+          </li>`;
+        return `
+          <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div class="rounded-[28px] bg-surface p-6 sm:p-10">
+              ${groups.map((g, gi) => `
+                <section class="${gi ? "mt-8" : ""}">
+                  <h2 class="flex items-center gap-3 text-caption font-semibold tracking-[0.2em] text-ink-subtle"><span class="tabular-nums">0${gi + 1}</span>${g.name}</h2>
+                  <ul class="relative mt-1 before:absolute before:bottom-6 before:left-5 before:top-6 before:border-l-2 before:border-dashed before:border-line">${g.items.map(row).join("")}</ul>
+                </section>`).join("")}
+            </div>
+            <aside class="lg:sticky lg:top-20 lg:self-start">
+              <div class="rounded-[28px] bg-surface p-7 text-center">
+                <p class="text-caption tracking-[0.2em] text-ink-subtle">我的保障圖鑑</p>
+                <p class="mt-4 text-[64px] font-bold leading-none tabular-nums text-ink">6<span class="text-2xl text-ink-subtle"> / 7</span></p>
+                <p class="mt-3 text-sm text-ink-muted">已經走過 6 站</p>
+                <div class="my-6 border-t border-dashed border-line"></div>
+                <p class="text-sm text-ink-muted">下一站</p>
+                <p class="mt-1 font-bold text-ink">癌症一次金</p>
+                <button type="button" class="mt-4 w-full rounded-full border border-module-300 px-4 py-2 text-sm font-semibold text-module-700 hover:bg-module-50">去看看</button>
+              </div>
+            </aside>
+          </div>`;
+      }
+
+      // ---------- 切換 ----------
+      const notes = {
+        a1: "<b class='text-ink-muted'>A1 手帳貼紙：</b>像把保單貼進自己的手帳，紙膠帶、微微歪斜的貼紙、手寫感底線。最溫暖、最有「慢慢累積」的感覺。<b class='text-ink-muted'>注意：</b>傾斜和裝飾多，資訊多時容易雜亂；要收斂成幾個固定裝飾。",
+        a2: "<b class='text-ink-muted'>A2 圖鑑卡牌：</b>每張是有編號的收集卡（No.01～07），上方色塊表示狀態，進度列一格一格集滿。遊戲感與「圖鑑」最貼合，也最容易延伸到其他工具（收藏冊、帳本都能是卡牌）。<b class='text-ink-muted'>注意：</b>卡片尺寸固定，文字要精簡。",
+        a3: "<b class='text-ink-muted'>A3 探索路徑：</b>極簡留白，用品牌的虛線探索路徑把每一項串起來，像旅程的站點。最安靜、最好讀，數字和說明之後也最容易放進去。<b class='text-ink-muted'>注意：</b>「收集」的趣味比較弱，比較接近一份清單。",
+      };
+      const render = { a1, a2, a3 };
+      function show(id) {
+        document.querySelectorAll("[data-panel]").forEach((p) => {
+          const on = p.dataset.panel === id;
+          if (on && !p.innerHTML.trim()) p.innerHTML = render[id]();
+          p.classList.toggle("hidden", !on);
+        });
+        document.querySelectorAll("[data-tab]").forEach((t) => {
+          const on = t.dataset.tab === id;
+          t.classList.toggle("bg-module-600", on); t.classList.toggle("text-white", on); t.classList.toggle("border-module-600", on);
+        });
+        document.getElementById("note").innerHTML = notes[id];
+        history.replaceState(null, "", `#${id}`);
+      }
+      document.querySelectorAll("[data-tab]").forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+      const h = location.hash.slice(1);
+      show(h in render ? h : "a1"); // 不認得的 hash 回到預設
+    </script>
+  </body>
+</html>

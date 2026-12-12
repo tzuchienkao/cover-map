@@ -1,0 +1,6 @@
+/* 正式版只掃描 src 與 index.html，設計稿的 utility 不會進到正式版 CSS（設計稿改用 mockups/mockups.css） */
+@import "tailwindcss" source(".");
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+
+@source "../index.html";

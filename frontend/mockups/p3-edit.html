@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>P-3 Edit 精稿</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/icon-01-covermap.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="/mockups/mockups.css" />
+    <!--
+      CoverMap P-3 卡片原地編輯 · Hi-fi v0.2（圖鑑卡牌風格、口語用詞）
+      - 桌機（≥ sm）：置中 Modal（max-w-3xl）；手機：Bottom Sheet（最高 92vh，標題與底部按鈕固定、內容獨立捲動）
+      - 元件拆分：EditBlockSheet / EditSummary / UncertainNote / PolicyItemRow / ManualItemForm
+      - 背景以 iframe 載入 P-2 v0.2 精稿（p2-collection.html），僅供看稿；頁面內的小段 JS 只用來示意自動加總與「已核對」標記。
+      - 規則：總額唯讀、只由已納入明細加總（OQ3）；修改某筆金額 → 該筆標為已核對；來源只顯示檔名（OQ4）；編輯即時預覽（OQ7）。
+    -->
+  </head>
+  <body class="overflow-hidden antialiased" data-module="cover">
+    <!-- 背景：P-2 主畫面（看稿用） -->
+    <iframe src="p2-collection.html" title="P-2 背景" class="pointer-events-none fixed inset-0 h-full w-full border-0" tabindex="-1" aria-hidden="true"></iframe>
+
+    <!-- 遮罩 -->
+    <div class="fixed inset-0 bg-ink/40 backdrop-blur-[2px]"></div>
+
+    <!-- ============ EditBlockSheet ============ -->
+    <div class="fixed inset-0 flex items-end justify-center sm:items-center sm:p-6">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sheet-title"
+        class="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-overlay sm:max-h-[88vh] sm:max-w-3xl sm:rounded-[28px]"
+      >
+        <!-- 拖曳把手（手機） -->
+        <div id="card-handle" class="flex justify-center bg-low-bg pt-2.5 sm:hidden" aria-hidden="true"><span class="h-1.5 w-10 rounded-full bg-line-strong"></span></div>
+
+        <!-- 標題列：沿用 P-2 卡牌的樣子（編號、狀態色塊、圖示、印章） -->
+        <header id="card-band" class="relative flex items-center gap-4 bg-low-bg px-5 pb-4 pt-3 sm:px-6 sm:pt-5">
+          <span id="card-icon" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface text-low-text shadow-card" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /><circle cx="7" cy="11" r="1.5" /></svg>
+          </span>
+          <div class="min-w-0 flex-1">
+            <div id="card-meta" class="text-caption font-semibold text-low-text"><span class="tabular-nums">No.02</span> · 看病住院時</div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-2">
+              <h2 id="sheet-title" class="text-xl font-bold text-ink">住院日額</h2>
+              <span id="status-pill" class="-rotate-6 rounded-full border-2 border-low bg-surface px-2 py-0.5 text-xs font-bold text-low-text">有點少</span>
+              <span id="block-source" class="rounded-full border border-dashed border-src-uncertain bg-surface px-2 py-0.5 text-xs font-medium text-ink-muted">? 再確認</span>
+            </div>
+            <p class="mt-0.5 text-xs text-ink-muted">住院一天能領多少 · 單位：元/日</p>
+          </div>
+          <button type="button" aria-label="關閉" class="-mr-1 self-start rounded-full p-2 text-ink-subtle transition duration-200 ease-standard hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-module-500">
+            <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15" /></svg>
+          </button>
+        </header>
+
+        <!-- 內容（獨立捲動） -->
+        <div class="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+          <!-- EditSummary -->
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div class="rounded-[20px] bg-canvas p-3.5">
+              <div class="text-xs text-ink-subtle">現在一天能領 <span class="text-caption">（自動加總）</span></div>
+              <div class="mt-1 flex items-baseline gap-1">
+                <span id="sum" class="text-number-md font-bold tabular-nums text-ink">2,000</span>
+                <span class="text-xs text-ink-subtle">元/日</span>
+              </div>
+              <div id="sum-meta" class="mt-0.5 text-caption text-ink-subtle">2 筆算進去 · 1 筆沒算</div>
+            </div>
+            <div class="rounded-[20px] border border-line p-3.5">
+              <label for="target" class="text-xs text-ink-subtle">希望至少能領</label>
+              <div class="mt-1 flex items-center gap-1.5 rounded-control border border-line-strong bg-surface px-2.5 py-1.5 focus-within:border-module-500 focus-within:ring-2 focus-within:ring-module-100">
+                <input id="target" type="text" inputmode="numeric" value="3,000" class="w-full min-w-0 bg-transparent text-lg font-bold tabular-nums text-ink outline-none" />
+                <span class="shrink-0 text-xs text-ink-subtle">元/日</span>
+              </div>
+              <button type="button" id="reset-target" class="mt-1 text-caption font-semibold text-module-700 hover:underline">用建議值 3,000</button>
+            </div>
+            <div class="col-span-2 rounded-[20px] bg-canvas p-3.5 sm:col-span-1">
+              <div class="text-xs text-ink-subtle">還差多少</div>
+              <div id="gap" class="mt-1 text-number-md font-bold tabular-nums text-low-text">1,000</div>
+              <div class="mt-1 flex items-center gap-2">
+                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><div id="bar" class="h-full rounded-full bg-low transition-all duration-300 ease-standard" style="width: 66%"></div></div>
+                <span id="pct" class="text-xs font-semibold tabular-nums text-ink-muted">66%</span>
+              </div>
+            </div>
+          </div>
+
+          <!--
+            UncertainNote（採 A＋C）
+            A. 規則命中：逐筆列出「哪一筆 × 哪條規則」，文字由固定句型產生（見 docs/covermap-design-plan.md「待確認提示規則」）
+            C. 退路：區塊被 AI 標為待確認、但沒有任何一筆命中規則時，改顯示：
+               「AI 對這張卡有些地方不太確定，請打開原始截圖看一下每一筆金額。」
+            不顯示任何由 AI 自由生成的「原因」文字。
+          -->
+          <div id="ai-note" class="flex flex-col gap-3 rounded-[20px] border-2 border-dashed border-src-uncertain bg-surface p-4 sm:flex-row sm:items-center">
+            <div class="flex flex-1 items-start gap-3">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-canvas text-sm font-bold text-ink-muted" aria-hidden="true">?</span>
+              <div class="min-w-0 text-sm text-ink-muted">
+                <b class="text-ink">有 1 筆要再確認一下</b>
+                <ul class="mt-1 space-y-0.5">
+                  <li><span class="font-semibold text-ink">乙產險 · 健康保險</span>：截圖寫「2,000／日」，但算成 1,000，請看一下哪個才對。</li>
+                </ul>
+                <p class="mt-1.5 text-caption text-ink-subtle">我們比對了截圖上的文字和金額，請打開你的原始截圖看一下。</p>
+              </div>
+            </div>
+            <button type="button" id="confirm-all" class="shrink-0 rounded-full border border-module-300 bg-module-50 px-4 py-2 text-sm font-semibold text-module-700 transition duration-200 ease-standard hover:bg-module-100">
+              我看過了，沒問題
+            </button>
+          </div>
+
+          <!-- 明細 -->
+          <div>
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 class="text-sm font-bold text-ink">這張卡裡的保單 <span class="font-medium text-ink-subtle">（3）</span></h3>
+              <span class="text-caption text-ink-subtle">沒勾的不會算進去</span>
+            </div>
+
+            <div class="mt-2 overflow-hidden rounded-[20px] border border-line">
+              <!-- 表頭（桌機） -->
+              <div class="hidden grid-cols-[24px_minmax(0,1fr)_112px_120px_150px] gap-3 border-b border-line bg-canvas px-4 py-2 text-caption font-semibold text-ink-subtle md:grid">
+                <span>算</span><span>保單 ／ 截圖上的文字</span><span class="text-right">金額</span><span>來自</span><span>放在哪張卡</span>
+              </div>
+
+              <!-- PolicyItemRow：AI 推估 -->
+              <div data-row class="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3 gap-y-2 border-b border-line px-4 py-3 md:grid-cols-[24px_minmax(0,1fr)_112px_120px_150px] md:items-center">
+                <input type="checkbox" checked aria-label="算進去" class="mt-0.5 h-4 w-4 accent-cover-600 md:mt-0" />
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">甲人壽 · 住院醫療日額附約 <span data-tag class="rounded-md bg-slate-100 px-1.5 py-px text-caption font-medium text-src-ai">✦ AI 讀的</span></div>
+                  <div class="mt-0.5 text-xs text-ink-subtle">截圖寫：「住院日額 每日 1,000 元」</div>
+                  <div class="mt-0.5 text-caption text-ink-subtle md:hidden">📄 IMG_0412.jpg</div>
+                </div>
+                <div class="col-start-2 grid grid-cols-2 gap-2 md:col-start-auto md:contents">
+                  <input data-amount type="text" inputmode="numeric" value="1,000" aria-label="金額" class="w-full rounded-control border border-line-strong px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums text-ink outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100" />
+                  <span class="hidden break-all text-xs leading-snug text-ink-subtle md:block">📄 IMG_0412.jpg</span>
+                  <select aria-label="放在哪張卡" class="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 text-xs text-ink-muted outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100">
+                    <option>住院日額（這張）</option><option>改放：醫療實支</option><option>改放：意外實支</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- PolicyItemRow：待確認 -->
+              <div data-row data-uncertain class="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3 gap-y-2 border-b border-l-4 border-line border-l-src-uncertain px-4 py-3 md:grid-cols-[24px_minmax(0,1fr)_112px_120px_150px] md:items-center">
+                <input type="checkbox" checked aria-label="算進去" class="mt-0.5 h-4 w-4 accent-cover-600 md:mt-0" />
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">乙產險 · 健康保險 <span data-tag class="rounded-md border border-dashed border-src-uncertain px-1.5 py-px text-caption font-medium text-ink-muted">? 再確認</span></div>
+                  <div class="mt-0.5 text-xs text-ink-subtle">截圖寫：「病房費限額 2,000／日」→ AI 算成 1,000</div>
+                  <div class="mt-0.5 text-caption text-ink-subtle md:hidden">📄 IMG_0415.jpg</div>
+                </div>
+                <div class="col-start-2 grid grid-cols-2 gap-2 md:col-start-auto md:contents">
+                  <input data-amount type="text" inputmode="numeric" value="1,000" aria-label="金額" class="w-full rounded-control border border-line-strong px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums text-ink outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100" />
+                  <span class="hidden break-all text-xs leading-snug text-ink-subtle md:block">📄 IMG_0415.jpg</span>
+                  <select aria-label="放在哪張卡" class="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 text-xs text-ink-muted outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100">
+                    <option>住院日額（這張）</option><option>改放：醫療實支</option><option>改放：意外實支</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- PolicyItemRow：自動排除（總覽頁重複） -->
+              <div data-row class="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3 gap-y-2 bg-canvas px-4 py-3 md:grid-cols-[24px_minmax(0,1fr)_112px_120px_150px] md:items-center">
+                <input type="checkbox" aria-label="算進去" class="mt-0.5 h-4 w-4 accent-cover-600 md:mt-0" />
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-ink-subtle line-through">甲人壽 · 保單總覽（住院）</div>
+                  <div class="mt-0.5 text-xs text-ink-subtle">沒算進去：和明細頁重複了 · <button type="button" data-include class="font-semibold text-module-700 hover:underline">還是要算</button></div>
+                  <div class="mt-0.5 text-caption text-ink-subtle md:hidden">📄 IMG_0410.jpg</div>
+                </div>
+                <div class="col-start-2 grid grid-cols-2 gap-2 md:col-start-auto md:contents">
+                  <input data-amount type="text" inputmode="numeric" value="1,000" aria-label="金額" class="w-full rounded-control border border-line px-2.5 py-1.5 text-right text-sm tabular-nums text-ink-subtle outline-none" />
+                  <span class="hidden break-all text-xs leading-snug text-ink-subtle md:block">📄 IMG_0410.jpg</span>
+                  <select aria-label="放在哪張卡" class="w-full rounded-control border border-line bg-surface px-2 py-1.5 text-xs text-ink-subtle">
+                    <option>住院日額（這張）</option><option>改放：醫療實支</option><option>改放：意外實支</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <p class="mt-2 text-caption text-ink-subtle">我們只記下截圖檔名，不會保存截圖；要對照時請打開你裝置上的原圖。</p>
+          </div>
+
+          <!-- ManualItemForm -->
+          <details class="group rounded-[20px] border border-dashed border-line-strong">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-module-700">
+              <svg viewBox="0 0 20 20" class="h-4 w-4 transition group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12" /></svg>
+              自己加一筆
+            </summary>
+            <div class="grid grid-cols-1 gap-2 px-4 pb-4 sm:grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_112px_auto]">
+              <input type="text" placeholder="保險公司" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
+              <input type="text" placeholder="險種名稱" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
+              <input type="text" placeholder="截圖上的文字（選填）" class="sm:col-span-2 md:col-span-1 w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
+              <input type="text" inputmode="numeric" placeholder="金額" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-right text-sm tabular-nums outline-none focus:border-module-500" />
+              <button type="button" class="whitespace-nowrap rounded-full bg-module-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-module-700">加入</button>
+            </div>
+          </details>
+
+          <!-- 備註 -->
+          <div>
+            <label for="note" class="text-xs font-semibold text-ink-muted">小筆記 <span class="font-normal text-ink-subtle">（選填）</span></label>
+            <textarea id="note" rows="2" placeholder="例如：乙產險明年到期，考慮轉換" class="mt-1 w-full resize-none rounded-control border border-line-strong px-3 py-2 text-sm outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100"></textarea>
+          </div>
+        </div>
+
+        <!-- 底部操作列（固定） -->
+        <footer class="flex items-center gap-3 border-t border-line bg-surface px-5 py-3 sm:px-6">
+          <span class="hidden flex-1 text-caption text-ink-subtle sm:block">改了會馬上反映在圖鑑上；按「取消」就還原</span>
+          <button type="button" class="flex-1 rounded-full border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none">取消</button>
+          <button type="button" class="flex-[2] rounded-full bg-module-600 px-6 py-2.5 text-sm font-semibold text-white shadow-card hover:bg-module-700 sm:flex-none">存好了</button>
+        </footer>
+      </section>
+    </div>
+
+    <script>
+      // 僅供看稿：示意自動加總、達標燈號與「已核對」標記（實作時改由 Vue 狀態處理）
+      const fmt = (n) => n.toLocaleString("zh-TW");
+      const num = (v) => Number(String(v).replace(/[^\d.]/g, "")) || 0;
+      const rows = [...document.querySelectorAll("[data-row]")];
+      const target = document.getElementById("target");
+      const verifiedTag = '<span data-tag class="rounded-md bg-module-50 px-1.5 py-px text-caption font-semibold text-src-verified">✓ 確認過</span>';
+      // [印章文字, 印章樣式, 進度條色, 文字色, 卡片色塊]
+      const STATUS = {
+        ok: ["夠了", "border-ok text-ok-text", "bg-ok", "text-ok-text", "bg-ok-bg"],
+        low: ["有點少", "border-low text-low-text", "bg-low", "text-low-text", "bg-low-bg"],
+        gap: ["還缺", "border-gap text-gap-text", "bg-gap", "text-gap-text", "bg-gap-bg"],
+      };
+
+      function recalc() {
+        let sum = 0, inc = 0;
+        rows.forEach((r) => {
+          if (r.querySelector('input[type="checkbox"]').checked) {
+            sum += num(r.querySelector("[data-amount]").value);
+            inc++;
+          }
+        });
+        const t = num(target.value) || 1;
+        const pct = Math.round((sum / t) * 100);
+        const key = sum <= 0 ? "gap" : sum >= t ? "ok" : "low";
+        const [label, pill, bar, text, band] = STATUS[key];
+        document.getElementById("sum").textContent = fmt(sum);
+        document.getElementById("sum-meta").textContent = `${inc} 筆算進去 · ${rows.length - inc} 筆沒算`;
+        const gapEl = document.getElementById("gap");
+        gapEl.textContent = sum >= t ? "已經夠了" : fmt(t - sum);
+        gapEl.className = `mt-1 text-number-md font-bold tabular-nums ${text}`;
+        const barEl = document.getElementById("bar");
+        barEl.style.width = `${Math.min(pct, 100)}%`;
+        barEl.className = `h-full rounded-full ${bar} transition-all duration-300 ease-standard`;
+        document.getElementById("pct").textContent = `${pct}%`;
+        const pillEl = document.getElementById("status-pill");
+        pillEl.textContent = label;
+        pillEl.className = `-rotate-6 rounded-full border-2 bg-surface px-2 py-0.5 text-xs font-bold ${pill}`;
+        document.getElementById("card-band").className = `relative flex items-center gap-4 ${band} px-5 pb-4 pt-3 sm:px-6 sm:pt-5 transition-colors duration-300`;
+        document.getElementById("card-handle").className = `flex justify-center ${band} pt-2.5 sm:hidden`;
+        document.getElementById("card-icon").className = `flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface ${text} shadow-card`;
+        document.getElementById("card-meta").className = `text-caption font-semibold ${text}`;
+      }
+
+      function markVerified(row) {
+        row.querySelector("[data-tag]")?.insertAdjacentHTML("beforebegin", verifiedTag);
+        row.querySelectorAll("[data-tag]")[1]?.remove();
+        row.classList.remove("border-l-4", "border-l-src-uncertain");
+        delete row.dataset.uncertain;
+        if (!document.querySelector("[data-uncertain]")) {
+          document.getElementById("ai-note").remove();
+          const src = document.getElementById("block-source");
+          src.textContent = "✓ 確認過";
+          src.className = "rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-src-verified";
+        }
+      }
+
+      rows.forEach((r) => {
+        r.querySelector('input[type="checkbox"]').addEventListener("change", recalc);
+        const amt = r.querySelector("[data-amount]");
+        amt.addEventListener("input", recalc);
+        amt.addEventListener("change", () => {
+          amt.value = fmt(num(amt.value));
+          if (r.querySelector("[data-tag]")) markVerified(r);
+        });
+      });
+      document.querySelector("[data-include]").addEventListener("click", (e) => {
+        const r = e.target.closest("[data-row]");
+        r.querySelector('input[type="checkbox"]').checked = true;
+        recalc();
+      });
+      target.addEventListener("input", recalc);
+      target.addEventListener("change", () => (target.value = fmt(num(target.value))));
+      document.getElementById("reset-target").addEventListener("click", () => {
+        target.value = "3,000";
+        recalc();
+      });
+      document.getElementById("confirm-all").addEventListener("click", () => {
+        document.querySelectorAll("[data-uncertain]").forEach(markVerified);
+      });
+    </script>
+  </body>
+</html>

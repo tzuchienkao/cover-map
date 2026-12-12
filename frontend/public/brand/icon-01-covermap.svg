@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" fill="none">
+  <defs>
+    <clipPath id="page-clip-01">
+      <path d="M120 52 C98 37, 68 35, 48 39 C42 40.5, 38 45, 38 51 L38 175 C38 181, 43 185, 49 184 C73 180, 99 184, 120 198 C141 184, 167 180, 191 184 C197 185, 202 181, 202 175 L202 51 C202 45, 198 40.5, 192 39 C172 35, 142 37, 120 52 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M36 50 C29 50, 24 55, 24 62 L24 184 C24 193, 31 199, 40 199 L94 199 C101 199, 105 202, 109 206 C113 209, 127 209, 131 206 C135 202, 139 199, 146 199 L200 199 C209 199, 216 193, 216 184 L216 62 C216 55, 211 50, 204 50 Z" fill="var(--mapfolio-cover-deep, #3B6CE0)"/>
+  <path d="M38 49 C33 49, 30 53, 30 58 L30 181 C30 188, 35 193, 42 192 C70 188, 98 190, 120 202 C142 190, 170 188, 198 192 C205 193, 210 188, 210 181 L210 58 C210 53, 207 49, 202 49 Z" fill="var(--mapfolio-cover-page-edge, #98B6FA)"/>
+  <g clip-path="url(#page-clip-01)">
+    <rect x="36" y="34" width="84" height="168" fill="var(--mapfolio-cover-primary, #477CF5)"/>
+    <rect x="120" y="34" width="84" height="168" fill="var(--mapfolio-cover-secondary, #749BF7)"/>
+    <g stroke="var(--mapfolio-surface-white, #FFFFFF)" stroke-opacity="0.22" stroke-width="3.2">
+      <line x1="72" y1="34" x2="72" y2="202"/><line x1="168" y1="34" x2="168" y2="202"/>
+      <line x1="36" y1="88" x2="204" y2="88"/><line x1="36" y1="142" x2="204" y2="142"/>
+    </g>
+    <rect x="118" y="34" width="4" height="168" fill="var(--mapfolio-cover-deep, #3B6CE0)" fill-opacity="0.18"/>
+    <path d="M44 182 C54 156, 72 146, 92 142 M148 118 C162 98, 180 88, 198 85" stroke="var(--mapfolio-surface-white, #FFFFFF)" stroke-opacity="0.88" stroke-width="3.8" stroke-linecap="round" stroke-dasharray="6 8"/>
+  </g>
+  <path d="M120 74 L86 88.5 C84.5 89.2, 83.5 90.7, 83.5 92.4 L83.5 116 C83.5 141.5, 98.8 163.5, 118.4 171.4 C119.4 171.8, 120.6 171.8, 121.6 171.4 C141.2 163.5, 156.5 141.5, 156.5 116 L156.5 92.4 C156.5 90.7, 155.5 89.2, 154 88.5 L120 74 Z" fill="var(--mapfolio-surface-white, #FFFFFF)"/>
+  <path d="M104 121 L115.5 132.5 L137.5 109.5" stroke="var(--mapfolio-cover-primary, #477CF5)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,26 @@
+:root {
+  --mapfolio-cover-primary: #477CF5;
+  --mapfolio-cover-secondary: #749BF7;
+  --mapfolio-cover-deep: #3B6CE0;
+  --mapfolio-cover-page-edge: #98B6FA;
+
+  --mapfolio-flow-primary: #369B76;
+  --mapfolio-flow-secondary: #55B492;
+  --mapfolio-flow-deep: #2B8463;
+  --mapfolio-flow-page-edge: #83CEB3;
+
+  --mapfolio-asset-primary: #C58B24;
+  --mapfolio-asset-secondary: #E0A842;
+  --mapfolio-asset-deep: #B37B1B;
+  --mapfolio-asset-page-edge: #EDC474;
+
+  --mapfolio-retire-primary: #9879D6;
+  --mapfolio-retire-secondary: #B49CE3;
+  --mapfolio-retire-deep: #8464C4;
+  --mapfolio-retire-page-edge: #CBB9EE;
+
+  --mapfolio-ink-navy: #1E293B;
+  --mapfolio-accent-star: #F59E42;
+  --mapfolio-divider-periwinkle: #C7D2FE;
+  --mapfolio-surface-white: #FFFFFF;
+}

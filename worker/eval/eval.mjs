@@ -91,7 +91,13 @@ async function runEval() {
     const isSchemaValid =
       res.ok &&
       blocks !== null &&
-      blocks.every((b) => VALID_IDS.has(b?.id) && typeof b?.current_value === "number");
+      blocks.every(
+        (b) =>
+          VALID_IDS.has(b?.id) &&
+          typeof b?.uncertain === "boolean" &&
+          Array.isArray(b?.items) &&
+          b.items.every((it) => typeof it?.amount === "number")
+      );
 
     if (isSchemaValid) schemaPassCount++;
 
@@ -104,6 +110,8 @@ async function runEval() {
       continue;
     }
 
+    // 總額由明細加總（W1）；同一張截圖不會同時是總覽頁與明細頁，所以不需要去重
+    const sumOf = (b) => Math.round(b.items.reduce((n, it) => n + (Number(it.amount) || 0), 0) * 100) / 100;
     const blockById = new Map(blocks.map((b) => [b.id, b]));
     for (const exp of tc.expected || []) {
       totalExpectedFields++;
@@ -114,14 +122,15 @@ async function runEval() {
       }
       matchedRecallCount++;
 
-      const diff = Math.abs(actual.current_value - exp.value);
+      const actualValue = sumOf(actual);
+      const diff = Math.abs(actualValue - exp.value);
       const tolerance = exp.tolerance ?? 0.5;
       const valueOk =
-        diff <= tolerance || (exp.allowUncertain && actual.status === "uncertain");
+        diff <= tolerance || (exp.allowUncertain && actual.uncertain === true);
 
       if (valueOk) matchedValueCount++;
       console.log(
-        `   - ${valueOk ? "✔" : "⚠"} [${exp.id}] 實際=${actual.current_value} (${actual.status}) / 預期=${exp.value}`
+        `   - ${valueOk ? "✔" : "⚠"} [${exp.id}] 實際=${actualValue}${actual.uncertain ? " (uncertain)" : ""} / 預期=${exp.value}`
       );
     }
 

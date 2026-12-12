@@ -1,0 +1,227 @@
+/*
+ * Mapfolio Design Tokens v0.1
+ * ------------------------------------------------------------
+ * 來源：frontend/public/brand/tokens.css（品牌原色）＋ docs/covermap-design-plan.md
+ * 層級：
+ *   1. Foundation（系列共用）：模組色階、中性色、語意色、字體、圓角、陰影、動態
+ *   2. Module（模組切換）：以 [data-module] 注入 --mf-module-*，元件只用 module-* utility
+ *
+ * 色階規則（每個模組）：
+ *   300 = page-edge、400 = secondary、500 = primary、600 = deep（品牌原色）
+ *   50/100/200 與 700/800/900 由品牌原色往白／ink-navy 混色推導
+ *   對白底對比度：500 不可當內文（< 4.5:1）；600 可當大字／圖示；700 起為內文與連結安全色
+ */
+
+@theme {
+  /* ---------- Module palettes ---------- */
+  --color-cover-50: #f0f5fe;
+  --color-cover-100: #e2eafd;
+  --color-cover-200: #c1d3fc;
+  --color-cover-300: #98b6fa;
+  --color-cover-400: #749bf7;
+  --color-cover-500: #477cf5;
+  --color-cover-600: #3b6ce0;
+  --color-cover-700: #3359b2;
+  --color-cover-800: #2c4a8e;
+  --color-cover-900: #273d6d;
+
+  --color-flow-50: #eff7f4;
+  --color-flow-100: #dfefe9;
+  --color-flow-200: #b5e2d1;
+  --color-flow-300: #83ceb3;
+  --color-flow-400: #55b492;
+  --color-flow-500: #369b76;
+  --color-flow-600: #2b8463;
+  --color-flow-700: #276b58;
+  --color-flow-800: #24564f;
+  --color-flow-900: #224447;
+
+  --color-asset-50: #faf6ed;
+  --color-asset-100: #f6ecdc;
+  --color-asset-200: #f4dcac;
+  --color-asset-300: #edc474;
+  --color-asset-400: #e0a842;
+  --color-asset-500: #c58b24;
+  --color-asset-600: #b37b1b;
+  --color-asset-700: #926922;
+  --color-asset-800: #68522b;
+  --color-asset-900: #4b4231;
+
+  --color-retire-50: #f7f4fc;
+  --color-retire-100: #efeaf8;
+  --color-retire-200: #e0d5f5;
+  --color-retire-300: #cbb9ee;
+  --color-retire-400: #b49ce3;
+  --color-retire-500: #9879d6;
+  --color-retire-600: #8464c4;
+  --color-retire-700: #67539e;
+  --color-retire-800: #514680;
+  --color-retire-900: #3d3b64;
+
+  /* ---------- Brand neutrals & accents ---------- */
+  --color-ink: #1e293b; /* 深海軍藍標準字 = slate-800 */
+  --color-ink-muted: #475569; /* 次要文字 7.58:1 */
+  --color-ink-subtle: #64748b; /* 輔助文字 4.76:1（最低可讀） */
+  --color-canvas: #f8fafc; /* 頁面底色 */
+  --color-surface: #ffffff; /* 卡片 */
+  --color-line: #e2e8f0; /* 一般框線 */
+  --color-line-strong: #cbd5e1; /* 輸入框、分隔 */
+  --color-grid: rgb(203 213 225 / 0.35); /* 地圖微網格 */
+  --color-divider: #c7d2fe; /* 品牌長春花分隔線 */
+  --color-star: #f59e42; /* 「財」字星芒：僅品牌點綴，不作語意色 */
+
+  /* ---------- Semantic: 達標燈號（綠／黃／紅，色值刻意不同於模組色） ---------- */
+  --color-ok: #16a34a; /* dot / icon */
+  --color-ok-text: #15803d; /* 5.02:1 */
+  --color-ok-bg: #f0fdf4;
+  --color-ok-line: #bbf7d0;
+
+  --color-low: #eab308;
+  --color-low-text: #a16207; /* 4.92:1 */
+  --color-low-bg: #fefce8;
+  --color-low-line: #fde68a;
+
+  --color-gap: #dc2626;
+  --color-gap-text: #b91c1c; /* 6.47:1 */
+  --color-gap-bg: #fef2f2;
+  --color-gap-line: #fecaca;
+
+  /* ---------- Semantic: 資料可信度（與燈號分離，不占用燈號色） ---------- */
+  --color-src-ai: #64748b; /* AI 推估：中性灰＋✦ 圖示 */
+  --color-src-uncertain: #94a3b8; /* 待確認：虛線框 */
+  --color-src-verified: var(--color-cover-700); /* 已核對：模組深色＋✓ */
+  --color-src-demo: #64748b; /* 範例資料 */
+
+  /* ---------- Typography ---------- */
+  --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+
+  --text-display: 2.25rem; /* 36 金字塔主數字、Landing 標題 */
+  --text-display--line-height: 1.15;
+  --text-display--font-weight: 700;
+  --text-number-lg: 1.875rem; /* 30 責任支柱金額 */
+  --text-number-lg--line-height: 1.2;
+  --text-number-md: 1.5rem; /* 24 區塊卡金額 */
+  --text-number-md--line-height: 1.25;
+  --text-caption: 0.6875rem; /* 11 註記、來源檔名 */
+  --text-caption--line-height: 1.4;
+
+  /* ---------- Radius（語意命名，避免覆寫 Tailwind 預設） ---------- */
+  --radius-control: 0.75rem; /* 12 按鈕、輸入框 = rounded-xl */
+  --radius-card: 1rem; /* 16 Bento 卡片 = rounded-2xl */
+  --radius-panel: 1.5rem; /* 24 大型面板、Modal */
+
+  /* ---------- Elevation ---------- */
+  --shadow-card: 0 1px 2px rgb(30 41 59 / 0.05);
+  --shadow-hover: 0 6px 16px -4px rgb(30 41 59 / 0.12);
+  --shadow-overlay: 0 24px 48px -12px rgb(30 41 59 / 0.25);
+  --shadow-toast: 0 8px 24px -6px rgb(30 41 59 / 0.18);
+
+  /* ---------- Motion ---------- */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.3, 0, 0, 1.2);
+
+  /* 斷點沿用 Tailwind 預設：sm 640 / md 768 / lg 1024 / xl 1280（設計主稿 1280） */
+}
+
+/* Module accent：元件使用 bg-module-500、text-module-700 等，由外層 data-module 決定色相 */
+@theme inline {
+  --color-module-50: var(--mf-module-50);
+  --color-module-100: var(--mf-module-100);
+  --color-module-200: var(--mf-module-200);
+  --color-module-300: var(--mf-module-300);
+  --color-module-400: var(--mf-module-400);
+  --color-module-500: var(--mf-module-500);
+  --color-module-600: var(--mf-module-600);
+  --color-module-700: var(--mf-module-700);
+  --color-module-800: var(--mf-module-800);
+  --color-module-900: var(--mf-module-900);
+}
+
+:root,
+[data-module="cover"] {
+  --mf-module-50: var(--color-cover-50);
+  --mf-module-100: var(--color-cover-100);
+  --mf-module-200: var(--color-cover-200);
+  --mf-module-300: var(--color-cover-300);
+  --mf-module-400: var(--color-cover-400);
+  --mf-module-500: var(--color-cover-500);
+  --mf-module-600: var(--color-cover-600);
+  --mf-module-700: var(--color-cover-700);
+  --mf-module-800: var(--color-cover-800);
+  --mf-module-900: var(--color-cover-900);
+}
+
+[data-module="flow"] {
+  --mf-module-50: var(--color-flow-50);
+  --mf-module-100: var(--color-flow-100);
+  --mf-module-200: var(--color-flow-200);
+  --mf-module-300: var(--color-flow-300);
+  --mf-module-400: var(--color-flow-400);
+  --mf-module-500: var(--color-flow-500);
+  --mf-module-600: var(--color-flow-600);
+  --mf-module-700: var(--color-flow-700);
+  --mf-module-800: var(--color-flow-800);
+  --mf-module-900: var(--color-flow-900);
+}
+
+[data-module="asset"] {
+  --mf-module-50: var(--color-asset-50);
+  --mf-module-100: var(--color-asset-100);
+  --mf-module-200: var(--color-asset-200);
+  --mf-module-300: var(--color-asset-300);
+  --mf-module-400: var(--color-asset-400);
+  --mf-module-500: var(--color-asset-500);
+  --mf-module-600: var(--color-asset-600);
+  --mf-module-700: var(--color-asset-700);
+  --mf-module-800: var(--color-asset-800);
+  --mf-module-900: var(--color-asset-900);
+}
+
+[data-module="retire"] {
+  --mf-module-50: var(--color-retire-50);
+  --mf-module-100: var(--color-retire-100);
+  --mf-module-200: var(--color-retire-200);
+  --mf-module-300: var(--color-retire-300);
+  --mf-module-400: var(--color-retire-400);
+  --mf-module-500: var(--color-retire-500);
+  --mf-module-600: var(--color-retire-600);
+  --mf-module-700: var(--color-retire-700);
+  --mf-module-800: var(--color-retire-800);
+  --mf-module-900: var(--color-retire-900);
+}
+
+/* 品牌 SVG 使用的 --mapfolio-* 變數（inline SVG 時生效），對映回 Token，避免兩套色值分歧 */
+:root {
+  --mapfolio-cover-primary: var(--color-cover-500);
+  --mapfolio-cover-secondary: var(--color-cover-400);
+  --mapfolio-cover-deep: var(--color-cover-600);
+  --mapfolio-cover-page-edge: var(--color-cover-300);
+  --mapfolio-flow-primary: var(--color-flow-500);
+  --mapfolio-flow-secondary: var(--color-flow-400);
+  --mapfolio-flow-deep: var(--color-flow-600);
+  --mapfolio-flow-page-edge: var(--color-flow-300);
+  --mapfolio-asset-primary: var(--color-asset-500);
+  --mapfolio-asset-secondary: var(--color-asset-400);
+  --mapfolio-asset-deep: var(--color-asset-600);
+  --mapfolio-asset-page-edge: var(--color-asset-300);
+  --mapfolio-retire-primary: var(--color-retire-500);
+  --mapfolio-retire-secondary: var(--color-retire-400);
+  --mapfolio-retire-deep: var(--color-retire-600);
+  --mapfolio-retire-page-edge: var(--color-retire-300);
+  --mapfolio-ink-navy: var(--color-ink);
+  --mapfolio-accent-star: var(--color-star);
+  --mapfolio-divider-periwinkle: var(--color-divider);
+  --mapfolio-surface-white: var(--color-surface);
+
+  --duration-fast: 120ms; /* hover、focus */
+  --duration-base: 200ms; /* 燈號、卡片狀態 */
+  --duration-slow: 320ms; /* Modal、Bottom Sheet、數字跳動 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

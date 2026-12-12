@@ -8,4 +8,10 @@
 	"ai": {
 		"binding": "AI"
 	},
+	"routes": [
+		{
+			"pattern": "api-mapfolio-cover.agnes-kao.cc",
+			"custom_domain": true
+		}
+	]
 }

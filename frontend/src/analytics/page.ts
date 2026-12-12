@@ -25,7 +25,7 @@ export function cleanReferrer(referrer: string): string | null {
   }
 }
 
-/** `search` 是 # 前面的查詢字串；只保留 utm_*，供來源分析 */
+/** `search` 是網址的查詢字串；只保留 utm_*，供來源分析 */
 export function pageParams(path: VirtualPath, origin: string, search: string) {
   const from = new URLSearchParams(search);
   const keep = new URLSearchParams();

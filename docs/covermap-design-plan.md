@@ -397,7 +397,7 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 
 精稿實作成 Vue 3 App（`frontend/src/`），舊原型（`App.vue`、`EditBlockSheet` 前身、`PyramidView`）不再沿用。
 
-- [x] 路由（hash 模式）：`/` P-1（已有自己的資料就直接轉到圖鑑）、`/collection` P-2（`?demo` 範例模式）、`/add` P-4；P-3（`?edit=<blockId>`）與 P-5（`?data=1`）是圖鑑上的疊層，可用上一頁關閉
+- [x] 路由（一般網址，2026-12-12 起不用 `#`；舊的 `/#/…` 連結會自動轉換）：`/` P-1（已有自己的資料就直接轉到圖鑑）、`/collection` P-2（`?demo` 範例模式）、`/add` P-4；P-3（`?edit=<blockId>`）與 P-5（`?data=1`）是圖鑑上的疊層，可用上一頁關閉
 - [x] 資料模型 v2（`src/types/cover.ts`）：存檔只存明細、目標、`uncertain`／`verified` 旗標與筆記；加總、燈號、差多少即時計算。讀檔時自動轉換 v1 格式
 - [x] 純邏輯 `src/domain/`（vitest 14 個測試）：`status`（燈號、三點程度）、`rules`（再確認 R1～R4＋退路 C）、`merge`（總覽頁／明細頁去重、合併／取代）、`schema`（匯入驗證）、`sample`（範例資料，數字與精稿一致）
 - [x] 狀態 `src/stores/cover.ts`：記憶體裡的響應式文件為唯一來源，localStorage `mapfolio:cover:v1` 延遲 300ms 自動儲存；範例不寫入 localStorage；通關密碼放 sessionStorage

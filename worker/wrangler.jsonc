@@ -8,7 +8,7 @@
 	"ai": {
 		"binding": "AI"
 	},
-	// 同一來源每 60 秒最多 20 次（近似值，各地機房分開計算）；擋住一直試通關密碼
+	// 第一層：同一來源每 60 秒約 20 次。計數不是即時同步，換連線就可能超過，所以另有 PASSCODE_GUARD
 	"ratelimits": [
 		{
 			"name": "RATE_LIMITER",
@@ -19,6 +19,21 @@
 			}
 		}
 	],
+	// 第二層：通關密碼錯誤次數，嚴格計數（src/passcode-guard.ts）
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "PASSCODE_GUARD",
+				"class_name": "PasscodeGuard"
+			}
+		]
+	},
+	"exports": {
+		"PasscodeGuard": {
+			"type": "durable-object",
+			"storage": "sqlite"
+		}
+	},
 	"routes": [
 		{
 			"pattern": "api-mapfolio-cover.agnes-kao.cc",

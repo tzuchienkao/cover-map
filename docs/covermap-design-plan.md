@@ -308,7 +308,7 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 
 依分工：設計這邊先調整畫面與文件；Worker 的修改列為待辦，進入實作階段時再改，改完需用 `worker/eval` 重跑驗證。
 
-**2026-12-11 Step 3 處理狀態**：W1～W5、W7、W9、W10 已完成；W6 已改固定時間比較，嘗試次數限制於 2026-12-12 用 Worker 的 Rate Limiting Binding 完成（同一來源每 60 秒 20 次，超過回 429 `RATE_LIMITED`；免費方案的 WAF 規則無法指定主機名稱，所以不用）；W8 前端已改用 `VITE_WORKER_URL`，Worker 可用 `ALLOWED_ORIGIN` 限定網域（未設定時為 `*`）。錯誤回應的 AI 原始輸出片段只在 `DEBUG=1` 時附上。
+**2026-12-11 Step 3 處理狀態**：W1～W5、W7、W9、W10 已完成；W6 已改固定時間比較，嘗試次數限制於 2026-12-12 用 Worker 的 Rate Limiting Binding 完成（同一來源每 60 秒約 20 次，超過回 429 `RATE_LIMITED`。線上實測換連線就不會累計，所以再用 Durable Object `PasscodeGuard` 嚴格計算密碼錯誤：10 分鐘內錯 10 次就鎖 10 分鐘，回 429 `PASSCODE_LOCKED`；免費方案的 WAF 規則無法指定主機名稱，所以不用）；W8 前端已改用 `VITE_WORKER_URL`，Worker 可用 `ALLOWED_ORIGIN` 限定網域（未設定時為 `*`）。錯誤回應的 AI 原始輸出片段只在 `DEBUG=1` 時附上。
 
 | # | 現況 | 與設計的關係 | 待辦 |
 | :-- | :-- | :-- | :-- |
@@ -331,6 +331,8 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 | `NO_IMAGE` | 400 | 沒有附圖片 | 前端擋掉，正常不會出現 |
 | `AI_NO_JSON` | 502 | AI 沒有回傳 JSON | B · 單張失敗（可重試／略過） |
 | `AI_PARSE_FAILED` | 502 | AI 回傳的 JSON 無法解析（常見於截斷） | B · 單張失敗 |
+| `PASSCODE_LOCKED` | 429 | 同一來源 10 分鐘內密碼錯 10 次，鎖 10 分鐘（密碼正確也不放行） | C · 通關密碼頁，提示過 10 分鐘再試 |
+| `GUARD_UNAVAILABLE` | 503 | 無法讀取密碼錯誤次數，先不放行 | B · 服務層失敗 |
 | `RATE_LIMITED` | 429 | 同一來源 60 秒內超過 20 次 | C · 通關密碼頁，或 B · 整批暫停；提示等一分鐘再試 |
 | `AI_CALL_FAILED` | 502 | 呼叫 Workers AI 失敗（服務忙碌、額度用完） | B · 服務層失敗 |
 | （fetch 例外） | — | 網路中斷、Worker 無回應 | B · 服務層失敗；離線時另顯示 Toast |

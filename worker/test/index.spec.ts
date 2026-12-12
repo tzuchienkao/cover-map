@@ -1,12 +1,14 @@
+import { env as realEnv } from "cloudflare:workers";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import worker, { normalize, stripTrailingCommas, type Env } from "../src/index";
 import { clientKey } from "../src/client-key";
-import { MAX_BODY_BYTES, MAX_IMAGES } from "../src/limits";
+import { LOCK_MS, MAX_BODY_BYTES, MAX_IMAGES, MAX_WRONG_PASSCODES } from "../src/limits";
 
 const IMG = "data:image/png;base64,AAAA";
 
 function makeEnv(run: (...a: any[]) => any = async () => ({ response: "{}" }), extra: Partial<Env> = {}): Env {
-  return { ADMIN_PASSCODE: "open-sesame", AI: { run } as unknown as Ai, RATE_LIMITER: { limit: async () => ({ success: true }) }, ...extra };
+  return { ADMIN_PASSCODE: "open-sesame", AI: { run } as unknown as Ai, RATE_LIMITER: { limit: async () => ({ success: true }) }, PASSCODE_GUARD: { getByName: () => ({ check: async () => 0 }) }, ...extra };
 }
 function post(body: unknown, passcode = "open-sesame") {
   return new Request("https://worker.test/", {
@@ -105,6 +107,55 @@ describe("worker", () => {
       screenshot_type: "detail",
       blocks: [{ id: "hospital_daily", uncertain: true, items: [{ company: "甲", name: "日額", raw_text: "1,000 元/日", amount: 1000 }] }],
     });
+  });
+});
+
+describe("通關密碼錯誤次數", () => {
+  const guards = (realEnv as any).PASSCODE_GUARD;
+  const tryAs = (ip: string, passcode: string) => {
+    const req = post({ verify: true }, passcode);
+    req.headers.set("CF-Connecting-IP", ip);
+    return worker.fetch(req, makeEnv(undefined, { PASSCODE_GUARD: guards }));
+  };
+
+  it("錯滿次數後鎖住，密碼正確也不放行；別的來源不受影響", async () => {
+    for (let i = 0; i < MAX_WRONG_PASSCODES; i++) expect((await tryAs("198.51.100.1", "wrong")).status).toBe(401);
+    const locked = await tryAs("198.51.100.1", "open-sesame");
+    expect(locked.status).toBe(429);
+    expect(await locked.json()).toMatchObject({ code: "PASSCODE_LOCKED" });
+    expect((await tryAs("198.51.100.2", "open-sesame")).status).toBe(204);
+  });
+
+  it("同時送出也只放行到上限", async () => {
+    const all = await Promise.all(Array.from({ length: 50 }, () => tryAs("198.51.100.3", "wrong")));
+    expect(all.filter((r) => r.status === 401)).toHaveLength(MAX_WRONG_PASSCODES);
+    expect(all.filter((r) => r.status === 429)).toHaveLength(50 - MAX_WRONG_PASSCODES);
+  });
+
+  it("密碼正確不計次，整理很多張也不會被鎖", async () => {
+    for (let i = 0; i < MAX_WRONG_PASSCODES * 3; i++) expect((await tryAs("198.51.100.4", "open-sesame")).status).toBe(204);
+  });
+
+  it("鎖定期間再試不會延長；時間到就解鎖並清掉紀錄", async () => {
+    const stub = guards.getByName("198.51.100.5");
+    for (let i = 0; i < MAX_WRONG_PASSCODES; i++) await stub.check(false);
+    const until = () => runInDurableObject(stub, async (_: any, s: any) => (await s.storage.get("wrong"))?.until);
+    const before = await until();
+    expect(before).toBeGreaterThan(Date.now() + LOCK_MS - 5000);
+    expect(await stub.check(false)).toBeGreaterThan(0);
+    expect(await until()).toBe(before);
+    // 時間過了但清除還沒執行，也要放行
+    await runInDurableObject(stub, (_: any, s: any) => s.storage.put("wrong", { count: MAX_WRONG_PASSCODES, until: Date.now() - 1 }));
+    expect(await stub.check(true)).toBe(0);
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await until()).toBeUndefined();
+  });
+
+  it("無法確認次數時不放行", async () => {
+    const broken = { getByName: () => ({ check: async () => { throw new Error("quota"); } }) };
+    const res = await worker.fetch(post({ verify: true }), makeEnv(undefined, { PASSCODE_GUARD: broken }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ code: "GUARD_UNAVAILABLE" });
   });
 });
 

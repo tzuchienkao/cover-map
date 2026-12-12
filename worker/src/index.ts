@@ -1,11 +1,16 @@
 import { clientKey } from "./client-key";
 import { MAX_BODY_BYTES, MAX_IMAGES } from "./limits";
+import type { PasscodeGuard } from "./passcode-guard";
+
+export { PasscodeGuard } from "./passcode-guard";
 
 export interface Env {
   AI: Ai;
   ADMIN_PASSCODE: string; // 透過 wrangler secret put ADMIN_PASSCODE 設定
   /** 次數限制，設定在 wrangler.jsonc 的 ratelimits */
   RATE_LIMITER: { limit(opts: { key: string }): Promise<{ success: boolean }> };
+  /** 通關密碼錯誤次數，每個來源一個物件 */
+  PASSCODE_GUARD: { getByName(name: string): Pick<PasscodeGuard, "check"> };
   /** 允許的前端網域（W8），未設定時為 *（本機開發） */
   ALLOWED_ORIGIN?: string;
   /** "1" 時錯誤回應附上 AI 原始輸出片段（只在開發環境開，W7） */
@@ -25,7 +30,7 @@ export const BLOCK_IDS = [
 ] as const;
 type BlockId = (typeof BLOCK_IDS)[number];
 
-export type ErrorCode = "RATE_LIMITED" | "UNAUTHORIZED" | "BAD_REQUEST" | "NO_IMAGE" | "TOO_LARGE" | "AI_NO_JSON" | "AI_PARSE_FAILED" | "AI_CALL_FAILED";
+export type ErrorCode = "RATE_LIMITED" | "PASSCODE_LOCKED" | "GUARD_UNAVAILABLE" | "UNAUTHORIZED" | "BAD_REQUEST" | "NO_IMAGE" | "TOO_LARGE" | "AI_NO_JSON" | "AI_PARSE_FAILED" | "AI_CALL_FAILED";
 
 
 // 回應格式（W1～W3）：只回每筆 amount 與每區塊 uncertain；總額、達標燈號、缺口文字都由前端計算
@@ -78,12 +83,22 @@ export default {
     if (request.method !== "POST") return json({ error: "Method Not Allowed" }, 405);
 
     // 次數限制要在比對密碼之前：超過後就算猜對也不放行（W6）
-    const { success } = await env.RATE_LIMITER.limit({ key: clientKey(request.headers.get("CF-Connecting-IP")) });
+    const client = clientKey(request.headers.get("CF-Connecting-IP"));
+    const { success } = await env.RATE_LIMITER.limit({ key: client });
     if (!success) return fail("RATE_LIMITED", "試太多次了，請等一分鐘再試", 429);
 
     // Passcode：固定時間比較（W6）
     const passcode = request.headers.get("X-Admin-Passcode") ?? "";
-    if (!env.ADMIN_PASSCODE || !(await safeEqual(passcode, env.ADMIN_PASSCODE))) {
+    const correct = !!env.ADMIN_PASSCODE && (await safeEqual(passcode, env.ADMIN_PASSCODE));
+    let lockedFor: number;
+    try {
+      lockedFor = await env.PASSCODE_GUARD.getByName(client).check(correct);
+    } catch {
+      // 無法確認錯誤次數時不放行，免得變成繞過限制的方法
+      return fail("GUARD_UNAVAILABLE", "現在無法確認通關密碼", 503);
+    }
+    if (lockedFor > 0) return fail("PASSCODE_LOCKED", "密碼錯太多次了，請過 10 分鐘再試", 429);
+    if (!correct) {
       return fail("UNAUTHORIZED", "通關密碼不正確", 401);
     }
 

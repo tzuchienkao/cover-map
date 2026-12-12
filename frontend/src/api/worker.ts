@@ -8,9 +8,10 @@ const PASSCODE_KEY = "mapfolio:passcode";
  * unauthorized：通關密碼錯誤（P-6C）
  * unreadable：這張沒讀到，可重試或跳過（P-6B 單張）
  * limited：短時間內試太多次，等一分鐘再試
+ * locked：通關密碼錯太多次，等 10 分鐘再試
  * service：AI 或連線暫時不能用，整批暫停（P-6B 服務層）
  */
-export type WorkerErrorKind = "unauthorized" | "unreadable" | "limited" | "service";
+export type WorkerErrorKind = "unauthorized" | "unreadable" | "limited" | "locked" | "service";
 
 export class WorkerError extends Error {
   constructor(public kind: WorkerErrorKind, public code?: string) {
@@ -37,10 +38,11 @@ async function call(passcode: string, body: unknown): Promise<Response> {
     throw new WorkerError("service", "NETWORK");
   }
   if (res.status === 401) throw new WorkerError("unauthorized", "UNAUTHORIZED");
-  if (res.status === 429) throw new WorkerError("limited", "RATE_LIMITED");
   if (!res.ok) {
     const code = ((await res.json().catch(() => null)) as { code?: string } | null)?.code;
     if (code === "AI_NO_JSON" || code === "AI_PARSE_FAILED" || code === "NO_IMAGE" || code === "TOO_LARGE") throw new WorkerError("unreadable", code);
+    if (code === "PASSCODE_LOCKED") throw new WorkerError("locked", code);
+    if (res.status === 429) throw new WorkerError("limited", code ?? "RATE_LIMITED");
     throw new WorkerError("service", code ?? `HTTP_${res.status}`);
   }
   return res;

@@ -42,7 +42,7 @@ function leave() {
 const passcode = ref("");
 const showPasscode = ref(false);
 const verifying = ref(false);
-const passError = ref<"" | "unauthorized" | "limited" | "service">("");
+const passError = ref<"" | "unauthorized" | "limited" | "locked" | "service">("");
 async function submitPasscode() {
   if (!passcode.value.trim() || verifying.value) return;
   verifying.value = true;
@@ -53,7 +53,7 @@ async function submitPasscode() {
     step.value = 2;
   } catch (e) {
     const kind = e instanceof WorkerError ? e.kind : "service";
-    passError.value = kind === "unauthorized" || kind === "limited" ? kind : "service";
+    passError.value = kind === "unreadable" ? "service" : kind;
   } finally {
     verifying.value = false;
   }
@@ -127,9 +127,9 @@ async function runJob(job: Job, pc: string): Promise<"ok" | "stop"> {
       return "ok";
     }
     job.status = "wait";
-    if (kind === "unauthorized") {
+    if (kind === "unauthorized" || kind === "locked") {
       passcodeStore.clear();
-      passError.value = "unauthorized";
+      passError.value = kind;
       step.value = 1;
     } else serviceDown.value = kind;
     return "stop";
@@ -387,6 +387,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                   <span class="flex h-5 w-5 items-center justify-center rounded-full bg-gap text-xs text-white" aria-hidden="true">×</span>通關密碼不正確，請再確認一次
                 </p>
                 <p v-else-if="passError === 'limited'" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">試太多次了，請等一分鐘再試。</p>
+                <p v-else-if="passError === 'locked'" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-gap-text">密碼錯太多次了，請過 10 分鐘再試。</p>
                 <p v-else-if="passError === 'service'" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">現在連不上 AI 服務，請稍後再試一次。</p>
                 <p v-else id="pc-msg" class="mt-2 text-caption text-ink-subtle">只記在這個分頁，關掉就會清除。</p>
                 <button type="submit" :disabled="!passcode.trim() || verifying" class="mt-6 w-full rounded-full bg-module-600 px-4 py-3 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none">

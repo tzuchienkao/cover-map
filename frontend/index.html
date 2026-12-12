@@ -4,7 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CoverMap 保障圖鑑｜Mapfolio 拾財探集</title>
-    <link rel="icon" type="image/svg+xml" href="/brand/icon-01-covermap.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -47,11 +49,18 @@
           </div>
         </section>
         <script>
-          // 依網址選骨架：#/collection，或首頁但已有存檔（會直接轉到圖鑑）時用圖鑑骨架
           (function () {
-            var h = location.hash || "#/";
-            var c = /^#\/collection/.test(h);
-            if (!c && (h === "#/" || h === "#")) {
+            // 舊連結 /?utm_x=1#/collection?demo 轉成 /collection?demo&utm_x=1（要在 Vue Router 啟動前）
+            if (location.hash.indexOf("#/") === 0) {
+              try {
+                var to = location.hash.slice(1);
+                var q = location.search.slice(1);
+                history.replaceState(null, "", to + (q ? (to.indexOf("?") < 0 ? "?" : "&") + q : ""));
+              } catch (e) {}
+            }
+            // 依網址選骨架：/collection，或首頁但已有存檔（會直接轉到圖鑑）時用圖鑑骨架
+            var c = /^\/collection\/?$/.test(location.pathname);
+            if (!c && location.pathname === "/") {
               try {
                 var d = JSON.parse(localStorage.getItem("mapfolio:cover:v1") || "null");
                 c = !!(d && d.blocks && d.blocks.some(function (b) { return b.items && b.items.length; }));

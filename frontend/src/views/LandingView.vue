@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // P-1 首次進入：只在沒有自己的資料時出現（有資料由 router 直接轉到圖鑑，OQ1）
 import { ref } from "vue";
+import { analytics, track } from "../analytics";
 import CoverCard from "../components/CoverCard.vue";
 import MfFooter from "../components/MfFooter.vue";
 import MfHeader from "../components/MfHeader.vue";
@@ -61,8 +62,8 @@ const privacy = [
                 <span class="text-caption font-semibold text-ink-muted">3 / 7</span>
               </div>
               <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <RouterLink :to="{ path: '/collection', query: { demo: null } }" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">先看看範例 <span aria-hidden="true">→</span></RouterLink>
-                <RouterLink to="/add" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink">直接整理我的保單</RouterLink>
+                <RouterLink :to="{ path: '/collection', query: { demo: null } }" @click="track('demo_start', { entry: 'landing' })" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">先看看範例 <span aria-hidden="true">→</span></RouterLink>
+                <RouterLink to="/add" @click="track('add_click', { entry: 'landing' })" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink">直接整理我的保單</RouterLink>
               </div>
               <p class="mt-3 text-caption text-ink-subtle">範例用的是假資料，隨便點都沒關係。整理自己的保單需要通關密碼。</p>
             </div>
@@ -111,6 +112,7 @@ const privacy = [
           <div class="mt-2 grid gap-6 sm:grid-cols-3 sm:gap-5">
             <CoverCard v-for="(s, i) in privacy" :key="s.title" label="" :icon="s.icon" :title="s.title" :desc="s.desc" desc-always tone="info" :seed="i + 4" :interactive="false" />
           </div>
+          <p v-if="analytics.enabled" class="mt-6 text-sm text-ink-muted">我們用 Google Analytics 看哪些功能有人用，不含保單內容，可以隨時從頁尾「使用統計」關閉。</p>
         </section>
       </div>
       <MfFooter class="mt-12 border-t border-line/70 pt-5" />

@@ -37,6 +37,13 @@
 - 整理好的資料只存在使用者自己裝置的瀏覽器（`localStorage`），不進伺服器資料庫。
 - 截圖只在 AI 解析時送出一次，不會留存；本機只記錄檔名，用來避免重複解析。
 
+**使用統計（Google Analytics 4）**
+
+- 只記「做了什麼操作」，不含保險公司、險種、金額、目標、筆記、截圖、檔名。網址也會先去掉參數再送出。
+- **瀏覽與範例**：預設開啟，可隨時從頁尾「使用統計」關閉；關閉後完全不送，並刪除 `_ga` cookie。
+- **資料管理功能**（備份、還原、清空、編輯）：在「我的資料」問過並同意後才記，且不記是哪一張卡。
+- 事件清單見 [docs/covermap-design-plan.md](docs/covermap-design-plan.md) 的「使用統計」。
+
 ---
 
 ## 技術棧與架構
@@ -48,6 +55,7 @@
 
 **設定**
 - 前端：`VITE_WORKER_URL` 指定 Worker 網址（未設定時用 `http://localhost:8787`）
+- 前端使用統計：`VITE_GA_ID`（GA4 評估 ID，`G-` 開頭；未設定時不載入 GA4，也不顯示相關介面）、`VITE_GA_DEBUG=1`（事件顯示在 GA4 DebugView）。只在正式環境設定，避免混入測試流量
 - Worker：`ADMIN_PASSCODE`（通關密碼，`wrangler secret put`）；選填 `ALLOWED_ORIGIN`（限定 CORS 網域）、`DEBUG=1`（錯誤回應附上 AI 原始輸出，只在開發環境使用）
 - 測試：`cd frontend && npm test`、`cd worker && npm test`；AI 解析準確率：`cd worker && node eval/eval.mjs`
 

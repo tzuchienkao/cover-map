@@ -405,3 +405,23 @@ Token 定案前不開始 Hi-fi；設計稿定案前不開始 C 系列元件與 D
 - 前端環境變數：`VITE_WORKER_URL`（未設定時用 `http://localhost:8787`）
 - [x] P-6D 開頁骨架：直接寫在 `index.html` 的 `#app` 裡，Vue 程式下載完成前顯示（網路慢時不會是空白頁）；超過 200ms 才開始閃
 - [x] 收進圖鑑後，有更新的卡亮一下（約 3 秒，並用 live region 告知讀螢幕使用者）；「減少動態效果」時改為靜態外框
+
+### 使用統計 GA4（2026-12-12）
+
+程式在 `frontend/src/analytics/`：`events.ts` 是事件名稱與參數的唯一來源，參數只能是列舉值或布林；`page.ts` 把網址換成固定路徑、來源網址只留網域；`consent.ts` 把選擇存在 `mapfolio:analytics:v1`（不進備份檔，清空圖鑑也不影響）。
+
+| 層 | 預設 | 事件（參數） |
+| :-- | :-- | :-- |
+| 瀏覽與範例 | 開，可關閉 | `page_view`（`/`、`/collection`、`/collection/demo`、`/add`）、`demo_start`（`entry`）、`demo_card_open`（`card_id`）、`demo_edit_save`（`card_id`、`changed`）、`add_click`（`entry`） |
+| 資料管理 | 關，同意才開 | `data_open`（`entry`）、`backup_export`（`trigger`）、`backup_restore`（`result`）、`targets_reset`、`data_clear`（`with_backup`）、`own_edit_save`（`changed`、`manual_add`） |
+
+- 不送：保險公司、險種、金額、目標、筆記、截圖文字、檔名、通關密碼、收集張數、錯誤原文；自己的圖鑑不送是哪一張卡。
+- 歐洲經濟區與英國預設不寫 cookie，但 Google 仍會收到不含 cookie 的訊號。這只降低風險，不等於合規；若主打這些地區要改成全部先問。
+- 「加入保單」各步驟的流失分析不在這次範圍。
+
+**GA 後台設定（上線前）**
+- [ ] 「加強型評估」全部關閉。其中「瀏覽器記錄事件」不受 `send_page_view: false` 影響，會重複計算頁面
+- [ ] 關閉 Google 信號，選定資料保留期間
+- [ ] 登錄事件範圍自訂維度：`entry`、`card_id`、`changed`、`trigger`、`result`、`with_backup`、`manual_add`
+- [ ] Cloudflare Pages 只在正式環境設定 `VITE_GA_ID`
+- [ ] 用 `VITE_GA_DEBUG=1` 在 DebugView 確認事件，再把 `demo_start`、`demo_card_open`、`add_click` 標為重要事件

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // P-2 圖鑑主畫面（含範例模式 DemoBanner、P-6A 空圖鑑）；P-3、P-5 以疊層開在上面
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { track } from "../analytics";
 import CoverPyramid from "../components/CoverPyramid.vue";
 import DataDrawer from "../components/DataDrawer.vue";
 import EditBlockSheet from "../components/EditBlockSheet.vue";
@@ -47,6 +48,16 @@ onMounted(() => {
 });
 onBeforeUnmount(() => clearTimeout(glowTimer));
 
+// 使用統計：已經有自己資料的圖鑑不記「加入保單」；自己的圖鑑也不記點了哪張卡
+function trackAdd() {
+  if (isDemo.value) track("add_click", { entry: "demo" });
+  else if (isEmpty.value) track("add_click", { entry: "empty" });
+}
+function openCard(id: BlockId) {
+  if (isDemo.value) track("demo_card_open", { card_id: id });
+  edit.open(id);
+}
+
 const remaining = computed(() => summary.value.total - summary.value.collected);
 </script>
 
@@ -54,7 +65,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
   <div class="min-h-svh bg-map-grid">
     <MfHeader :subtitle="subtitle">
       <div class="hidden items-center gap-2 lg:flex">
-        <RouterLink to="/add" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">＋ 加入保單</RouterLink>
+        <RouterLink to="/add" @click="trackAdd" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">＋ 加入保單</RouterLink>
         <button type="button" class="rounded-full px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas" @click="data.open()">我的資料</button>
       </div>
     </MfHeader>
@@ -67,7 +78,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
             <span class="absolute -top-2.5 left-10 h-5 w-14 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
             <span class="shrink-0 -rotate-6 rounded-full border-2 border-dashed border-src-demo bg-surface px-2.5 py-0.5 text-sm font-bold text-src-demo">範例</span>
             <p class="min-w-0 flex-1 text-sm text-ink-muted"><b class="text-ink">這是範例圖鑑</b>，數字都是假的，隨便點都沒關係，也不會用到 AI 額度。</p>
-            <RouterLink to="/add" class="w-full rounded-full bg-module-600 px-5 py-2 text-center text-sm font-semibold text-white shadow-card hover:bg-module-700 sm:w-auto">開始收集我的 →</RouterLink>
+            <RouterLink to="/add" @click="trackAdd" class="w-full rounded-full bg-module-600 px-5 py-2 text-center text-sm font-semibold text-white shadow-card hover:bg-module-700 sm:w-auto">開始收集我的 →</RouterLink>
           </div>
 
           <!-- P-6A 空圖鑑 -->
@@ -82,11 +93,11 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
               <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
               <StarHeading align="left">從這裡開始</StarHeading>
               <div class="grid gap-2">
-                <RouterLink to="/add" class="flex items-center gap-3 rounded-2xl bg-module-600 px-4 py-3 text-left text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">
+                <RouterLink to="/add" @click="trackAdd" class="flex items-center gap-3 rounded-2xl bg-module-600 px-4 py-3 text-left text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20"><MfIcon name="phone" cls="h-5 w-5" /></span>
                   <span><b class="block text-sm">放保單截圖</b><span class="text-caption text-white/80">AI 幫你分到 7 張卡裡</span></span>
                 </RouterLink>
-                <RouterLink :to="{ path: '/collection', query: { demo: null } }" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition duration-200 ease-standard hover:ring-module-300">
+                <RouterLink :to="{ path: '/collection', query: { demo: null } }" @click="track('demo_start', { entry: 'empty' })" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition duration-200 ease-standard hover:ring-module-300">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cover-50 text-module-600"><MfIcon name="book" cls="h-5 w-5" /></span>
                   <span><b class="block text-sm">先看看範例</b><span class="text-caption text-ink-subtle">用假資料看看圖鑑長什麼樣子</span></span>
                 </RouterLink>
@@ -122,7 +133,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
             </div>
           </div>
 
-          <CoverPyramid :class="isEmpty ? 'mt-10' : 'mt-6'" :blocks="doc.blocks" :highlight="highlight" @select="edit.open($event)" />
+          <CoverPyramid :class="isEmpty ? 'mt-10' : 'mt-6'" :blocks="doc.blocks" :highlight="highlight" @select="openCard" />
           <p class="sr-only" role="status">{{ updatedNote }}</p>
         </div>
       </section>
@@ -133,7 +144,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
     <!-- 手機底部動作列 -->
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 shadow-toast backdrop-blur lg:hidden" aria-label="主要操作">
       <div class="mx-auto flex max-w-lg gap-2">
-        <RouterLink to="/add" class="flex-1 rounded-full bg-module-600 py-2.5 text-center text-sm font-semibold text-white">＋ 加入保單</RouterLink>
+        <RouterLink to="/add" @click="trackAdd" class="flex-1 rounded-full bg-module-600 py-2.5 text-center text-sm font-semibold text-white">＋ 加入保單</RouterLink>
         <button type="button" class="rounded-full border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink-muted" @click="data.open()">我的資料</button>
       </div>
     </nav>

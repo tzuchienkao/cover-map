@@ -2,6 +2,7 @@
 // P-5 我的資料：儲存狀態、備份（匯出）、從備份還原（匯入，只做取代，OQ9）、重新開始。
 // 這裡處理的一律是使用者自己的資料，不是範例。
 import { computed, nextTick, onMounted, ref } from "vue";
+import { analytics, track } from "../analytics";
 import { useModal } from "../composables/modal";
 import { ImportError } from "../domain/schema";
 import { summarize } from "../domain/status";
@@ -42,7 +43,8 @@ const saveNote = computed(() => {
 
 // ② 備份
 const backupName = computed(() => store.exportJson().filename);
-function download() {
+function download(trigger: "manual" | "before_clear" = "manual") {
+  track("backup_export", { trigger });
   const { filename, text } = store.exportJson();
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const a = document.createElement("a");
@@ -76,6 +78,7 @@ async function readFile(file: File | undefined) {
     const doc = store.parseBackup(await file.text());
     pending.value = { name: file.name, doc };
   } catch (e) {
+    track("backup_restore", { result: "invalid" });
     importError.value = { name: file.name, message: e instanceof ImportError ? e.message : "讀不懂這個檔案" };
   } finally {
     if (fileInput.value) fileInput.value.value = "";
@@ -88,6 +91,7 @@ function onDrop(e: DragEvent) {
 function restore() {
   if (!pending.value) return;
   store.replaceWith(pending.value.doc);
+  track("backup_restore", { result: "success" });
   emit("close");
 }
 
@@ -96,10 +100,12 @@ const targetsReset = ref(false);
 function resetTargets() {
   for (const b of state.mine.blocks) b.target = BLOCK_DEFINITIONS[b.id].defaultTarget;
   targetsReset.value = true;
+  track("targets_reset", {});
 }
 const confirming = ref(false);
 function clearAll(backup: boolean) {
-  if (backup && !mineIsEmpty.value) download();
+  if (backup && !mineIsEmpty.value) download("before_clear");
+  track("data_clear", { with_backup: backup });
   store.clearAll();
   confirming.value = false;
   emit("close");
@@ -108,7 +114,17 @@ function clearAll(backup: boolean) {
 const panel = ref<HTMLElement | null>(null);
 const restoreSection = ref<HTMLElement | null>(null);
 useModal(panel, () => emit("close"));
+
+// 資料管理的使用紀錄：先問再記，回答過就不再問
+const answered = ref(false);
+function answer(data: "granted" | "denied") {
+  analytics.setConsent({ data });
+  answered.value = true;
+  panel.value?.focus(); // 按鈕會消失，焦點留在抽屜裡
+}
+
 onMounted(async () => {
+  track("data_open", { entry: props.initial === "restore" ? "restore" : "menu" });
   if (props.initial === "restore") {
     await nextTick();
     restoreSection.value?.scrollIntoView({ block: "start" });
@@ -141,6 +157,16 @@ onMounted(async () => {
       <div class="flex-1 space-y-9 overflow-y-auto bg-map-grid px-5 pb-10 pt-7">
         <p v-if="isDemo" class="rounded-2xl bg-surface px-3 py-2.5 text-caption text-ink-muted ring-1 ring-line">現在看的是<b class="text-ink">範例</b>，範例不會存起來。下面處理的都是你自己的資料。</p>
 
+        <section v-if="analytics.enabled && analytics.consent.visit && analytics.consent.data === 'unset'" class="rounded-[20px] bg-surface p-4 shadow-card ring-1 ring-line" aria-label="使用紀錄">
+          <p class="text-sm font-bold text-ink">可以記錄這些功能有沒有人用嗎？</p>
+          <p class="mt-1 text-caption text-ink-muted">像是有沒有用到備份、還原和清空。不會包含保單內容。</p>
+          <div class="mt-3 flex gap-2">
+            <button type="button" class="flex-1 rounded-full border border-line-strong px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas" @click="answer('denied')">不要</button>
+            <button type="button" class="flex-1 rounded-full border border-line-strong px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas" @click="answer('granted')">可以</button>
+          </div>
+        </section>
+        <p v-else-if="answered" role="status" class="text-caption text-ink-subtle">記下來了，之後可以從頁尾「使用統計」改。</p>
+
         <!-- ① 資料放在哪裡 -->
         <section>
           <StarHeading align="left">資料放在哪裡</StarHeading>
@@ -150,7 +176,7 @@ onMounted(async () => {
               <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-module-600 shadow-card"><MfIcon name="lock" cls="h-5 w-5" /></span>
               <div>
                 <p class="font-bold text-ink">只存在這台裝置的瀏覽器</p>
-                <p class="text-caption text-module-700">沒有上傳到任何地方</p>
+                <p class="text-caption text-module-700">保單資料沒有上傳到我們的資料庫</p>
               </div>
             </div>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 px-4 py-4 text-sm">
@@ -177,7 +203,7 @@ onMounted(async () => {
             <span class="absolute -top-2.5 right-10 z-10 h-5 w-14 rotate-3 rounded-sm bg-cover-200/80" aria-hidden="true" />
             <p class="text-sm text-ink-muted">把整本圖鑑存成一個檔案，換裝置時可以還原。檔案裡<b class="text-ink">不會有任何截圖</b>。</p>
             <div class="mt-3 flex items-center gap-2 rounded-2xl bg-canvas px-3 py-2 text-caption text-ink-muted"><MfIcon name="book" cls="h-4 w-4 text-ink-subtle" /><span class="truncate font-mono">{{ backupName }}</span></div>
-            <button type="button" :disabled="mineIsEmpty" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-module-600 px-5 py-2.5 text-sm font-semibold text-white shadow-card hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none" @click="download">
+            <button type="button" :disabled="mineIsEmpty" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-module-600 px-5 py-2.5 text-sm font-semibold text-white shadow-card hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none" @click="download()">
               <MfIcon name="download" cls="h-4 w-4" />下載備份檔
             </button>
             <p v-if="mineIsEmpty" class="mt-2 text-center text-caption text-ink-subtle">還沒有自己的資料可以備份</p>

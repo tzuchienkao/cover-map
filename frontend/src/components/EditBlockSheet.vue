@@ -2,6 +2,7 @@
 // P-3 原地編輯：改動即時反映在圖鑑上（OQ7），按「取消」還原成打開時的樣子。
 // 總額唯讀，只由算進去的明細加總（OQ3）；改某筆金額 → 該筆標為已核對並重跑規則。
 import { computed, reactive, ref } from "vue";
+import { track } from "../analytics";
 import { AMOUNT_ERROR, parseAmount, useModal } from "../composables/modal";
 import { newId } from "../domain/merge";
 import { blockRules } from "../domain/rules";
@@ -112,6 +113,11 @@ function cancel() {
   emit("close");
 }
 function save() {
+  // 只送「有沒有改」；自己的圖鑑不送是哪一張卡
+  const before = new Set((JSON.parse(snapshot) as { items: PolicyItem[] }).items.map((i) => i.id));
+  const changed = JSON.stringify(block.value) !== snapshot || otherSnapshots.size > 0;
+  if (store.isDemo.value) track("demo_edit_save", { card_id: props.blockId, changed });
+  else track("own_edit_save", { changed, manual_add: block.value.items.some((i) => i.manual && !before.has(i.id)) });
   emit("close");
 }
 

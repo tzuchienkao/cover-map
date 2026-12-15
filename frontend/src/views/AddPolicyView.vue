@@ -405,6 +405,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
           <section v-else-if="step === 2">
             <h2 class="text-[26px] font-bold text-ink">把保單截圖放進來</h2>
             <p class="mt-1 text-sm text-ink-muted">保險存摺的總覽頁、各家保單的明細頁都可以。兩種一起放也沒關係，重複的會自動拿掉。</p>
+            <p class="mt-1 text-sm text-ink-muted">放跟<b class="text-ink">保險公司</b>買的保單就好，公司幫你保的團保也可以。勞保、健保先不用放。</p>
 
             <div class="relative mt-8 rounded-[20px] bg-surface p-5 shadow-card ring-1 ring-line sm:p-6">
               <span class="absolute -top-2.5 left-10 h-5 w-16 -rotate-3 rounded-sm bg-low-line/90" aria-hidden="true" />
@@ -669,10 +670,10 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
             <div class="mt-4 grid max-w-lg grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-sm">
               <span class="text-ink-subtle">現在</span>
               <ProgressSlots class="opacity-50" :missing="beforeSummary.missingNos" />
-              <span class="tabular-nums text-ink-subtle">{{ beforeSummary.collected }} / 7</span>
+              <span class="tabular-nums text-ink-subtle">{{ beforeSummary.collected }} / {{ beforeSummary.total }}</span>
               <span class="font-semibold text-ink">收進去</span>
               <ProgressSlots :missing="afterSummary.missingNos" />
-              <span class="font-bold tabular-nums text-module-600">{{ afterSummary.collected }} / 7</span>
+              <span class="font-bold tabular-nums text-module-600">{{ afterSummary.collected }} / {{ afterSummary.total }}</span>
             </div>
 
             <StarHeading align="left" class="mt-10">這 {{ updatedCards.length }} 張卡會更新</StarHeading>

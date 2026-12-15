@@ -318,6 +318,7 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
               <svg viewBox="0 0 20 20" class="h-4 w-4 transition group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
               自己加一筆
             </summary>
+            <p class="px-4 pb-3 text-caption text-ink-muted">這裡只放商業保險，勞保、健保先不用填。</p>
             <form class="grid grid-cols-1 gap-2 px-4 pb-4 sm:grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_112px_auto]" @submit.prevent="addManual">
               <input v-model="manual.company" type="text" placeholder="保險公司" aria-label="保險公司" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
               <input v-model="manual.name" type="text" placeholder="險種名稱" aria-label="險種名稱" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />

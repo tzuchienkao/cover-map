@@ -7,31 +7,35 @@ import MfFooter from "../components/MfFooter.vue";
 import MfHeader from "../components/MfHeader.vue";
 import ProgressSlots from "../components/ProgressSlots.vue";
 import StarHeading from "../components/StarHeading.vue";
-import { BLOCK_DEFINITIONS as D, type BlockId } from "../types/cover";
+import { BLOCK_DEFINITIONS as D, BLOCK_IDS, type BlockId } from "../types/cover";
 
 type Preview = { id: BlockId; value?: string; tone: "ok" | "low" | "gap"; level?: number; recheck?: boolean };
 const no = (id: BlockId) => `No.${String(D[id].no).padStart(2, "0")}`;
 
 // 示意：已收集長照、醫療、住院，其他是空卡位，重大傷病正要放進來（數字與範例一致）
 const rows: { width: string; cols: string; cards: Preview[] }[] = [
-  { width: "w-[34%]", cols: "grid-cols-1", cards: [{ id: "long_term_care", value: "1.2 萬/月", tone: "low", level: 1 }] },
-  { width: "w-[68%]", cols: "grid-cols-2", cards: [{ id: "critical_illness", tone: "gap" }, { id: "cancer", tone: "gap" }] },
+  { width: "w-[34%] sm:w-1/4", cols: "grid-cols-1", cards: [{ id: "long_term_care", value: "1.2 萬/月", tone: "low", level: 1 }] },
+  { width: "w-[68%] sm:w-1/2", cols: "grid-cols-2", cards: [{ id: "critical_illness", tone: "gap" }, { id: "cancer", tone: "gap" }] },
   {
     width: "w-full",
-    cols: "grid-cols-3",
+    cols: "grid-cols-2 max-sm:gap-y-6 sm:grid-cols-4",
     cards: [
       { id: "medical_expense", value: "30 萬", tone: "ok", level: 3 },
       { id: "hospital_daily", value: "2,000/日", tone: "low", level: 2, recheck: true },
       { id: "accident_medical", tone: "gap" },
+      { id: "accident_disability", tone: "gap" },
     ],
   },
 ];
+const total = BLOCK_IDS.length;
+const collected = rows.flatMap((r) => r.cards).filter((c) => c.tone !== "gap").map((c) => c.id);
+const missingNos = BLOCK_IDS.filter((id) => !collected.includes(id)).map((id) => D[id].no);
 
 const privacyEl = ref<HTMLElement | null>(null);
 
 const steps = [
   { icon: "phone", title: "截圖保單", desc: "打開保險 App 或保險存摺，截下保單頁面，幾張都可以。記得先把個資遮起來。" },
-  { icon: "spark", title: "AI 幫你分類", desc: "自動整理成 7 張保障卡。看不太準的，會圈起來請你再確認。" },
+  { icon: "spark", title: "AI 幫你分類", desc: `自動整理成 ${total} 張保障卡。看不太準的，會圈起來請你再確認。` },
   { icon: "book", title: "收集成圖鑑", desc: "夠了、有點少、還缺，一看就懂。點卡片就能修改。" },
 ];
 const privacy = [
@@ -54,14 +58,15 @@ const privacy = [
             <div>
               <p class="text-caption font-semibold text-module-700">CoverMap 保障圖鑑</p>
               <h1 class="mt-2 text-[30px] font-bold leading-snug tracking-tight text-ink sm:text-[40px]">
-                7 張保障卡，<br />你<span class="relative whitespace-nowrap text-module-600">收集到幾張<svg class="absolute -bottom-1.5 left-0 h-2.5 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span>？
+                {{ total }} 張保障卡，<br />你<span class="relative whitespace-nowrap text-module-600">收集到幾張<svg class="absolute -bottom-1.5 left-0 h-2.5 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span>？
               </h1>
               <p class="mt-5 max-w-md text-base leading-relaxed text-ink-muted sm:text-lg">每一種保障都是一張卡。把保單截圖丟進來，幫你把卡一張張貼上去，還缺哪張一眼就知道。</p>
               <div class="mt-6 flex max-w-xs items-center gap-3">
-                <ProgressSlots class="flex-1" :missing="[3, 4, 5, 7]" />
-                <span class="text-caption font-semibold text-ink-muted">3 / 7</span>
+                <ProgressSlots class="flex-1" :missing="missingNos" />
+                <span class="text-caption font-semibold text-ink-muted">{{ collected.length }} / {{ total }}</span>
               </div>
-              <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <p class="mt-6 max-w-md text-sm leading-relaxed text-ink-muted">這一版只看<b class="text-ink">商業保險</b>，也就是跟保險公司買的保單。<span class="inline-block">勞保、健保先不用放。</span></p>
+              <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <RouterLink :to="{ path: '/collection', query: { demo: null } }" @click="track('demo_start', { entry: 'landing' })" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">先看看範例 <span aria-hidden="true">→</span></RouterLink>
                 <RouterLink to="/add" @click="track('add_click', { entry: 'landing' })" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink">直接整理我的保單</RouterLink>
               </div>

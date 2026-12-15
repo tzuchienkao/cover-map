@@ -2,6 +2,7 @@ import { env as realEnv } from "cloudflare:workers";
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import worker, { normalize, stripTrailingCommas, type Env } from "../src/index";
+import { BLOCK_IDS, SYSTEM_PROMPT } from "../src/prompt";
 import { clientKey } from "../src/client-key";
 import { LOCK_MS, MAX_BODY_BYTES, MAX_IMAGES, MAX_WRONG_PASSCODES } from "../src/limits";
 
@@ -107,6 +108,19 @@ describe("worker", () => {
       screenshot_type: "detail",
       blocks: [{ id: "hospital_daily", uncertain: true, items: [{ company: "甲", name: "日額", raw_text: "1,000 元/日", amount: 1000 }] }],
     });
+  });
+});
+
+describe("保障分類", () => {
+  it("提示詞列出每一個分類", () => {
+    for (const id of BLOCK_IDS) expect(SYSTEM_PROMPT).toMatch(new RegExp(`^\\d+\\. "${id}"`, "m"));
+    expect(SYSTEM_PROMPT).toContain(`以下 ${BLOCK_IDS.length} 個固定分類`);
+  });
+  it("意外失能會保留下來", () => {
+    const item = { company: "乙產險", name: "傷害保險", raw_text: "意外身故／失能保險金 100 萬元", amount: 100 };
+    expect(normalize({ screenshot_type: "detail", blocks: [{ id: "accident_disability", items: [item] }] }).blocks).toEqual([
+      { id: "accident_disability", uncertain: false, items: [item] },
+    ]);
   });
 });
 

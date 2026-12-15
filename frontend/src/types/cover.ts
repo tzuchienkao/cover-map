@@ -5,6 +5,7 @@ export type BlockId =
   | "medical_expense"
   | "hospital_daily"
   | "accident_medical"
+  | "accident_disability"
   | "critical_illness"
   | "cancer"
   | "long_term_care"
@@ -70,23 +71,24 @@ export interface BlockDefinition {
   icon: string;
 }
 
-/** 卡片編號依精稿：底層 1–3、中層 4–5、頂層 6、責任支柱 7 */
+/** 卡片編號依位置：底層 1–4、中層 5–6、頂層 7、責任支柱 8。只用來顯示，不存進資料 */
 export const BLOCK_DEFINITIONS: Record<BlockId, BlockDefinition> = {
   medical_expense: { no: 1, label: "醫療實支", desc: "住院花費能報多少", unit: "萬元", defaultTarget: 30, tier: "base", icon: "medical" },
   hospital_daily: { no: 2, label: "住院日額", desc: "住院一天能領多少", unit: "元/日", defaultTarget: 3000, tier: "base", icon: "bed" },
   accident_medical: { no: 3, label: "意外實支", desc: "受傷看病能報多少", unit: "萬元", defaultTarget: 10, tier: "base", icon: "bandage" },
-  critical_illness: { no: 4, label: "重大傷病", desc: "確診重病領一筆錢", unit: "萬元", defaultTarget: 100, tier: "mid", icon: "heart" },
-  cancer: { no: 5, label: "癌症一次金", desc: "確診癌症領一筆錢", unit: "萬元", defaultTarget: 100, tier: "mid", icon: "spark" },
-  long_term_care: { no: 6, label: "長照", desc: "每月能領多少照顧費", unit: "元/月", defaultTarget: 30000, tier: "top", icon: "care" },
-  life: { no: 7, label: "壽險", desc: "留給家人的保障", unit: "萬元", defaultTarget: 500, tier: "side", icon: "home" },
+  accident_disability: { no: 4, label: "意外失能", desc: "受傷失能領一筆錢", unit: "萬元", defaultTarget: 200, tier: "base", icon: "wheelchair" },
+  critical_illness: { no: 5, label: "重大傷病", desc: "確診重病領一筆錢", unit: "萬元", defaultTarget: 100, tier: "mid", icon: "heart" },
+  cancer: { no: 6, label: "癌症一次金", desc: "確診癌症領一筆錢", unit: "萬元", defaultTarget: 100, tier: "mid", icon: "spark" },
+  long_term_care: { no: 7, label: "失能長照", desc: "要人照顧時每月領多少", unit: "元/月", defaultTarget: 30000, tier: "top", icon: "care" },
+  life: { no: 8, label: "壽險", desc: "留給家人的保障", unit: "萬元", defaultTarget: 500, tier: "side", icon: "home" },
 };
 
 export const BLOCK_IDS = Object.keys(BLOCK_DEFINITIONS) as BlockId[];
 
 export const TIERS: { tier: Exclude<Tier, "side">; name: string; ids: BlockId[] }[] = [
-  { tier: "top", name: "老了需要照顧時", ids: ["long_term_care"] },
+  { tier: "top", name: "需要人照顧時", ids: ["long_term_care"] },
   { tier: "mid", name: "生大病時", ids: ["critical_illness", "cancer"] },
-  { tier: "base", name: "看病住院時", ids: ["medical_expense", "hospital_daily", "accident_medical"] },
+  { tier: "base", name: "看病或受傷時", ids: ["medical_expense", "hospital_daily", "accident_medical", "accident_disability"] },
 ];
 export const PILLAR = { name: "留給家人的", id: "life" as BlockId };
 

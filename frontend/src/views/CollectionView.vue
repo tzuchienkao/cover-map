@@ -84,10 +84,10 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
           <!-- P-6A 空圖鑑 -->
           <div v-if="isEmpty" class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
             <div>
-              <p class="text-caption font-semibold text-module-700">我的保障圖鑑</p>
-              <h2 class="mt-1 text-[26px] font-bold text-ink sm:text-[30px]">收集到 <span class="tabular-nums text-ink-subtle">0</span><span class="text-ink-subtle"> / 7</span> 張</h2>
+              <p class="text-caption font-semibold text-module-700">我的保障圖鑑 <span class="ml-1 inline-block rounded-full bg-module-50 px-2 py-0.5 font-semibold text-module-700 ring-1 ring-module-200">商業保險</span></p>
+              <h2 class="mt-1 text-[26px] font-bold text-ink sm:text-[30px]">收集到 <span class="tabular-nums text-ink-subtle">0</span><span class="text-ink-subtle"> / {{ summary.total }}</span> 張</h2>
               <p class="mt-1 text-sm text-ink-muted">圖鑑還是空白的，從第一張開始吧。</p>
-              <ProgressSlots class="mt-4 max-w-xs" :missing="[1, 2, 3, 4, 5, 6, 7]" />
+              <ProgressSlots class="mt-4 max-w-xs" :missing="summary.missingNos" />
             </div>
             <div class="relative -rotate-[0.5deg] rounded-[20px] bg-surface p-4 shadow-card ring-1 ring-line">
               <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
@@ -95,7 +95,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
               <div class="grid gap-2">
                 <RouterLink to="/add" @click="trackAdd" class="flex items-center gap-3 rounded-2xl bg-module-600 px-4 py-3 text-left text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20"><MfIcon name="phone" cls="h-5 w-5" /></span>
-                  <span><b class="block text-sm">放保單截圖</b><span class="text-caption text-white/80">AI 幫你分到 7 張卡裡</span></span>
+                  <span><b class="block text-sm">放保單截圖</b><span class="text-caption text-white/80">AI 幫你分到 {{ summary.total }} 張卡裡</span></span>
                 </RouterLink>
                 <RouterLink :to="{ path: '/collection', query: { demo: null } }" @click="track('demo_start', { entry: 'empty' })" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition duration-200 ease-standard hover:ring-module-300">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cover-50 text-module-600"><MfIcon name="book" cls="h-5 w-5" /></span>
@@ -113,7 +113,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
           <!-- CollectionHeader -->
           <div v-else class="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p class="text-caption font-semibold text-module-700">{{ isDemo ? "範例圖鑑" : "我的保障圖鑑" }}</p>
+              <p class="text-caption font-semibold text-module-700">{{ isDemo ? "範例圖鑑" : "我的保障圖鑑" }} <span class="ml-1 inline-block rounded-full bg-module-50 px-2 py-0.5 font-semibold text-module-700 ring-1 ring-module-200">商業保險</span></p>
               <h2 class="mt-1 text-[26px] font-bold text-ink sm:text-[30px]">
                 收集到 <span class="tabular-nums text-module-600">{{ summary.collected }}</span><span class="text-ink-subtle"> / {{ summary.total }}</span> 張
               </h2>
@@ -122,7 +122,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
                 <span class="relative font-bold text-ink">{{ remaining }} 張<svg class="absolute -bottom-1 left-0 h-2 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span>
                 就集滿了
               </p>
-              <p v-else class="mt-1 text-sm text-ink-muted">7 張都收集到了，看看哪幾張還有點少。</p>
+              <p v-else class="mt-1 text-sm text-ink-muted">{{ summary.total }} 張都收集到了，看看哪幾張還有點少。</p>
             </div>
             <div class="w-full sm:w-72">
               <ProgressSlots :missing="summary.missingNos" />

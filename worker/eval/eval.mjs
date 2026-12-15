@@ -12,6 +12,7 @@ const VALID_IDS = new Set([
   "medical_expense",
   "hospital_daily",
   "accident_medical",
+  "accident_disability",
   "life",
 ]);
 

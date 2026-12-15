@@ -13,6 +13,16 @@ const block = (id: CoverBlock["id"], items: PolicyItem[], extra: Partial<CoverBl
   id, target: 3000, uncertain: false, verified: false, items, note: "", ...extra,
 });
 
+describe("幣別寫在前面的金額", () => {
+  const rulesFor = (raw_text: string, amount: number) => blockRules(block("life", [item({ raw_text, amount })])).map((h) => h.rule);
+  it("NTD、$ 當成元換算：沒換算的會提醒，換算對的不會", () => {
+    expect(rulesFor("NTD 2,250,000", 2250000)).toEqual(["R1"]);
+    expect(rulesFor("NTD 2,250,000", 225)).toEqual([]);
+    expect(rulesFor("$720.14萬", 720.14)).toEqual([]);
+    expect(rulesFor("新台幣 1,000,000 元", 100)).toEqual([]);
+  });
+});
+
 describe("卡片定義", () => {
   it("每張卡都排在版面上，編號從 1 開始不重複", () => {
     const placed = [...TIERS.flatMap((t) => t.ids), PILLAR.id];
@@ -54,6 +64,8 @@ describe("rules", () => {
   it("解析帶單位的數字", () => {
     expect(parseNumbers("病房費限額 2,000元/日")[0]).toMatchObject({ value: 2000, hasUnit: true, wan: false });
     expect(parseNumbers("3.81 萬")[0]).toMatchObject({ value: 3.81, wan: true });
+    expect(parseNumbers("NTD 2,250,000")[0]).toMatchObject({ value: 2250000, hasUnit: true, wan: false });
+    expect(parseNumbers("$6万")[0]).toMatchObject({ value: 6, hasUnit: true, wan: true });
   });
   it("R1 金額不符／相符", () => {
     const hit = blockRules(block("hospital_daily", [item({ raw_text: "病房費限額 2,000元/日", amount: 1000 })]));

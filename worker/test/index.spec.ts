@@ -116,11 +116,66 @@ describe("保障分類", () => {
     for (const id of BLOCK_IDS) expect(SYSTEM_PROMPT).toMatch(new RegExp(`^\\d+\\. "${id}"`, "m"));
     expect(SYSTEM_PROMPT).toContain(`以下 ${BLOCK_IDS.length} 個固定分類`);
   });
+  it("提示詞要求抄下「已包含一般身故」的註記", () => {
+    expect(SYSTEM_PROMPT).toContain("已包含一般身故");
+  });
   it("意外失能會保留下來", () => {
     const item = { company: "乙產險", name: "傷害保險", raw_text: "意外身故／失能保險金 100 萬元", amount: 100 };
     expect(normalize({ screenshot_type: "detail", blocks: [{ id: "accident_disability", items: [item] }] }).blocks).toEqual([
       { id: "accident_disability", uncertain: false, items: [item] },
     ]);
+  });
+});
+
+describe("依原文檢查 AI 的金額與分類", () => {
+  const run = (...blocks: [string, string, string, number][]) =>
+    normalize({ blocks: blocks.map(([id, name, raw_text, amount]) => ({ id, items: [{ name, raw_text, amount }] })) }).blocks;
+  const amountOf = (id: string, name: string, raw: string, amount: number) => run([id, name, raw, amount])[0].items[0].amount;
+
+  it("有寫單位的金額由程式換算", () => {
+    expect(amountOf("life", "身故保障", "NTD 2,250,000", 2250000)).toBe(225);
+    expect(amountOf("life", "一般身故", "$720.14万", 720.14)).toBe(720.14);
+    expect(amountOf("medical_expense", "每日病房", "每日病房費用 1,500 元", 1500)).toBe(0.15);
+    expect(amountOf("hospital_daily", "日額", "$1,000元~2,000元", 2000)).toBe(1000);
+    expect(amountOf("hospital_daily", "日額", "每日 0.2 萬", 0.2)).toBe(2000);
+  });
+  it("失能長照分得出年給付與月給付才換算", () => {
+    expect(amountOf("long_term_care", "失能生活扶助保險金(分期-年)", "$3萬", 3)).toBe(2500);
+    expect(amountOf("long_term_care", "長照", "每月 12,000 元", 1)).toBe(12000);
+    expect(amountOf("long_term_care", "失能扶助", "NTD 50,000~50,000/次", 0)).toBe(0);
+    expect(amountOf("long_term_care", "長照", "20,000 元", 7)).toBe(7);
+  });
+  it("看不準時保留 AI 的數字", () => {
+    expect(amountOf("life", "壽險", "2,250,000", 225)).toBe(225);
+    expect(amountOf("life", "壽險", "身故 100 萬，生存 50 萬", 100)).toBe(100);
+    expect(amountOf("medical_expense", "住院醫療", "3 單位", 0)).toBe(0);
+  });
+  it("金額小得不像一次金時標成不確定", () => {
+    expect(run(["life", "終身保險", "新台幣 500 元", 50])[0]).toMatchObject({ uncertain: true, items: [{ amount: 0.05 }] });
+  });
+  it("癌症卡不收身故、手術、住院", () => {
+    expect(run(["cancer", "癌症住院手術", "$3萬", 3], ["cancer", "首次罹癌", "$6萬", 6])[0].items.map((i) => i.amount)).toEqual([6]);
+    expect(run(["cancer", "癌症身故保險金", "NTD 2,250,000", 225])).toEqual([]);
+    expect(run(["cancer", "癌症住院醫療險", "初次罹癌 10 萬", 10])).toHaveLength(1);
+  });
+  it("放進壽險的癌症身故不重複計算，意外身故請使用者確認", () => {
+    const general: [string, string, string, number] = ["life", "一般身故保險金", "一般身故保險金 NTD 2,250,000", 225];
+    const cancer: [string, string, string, number] = ["life", "癌症身故保險金", "癌症身故保險金 NTD 2,250,000", 225];
+    const onlyGeneral = run(general, cancer)[0];
+    expect(onlyGeneral).toMatchObject({ uncertain: false, items: [{ name: "一般身故保險金", amount: 225 }] });
+    expect(onlyGeneral.items).toHaveLength(1);
+    expect(run(cancer)[0]).toMatchObject({ uncertain: true, items: [{ amount: 225 }] });
+    const withAccident = run(general, ["life", "意外身故保險金", "NTD 1,000,000", 100])[0];
+    expect(withAccident.uncertain).toBe(true);
+    expect(withAccident.items).toHaveLength(2);
+  });
+  it("已包含一般身故的意外身故不重複計算", () => {
+    const accident: [string, string, string, number] = ["accident_disability", "意外身故保險金", "NTD 2,250,000 顯示金額已包含一般身故之保障額度", 225];
+    expect(run(["life", "一般身故保險金", "NTD 2,250,000", 225], accident).map((b) => b.id)).toEqual(["life"]);
+    // 看不到一般身故那一行，先留著請使用者確認
+    expect(run(accident)[0]).toMatchObject({ id: "accident_disability", uncertain: true });
+    // 沒有註記就是另外一筆
+    expect(run(["life", "一般身故", "100 萬", 100], ["accident_disability", "意外身故", "100 萬", 100])).toHaveLength(2);
   });
 });
 
@@ -189,13 +244,13 @@ describe("helpers", () => {
 
   it("normalize：amount 不合法給 0、items 缺少給空、合併同分類、相容陣列包裝", () => {
     const n = normalize([
-      { screenshot_type: "summary", blocks: [{ id: "life", items: [{ name: "壽險", raw_text: "600 萬", amount: "abc" }] }] },
+      { screenshot_type: "summary", blocks: [{ id: "life", items: [{ name: "壽險", raw_text: "保額看不清楚", amount: "abc" }] }] },
       { blocks: [{ id: "life", status: "uncertain", items: [{ name: "定期", amount: 100 }] }, { id: "cancer" }] },
     ]);
     expect(n).toEqual({
       screenshot_type: "summary",
       blocks: [{ id: "life", uncertain: true, items: [
-        { company: "", name: "壽險", raw_text: "600 萬", amount: 0 },
+        { company: "", name: "壽險", raw_text: "保額看不清楚", amount: 0 },
         { company: "", name: "定期", raw_text: "", amount: 100 },
       ] }],
     });

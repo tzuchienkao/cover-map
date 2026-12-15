@@ -1,3 +1,4 @@
+import { reviewBlocks, type ParsedBlock } from "./amounts";
 import { clientKey } from "./client-key";
 import { MAX_BODY_BYTES, MAX_IMAGES } from "./limits";
 import type { PasscodeGuard } from "./passcode-guard";
@@ -157,12 +158,12 @@ const toNumber = (v: unknown): number => {
 };
 const toText = (v: unknown): string => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
 
-/** 把模型輸出整理成固定格式：未知分類丟掉、同分類合併、amount 一定是有限數字 */
+/** 把模型輸出整理成固定格式：未知分類丟掉、同分類合併、amount 一定是有限數字，再依原文檢查金額與分類 */
 export function normalize(parsed: unknown) {
   // 相容模型把結果包成陣列 [{ blocks: [...] }]
   const entries = Array.isArray(parsed) ? parsed : [parsed];
   const type = entries.find((e: any) => e?.screenshot_type)?.screenshot_type === "summary" ? "summary" : "detail";
-  const byId = new Map<BlockId, { id: BlockId; uncertain: boolean; items: { company: string; name: string; raw_text: string; amount: number }[] }>();
+  const byId = new Map<BlockId, ParsedBlock>();
 
   for (const entry of entries as any[]) {
     for (const b of Array.isArray(entry?.blocks) ? entry.blocks : []) {
@@ -180,7 +181,7 @@ export function normalize(parsed: unknown) {
       byId.set(id, block);
     }
   }
-  return { screenshot_type: type, blocks: [...byId.values()].filter((b) => b.items.length > 0 || b.uncertain) };
+  return { screenshot_type: type, blocks: reviewBlocks([...byId.values()]).filter((b) => b.items.length > 0 || b.uncertain) };
 }
 
 /** 只移除字串外的尾隨逗號，不動 raw_text 等字串內容 */

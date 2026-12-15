@@ -63,6 +63,8 @@ async function runEval() {
   let totalExpectedFields = 0;
   let matchedRecallCount = 0;
   let matchedValueCount = 0;
+  let totalAbsentFields = 0;
+  let absentOkCount = 0;
 
   console.log(`\n開始執行解析準確率評估（共 ${cases.length} 組測試，目標：${workerUrl}）\n`);
 
@@ -114,7 +116,23 @@ async function runEval() {
     // 總額由明細加總（W1）；同一張截圖不會同時是總覽頁與明細頁，所以不需要去重
     const sumOf = (b) => Math.round(b.items.reduce((n, it) => n + (Number(it.amount) || 0), 0) * 100) / 100;
     const blockById = new Map(blocks.map((b) => [b.id, b]));
+    const showItems = (b) => {
+      for (const it of b.items) console.log(`       · ${it.name || "（沒有名稱）"}｜${it.raw_text || "（沒有原文）"}｜${it.amount}`);
+    };
     for (const exp of tc.expected || []) {
+      // absent：截圖上沒有這項保障，出現就算誤抓
+      if (exp.absent) {
+        totalAbsentFields++;
+        const extra = blockById.get(exp.id);
+        if (!extra) {
+          absentOkCount++;
+          console.log(`   - ✔ [${exp.id}] 沒有出現，正確`);
+        } else {
+          console.log(`   - ⚠ 誤抓 [${exp.id}] 實際=${sumOf(extra)}${extra.uncertain ? " (uncertain)" : ""} / 不該出現`);
+          showItems(extra);
+        }
+        continue;
+      }
       totalExpectedFields++;
       const actual = blockById.get(exp.id);
       if (!actual) {
@@ -133,6 +151,14 @@ async function runEval() {
       console.log(
         `   - ${valueOk ? "✔" : "⚠"} [${exp.id}] 實際=${actualValue}${actual.uncertain ? " (uncertain)" : ""} / 預期=${exp.value}`
       );
+      if (!valueOk) showItems(actual);
+    }
+
+    // 預期裡沒寫到的分類只列出來，不計分
+    const listed = new Set((tc.expected || []).map((e) => e.id));
+    for (const b of blocks.filter((b) => !listed.has(b.id))) {
+      console.log(`   - ℹ 另外抓到 [${b.id}] 實際=${sumOf(b)}${b.uncertain ? " (uncertain)" : ""}（未計分）`);
+      showItems(b);
     }
 
     if (i < cases.length - 1) {
@@ -145,6 +171,9 @@ async function runEval() {
   if (totalExpectedFields > 0) {
     console.log(`欄位召回率 (Recall)：${matchedRecallCount}/${totalExpectedFields} (${((matchedRecallCount / totalExpectedFields) * 100).toFixed(0)}%)`);
     console.log(`數值/狀態準確率：${matchedValueCount}/${totalExpectedFields} (${((matchedValueCount / totalExpectedFields) * 100).toFixed(0)}%)`);
+  }
+  if (totalAbsentFields > 0) {
+    console.log(`沒有誤抓：${absentOkCount}/${totalAbsentFields} (${((absentOkCount / totalAbsentFields) * 100).toFixed(0)}%)`);
   }
   console.log("");
 }

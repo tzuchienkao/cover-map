@@ -1,5 +1,7 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ total?: number; missing: number[]; size?: string }>(), { total: 7, size: "h-2.5" });
+import { BLOCK_IDS } from "../types/cover";
+
+withDefaults(defineProps<{ total?: number; missing: number[]; size?: string }>(), { total: BLOCK_IDS.length, size: "h-2.5" });
 </script>
 
 <template>

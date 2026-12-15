@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyDocument, type CoverBlock, type PolicyItem } from "../types/cover";
+import { BLOCK_DEFINITIONS, BLOCK_IDS, createEmptyDocument, PILLAR, TIERS, type CoverBlock, type PolicyItem } from "../types/cover";
 import { applyImport, type ParsedFileResult } from "./merge";
 import { blockRules, FALLBACK_MESSAGE, parseNumbers } from "./rules";
 import { createSampleDocument } from "./sample";
@@ -11,6 +11,25 @@ const item = (p: Partial<PolicyItem>): PolicyItem => ({
 });
 const block = (id: CoverBlock["id"], items: PolicyItem[], extra: Partial<CoverBlock> = {}): CoverBlock => ({
   id, target: 3000, uncertain: false, verified: false, items, note: "", ...extra,
+});
+
+describe("幣別寫在前面的金額", () => {
+  const rulesFor = (raw_text: string, amount: number) => blockRules(block("life", [item({ raw_text, amount })])).map((h) => h.rule);
+  it("NTD、$ 當成元換算：沒換算的會提醒，換算對的不會", () => {
+    expect(rulesFor("NTD 2,250,000", 2250000)).toEqual(["R1"]);
+    expect(rulesFor("NTD 2,250,000", 225)).toEqual([]);
+    expect(rulesFor("$720.14萬", 720.14)).toEqual([]);
+    expect(rulesFor("新台幣 1,000,000 元", 100)).toEqual([]);
+  });
+});
+
+describe("卡片定義", () => {
+  it("每張卡都排在版面上，編號從 1 開始不重複", () => {
+    const placed = [...TIERS.flatMap((t) => t.ids), PILLAR.id];
+    expect([...placed].sort()).toEqual([...BLOCK_IDS].sort());
+    expect(placed.map((id) => BLOCK_DEFINITIONS[id].no).sort((a, b) => a - b)).toEqual(BLOCK_IDS.map((_, i) => i + 1));
+    for (const t of TIERS) for (const id of t.ids) expect(BLOCK_DEFINITIONS[id].tier).toBe(t.tier);
+  });
 });
 
 describe("status", () => {
@@ -33,9 +52,9 @@ describe("status", () => {
     expect(formatShort(12000, "元/月")).toBe("1.2 萬/月");
     expect(formatShort(2000, "元/日")).toBe("2,000/日");
   });
-  it("範例資料與精稿一致：6/7、2·4·1，只有住院日額要再確認", () => {
+  it("範例資料：7/8、2·5·1，只有住院日額要再確認", () => {
     const doc = createSampleDocument();
-    expect(summarize(doc)).toMatchObject({ collected: 6, ok: 2, low: 4, gap: 1, missingNos: [5] });
+    expect(summarize(doc)).toMatchObject({ total: 8, collected: 7, ok: 2, low: 5, gap: 1, missingNos: [6] });
     const recheck = doc.blocks.filter((b) => blockRules(b).length > 0).map((b) => b.id);
     expect(recheck).toEqual(["hospital_daily"]);
   });
@@ -45,6 +64,8 @@ describe("rules", () => {
   it("解析帶單位的數字", () => {
     expect(parseNumbers("病房費限額 2,000元/日")[0]).toMatchObject({ value: 2000, hasUnit: true, wan: false });
     expect(parseNumbers("3.81 萬")[0]).toMatchObject({ value: 3.81, wan: true });
+    expect(parseNumbers("NTD 2,250,000")[0]).toMatchObject({ value: 2250000, hasUnit: true, wan: false });
+    expect(parseNumbers("$6万")[0]).toMatchObject({ value: 6, hasUnit: true, wan: true });
   });
   it("R1 金額不符／相符", () => {
     const hit = blockRules(block("hospital_daily", [item({ raw_text: "病房費限額 2,000元/日", amount: 1000 })]));
@@ -128,6 +149,16 @@ describe("schema", () => {
     expect(() => parseDocument({ foo: 1 })).toThrow(ImportError);
     expect(() => parseDocument({ series: "mapfolio", module: "01-cover", version: "9.0", blocks: [] })).toThrow(ImportError);
   });
+  it("只有 7 張卡的舊備份：補一張空的意外失能，其他資料不變", () => {
+    const old = createSampleDocument();
+    old.mode = "mine";
+    old.blocks = old.blocks.filter((b) => b.id !== "accident_disability");
+    old.blocks[0].target = 88;
+    old.blocks[0].note = "明年到期";
+    const doc = parseDocument(JSON.parse(JSON.stringify(old)));
+    expect(doc.blocks.find((b) => b.id === "accident_disability")).toMatchObject({ target: 200, items: [], uncertain: false });
+    expect(JSON.parse(JSON.stringify(doc.blocks.filter((b) => b.id !== "accident_disability")))).toEqual(JSON.parse(JSON.stringify(old.blocks)));
+  });
   it("轉換 v1 格式", () => {
     const doc = parseDocument({
       series: "mapfolio", module: "01-cover", version: "1.0", parsed_hashes: ["h1"],
@@ -137,7 +168,7 @@ describe("schema", () => {
     const b = doc.blocks.find((x) => x.id === "hospital_daily")!;
     expect(b).toMatchObject({ target: 2500, uncertain: true, verified: false });
     expect(b.items[0]).toMatchObject({ amount: 1000, verified: false });
-    expect(doc.blocks).toHaveLength(7);
+    expect(doc.blocks).toHaveLength(8);
     expect(doc.parsed_files).toEqual([{ name: "", hash: "h1" }]);
   });
 });

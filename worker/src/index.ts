@@ -1,6 +1,8 @@
+import { reviewBlocks, type ParsedBlock } from "./amounts";
 import { clientKey } from "./client-key";
 import { MAX_BODY_BYTES, MAX_IMAGES } from "./limits";
 import type { PasscodeGuard } from "./passcode-guard";
+import { BLOCK_IDS, SYSTEM_PROMPT, type BlockId } from "./prompt";
 
 export { PasscodeGuard } from "./passcode-guard";
 
@@ -19,48 +21,7 @@ export interface Env {
 
 const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 
-export const BLOCK_IDS = [
-  "long_term_care",
-  "critical_illness",
-  "cancer",
-  "medical_expense",
-  "hospital_daily",
-  "accident_medical",
-  "life",
-] as const;
-type BlockId = (typeof BLOCK_IDS)[number];
-
 export type ErrorCode = "RATE_LIMITED" | "PASSCODE_LOCKED" | "GUARD_UNAVAILABLE" | "UNAUTHORIZED" | "BAD_REQUEST" | "NO_IMAGE" | "TOO_LARGE" | "AI_NO_JSON" | "AI_PARSE_FAILED" | "AI_CALL_FAILED";
-
-
-// 回應格式（W1～W3）：只回每筆 amount 與每區塊 uncertain；總額、達標燈號、缺口文字都由前端計算
-const SYSTEM_PROMPT = `你是一位台灣保單整理助手，請一律使用「繁體中文」。先判斷這張截圖屬於哪種頁面：
-- "summary"：保險存摺總覽、各家保單合計頁、或綜合保障摘要頁。
-- "detail"：單家保險公司的保單明細頁、主約/附約列表、或條款保障內容頁。
-
-接著把圖片中的保障依以下 7 個固定分類放進 blocks 陣列（每個分類一個物件，有看到才輸出）：
-1. "long_term_care"（失能／長照，單位 元/月）
-2. "critical_illness"（重大傷病／重大疾病，單位 萬元）
-3. "cancer"（癌症一次金，單位 萬元）
-4. "medical_expense"（醫療實支實付，單位 萬元）
-5. "hospital_daily"（疾病住院日額，單位 元/日）
-6. "accident_medical"（意外實支實付，單位 萬元）
-7. "life"（壽險／身故保障，單位 萬元）
-
-輸出規則：
-- 只輸出單行合法 JSON，不要換行、不要 Markdown 標記。
-- 最外層只有 "screenshot_type" 與 "blocks"。每個 block 只有 "id"、"uncertain"、"items"；每筆 item 只有 "company"、"name"、"raw_text"、"amount"。
-- 一行保障一筆 item，不要把兩行合成一筆。"raw_text" 照抄圖片上那一行的原文，保留數字與單位，不要自己改寫或加總。
-- "amount" 是把那一行的數字換算成該分類單位的數值（例如單位為萬元時，2,250,000 元 = 225）；看不出金額或單位就填 0。
-- 歸類到 "long_term_care" 時：月給付直接填元數；年給付請除以 12 換算成元/月並四捨五入取整數；一次金或「元/次」無法確定月領額度，填 0。
-- 嚴禁自行放大單位或腦補類別：若圖片寫「500元」且未寫明身故或壽險，不可猜成「50萬元壽險」；醫療／住院類的小額數字或「3 單位」請放進對應醫療分類並保留原文。
-- 「反灰」或「尚未保障」的項目代表沒有這項保障，不要輸出。
-- 壽險不分傳統型或投資型，一般身故保障都放進 "life"。
-- 對某個分類的歸類或金額沒有把握時，該 block 的 "uncertain" 填 true，否則填 false。
-- 圖片中所有主約與附約請盡量完整擷取，不要遺漏畫面下方的險種。
-
-輸出格式範例：
-{"screenshot_type":"detail","blocks":[{"id":"hospital_daily","uncertain":false,"items":[{"company":"甲人壽","name":"住院醫療日額附約","raw_text":"住院日額 每日 1,000 元","amount":1000}]},{"id":"long_term_care","uncertain":true,"items":[{"company":"乙人壽","name":"長期照顧保險","raw_text":"長照保險金 年給付 41,600 元","amount":3467}]}]}`;
 
 function corsHeaders(env: Env): Record<string, string> {
   return {
@@ -197,12 +158,12 @@ const toNumber = (v: unknown): number => {
 };
 const toText = (v: unknown): string => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
 
-/** 把模型輸出整理成固定格式：未知分類丟掉、同分類合併、amount 一定是有限數字 */
+/** 把模型輸出整理成固定格式：未知分類丟掉、同分類合併、amount 一定是有限數字，再依原文檢查金額與分類 */
 export function normalize(parsed: unknown) {
   // 相容模型把結果包成陣列 [{ blocks: [...] }]
   const entries = Array.isArray(parsed) ? parsed : [parsed];
   const type = entries.find((e: any) => e?.screenshot_type)?.screenshot_type === "summary" ? "summary" : "detail";
-  const byId = new Map<BlockId, { id: BlockId; uncertain: boolean; items: { company: string; name: string; raw_text: string; amount: number }[] }>();
+  const byId = new Map<BlockId, ParsedBlock>();
 
   for (const entry of entries as any[]) {
     for (const b of Array.isArray(entry?.blocks) ? entry.blocks : []) {
@@ -220,7 +181,7 @@ export function normalize(parsed: unknown) {
       byId.set(id, block);
     }
   }
-  return { screenshot_type: type, blocks: [...byId.values()].filter((b) => b.items.length > 0 || b.uncertain) };
+  return { screenshot_type: type, blocks: reviewBlocks([...byId.values()]).filter((b) => b.items.length > 0 || b.uncertain) };
 }
 
 /** 只移除字串外的尾隨逗號，不動 raw_text 等字串內容 */

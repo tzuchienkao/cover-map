@@ -1,5 +1,5 @@
-// 範例圖鑑（P-1「先看看範例」、P-2 ?demo）：公司名稱與數字都是假的，與精稿一致——
-// 收集 6/7（夠了 2・有點少 4・還缺 1），住院日額要再確認。
+// 範例圖鑑（P-1「先看看範例」、P-2 ?demo）：公司名稱與數字都是假的，沿用精稿，另加意外失能——
+// 收集 7/8（夠了 2・有點少 5・還缺 1），住院日額要再確認。
 
 import { createEmptyDocument, type BlockId, type CoverMapDocument, type PolicyItem } from "../types/cover";
 
@@ -20,6 +20,9 @@ const SEED: Partial<Record<BlockId, { target?: number; uncertain?: boolean; item
   accident_medical: {
     target: 20,
     items: [{ company: "乙產險", name: "傷害醫療保險", raw_text: "傷害醫療限額 10 萬元", amount: 10, source_file: "IMG_0415.jpg", screenshot_type: "detail" }],
+  },
+  accident_disability: {
+    items: [{ company: "乙產險", name: "傷害保險", raw_text: "意外身故／失能保險金 100 萬元", amount: 100, source_file: "IMG_0415.jpg", screenshot_type: "detail" }],
   },
   critical_illness: {
     items: [{ company: "甲人壽", name: "重大傷病附約", raw_text: "重大傷病保險金 30 萬元", amount: 30, source_file: "IMG_0413.jpg", screenshot_type: "detail" }],

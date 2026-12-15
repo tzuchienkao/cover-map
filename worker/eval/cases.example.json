@@ -13,7 +13,8 @@
     "name": "範例2：安聯身故保障彈窗",
     "images": ["./fixtures/allianz-life.png"],
     "expected": [
-      { "id": "life", "value": 225, "tolerance": 1 }
+      { "id": "life", "value": 225, "tolerance": 1 },
+      { "id": "accident_disability", "absent": true }
     ]
   },
   {

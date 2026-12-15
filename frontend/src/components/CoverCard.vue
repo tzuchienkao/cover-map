@@ -61,7 +61,7 @@ const clickable = computed(() => props.interactive && props.tone !== "info");
     <div class="flex flex-1 flex-col px-3 pb-3 pt-2">
       <h3 class="font-bold text-ink-muted">{{ title }}</h3>
       <p v-if="desc" class="text-caption text-ink-subtle" :class="!descAlways && 'hidden sm:block'">{{ desc }}</p>
-      <p class="mt-auto pt-2 text-caption font-bold text-gap-text">還沒收集 <span class="hidden sm:inline">· 看看怎麼補 →</span></p>
+      <p class="mt-auto pt-2 text-caption font-bold text-gap-text">還沒收集 <span v-if="clickable" class="hidden sm:inline-block">· 看看怎麼補 →</span></p>
     </div>
     <button
       v-if="clickable"

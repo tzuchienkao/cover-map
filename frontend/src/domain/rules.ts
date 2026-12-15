@@ -21,18 +21,19 @@ interface NumberToken {
   hasUnit: boolean;
 }
 
-const NUM_RE = /(\d[\d,]*(?:\.\d+)?)\s*(萬)?\s*(元)?\s*([／/]\s*[日月次年])?/g;
+// 開頭的 NTD、$、新台幣也算有寫單位；AI 偶爾會把「萬」抄成「万」
+const NUM_RE = /(NTD\s*\$?|NT\s*\$|TWD|\$|新[台臺]幣)?\s*(\d[\d,]*(?:\.\d+)?)\s*([萬万])?\s*(元)?\s*([／/]\s*[日月次年])?/gi;
 
 export function parseNumbers(raw: string): NumberToken[] {
   const out: NumberToken[] = [];
   for (const m of raw.matchAll(NUM_RE)) {
-    const value = Number(m[1].replace(/,/g, ""));
+    const value = Number(m[2].replace(/,/g, ""));
     if (!Number.isFinite(value)) continue;
     out.push({
       text: m[0].trim(),
       value,
-      wan: Boolean(m[2]),
-      hasUnit: Boolean(m[2] || m[3] || m[4]),
+      wan: Boolean(m[3]),
+      hasUnit: Boolean(m[1] || m[3] || m[4] || m[5]),
     });
   }
   return out;

@@ -181,7 +181,7 @@ onMounted(async () => {
             </div>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 px-4 py-4 text-sm">
               <dt class="text-ink-subtle">收集到</dt>
-              <dd class="font-semibold tabular-nums text-ink">{{ mineSummary.collected }} / 7 張卡 · {{ itemCount(state.mine) }} 筆保單</dd>
+              <dd class="font-semibold tabular-nums text-ink">{{ mineSummary.collected }} / {{ mineSummary.total }} 張卡 · {{ itemCount(state.mine) }} 筆保單</dd>
               <dt class="text-ink-subtle">最後更新</dt>
               <dd class="tabular-nums text-ink">{{ state.savedAt ? fmtDate(state.savedAt) : "—" }}</dd>
               <dt class="text-ink-subtle">用了多少空間</dt>
@@ -228,13 +228,13 @@ onMounted(async () => {
             <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 py-4 text-center text-sm">
               <div class="rounded-2xl bg-canvas px-2 py-2.5">
                 <p class="text-caption text-ink-subtle">現在</p>
-                <p class="font-bold tabular-nums text-ink">{{ mineSummary.collected }} / 7 張</p>
+                <p class="font-bold tabular-nums text-ink">{{ mineSummary.collected }} / {{ mineSummary.total }} 張</p>
                 <p class="text-caption tabular-nums text-ink-subtle">{{ itemCount(state.mine) }} 筆<template v-if="state.savedAt"> · {{ shortDate(state.savedAt.toISOString()) }}</template></p>
               </div>
               <span class="text-ink-subtle" aria-hidden="true">→</span>
               <div class="rounded-2xl bg-cover-50 px-2 py-2.5 ring-1 ring-module-300">
                 <p class="text-caption text-module-700">還原後</p>
-                <p class="font-bold tabular-nums text-ink">{{ pendingSummary.collected }} / 7 張</p>
+                <p class="font-bold tabular-nums text-ink">{{ pendingSummary.collected }} / {{ pendingSummary.total }} 張</p>
                 <p class="text-caption tabular-nums text-ink-subtle">{{ itemCount(pending.doc) }} 筆 · {{ shortDate(pending.doc.updated_at) }}</p>
               </div>
             </div>

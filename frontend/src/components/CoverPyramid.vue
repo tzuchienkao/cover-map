@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 保障金字塔：頂 1／中 2／底 3（寬度 1:2:3），右側責任支柱；手機支柱排到最下方
+// 保障金字塔：頂 1／中 2／底 4（寬度 1:2:4），右側責任支柱；手機底層改 2×2，支柱排到最下方
 import { computed } from "vue";
 import { blockRules } from "../domain/rules";
 import { formatShort, TONE_WORD, viewBlock } from "../domain/status";
@@ -14,9 +14,9 @@ const props = withDefaults(defineProps<{ blocks: CoverBlock[]; interactive?: boo
 defineEmits<{ select: [id: BlockId] }>();
 
 const LAYOUT = {
-  top: { width: "w-[34%]", cols: "grid-cols-1" },
-  mid: { width: "w-[68%]", cols: "grid-cols-2" },
-  base: { width: "w-full", cols: "grid-cols-3" },
+  top: { width: "w-[34%] sm:w-1/4", cols: "grid-cols-1" },
+  mid: { width: "w-[68%] sm:w-1/2", cols: "grid-cols-2" },
+  base: { width: "w-full", cols: "grid-cols-2 max-sm:gap-y-6 sm:grid-cols-4" },
 };
 
 function card(id: BlockId) {
@@ -59,7 +59,7 @@ const pillar = computed(() => card(PILLAR.id));
         </div>
       </section>
     </div>
-    <section class="mx-auto flex w-[34%] flex-col lg:w-full">
+    <section class="mx-auto flex w-[34%] flex-col sm:w-1/4 lg:w-full">
       <StarHeading>{{ PILLAR.name }}</StarHeading>
       <div class="flex-1">
         <CoverCard v-bind="pillar" tall :interactive="interactive" @select="$emit('select', pillar.id)" />

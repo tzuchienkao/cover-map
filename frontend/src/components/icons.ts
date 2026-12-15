@@ -3,6 +3,7 @@ export const ICON: Record<string, string> = {
   medical: '<path d="M12 6v12M6 12h12" />',
   bed: '<path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /><circle cx="7" cy="11" r="1.5" />',
   bandage: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)" /><path d="M10.5 10.5h.01M13.5 13.5h.01" />',
+  wheelchair: '<circle cx="9.5" cy="4" r="1.8" /><path d="M9.5 8v6h6l3 5.5M9.5 10.5h5M7 11.5a5 5 0 1 0 7.2 6" />',
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />',
   care: '<circle cx="12" cy="5.5" r="2.5" /><path d="M12 8.5v6M8.5 21l3.5-6.5 3.5 6.5M8 11.5h8" />',
   home: '<path d="M4 11l8-6 8 6v9H4z" /><path d="M10 20v-5h4v5" />',

@@ -34,7 +34,7 @@ useModal(panel, () => emit("cancel"));
       </div>
       <form class="contents" @submit.prevent="ready && emit('confirm', backup)">
         <div class="space-y-4 px-6 py-5 text-sm">
-          <p class="text-ink-muted">會刪掉 <b class="text-ink">{{ cards }} 張卡、{{ items }} 筆保單</b>和你設定的目標。資料只存在這台裝置，刪了就沒辦法找回來。</p>
+          <p class="text-ink-muted">會刪掉 <b class="text-ink">{{ cards }} 張卡片、{{ items }} 筆保單</b>和你設定的目標。資料只存在這台裝置，刪了就沒辦法找回來。</p>
           <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-canvas px-3 py-2.5">
             <input v-model="backup" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-cover-600" />
             <span>清空前先下載一份備份 <span class="text-ink-subtle">（建議）</span></span>

@@ -35,7 +35,7 @@ const privacyEl = ref<HTMLElement | null>(null);
 
 const steps = [
   { icon: "phone", title: "截圖保單", desc: "打開保險 App 或保險存摺，截下保單頁面，幾張都可以。記得先把個資遮起來。" },
-  { icon: "spark", title: "AI 幫你分類", desc: `自動整理成 ${total} 張保障卡。看不太準的，會圈起來請你再確認。` },
+  { icon: "spark", title: "AI 幫你分類", desc: `自動整理成 ${total} 張卡片。看不太準的，會圈起來請你再確認。` },
   { icon: "book", title: "收集成圖鑑", desc: "夠了、有點少、還缺，一看就懂。點卡片就能修改。" },
 ];
 const privacy = [
@@ -58,19 +58,19 @@ const privacy = [
             <div>
               <p class="text-caption font-semibold text-module-700">CoverMap 保障圖鑑</p>
               <h1 class="mt-2 text-[30px] font-bold leading-snug tracking-tight text-ink sm:text-[40px]">
-                {{ total }} 張保障卡，<br />你<span class="relative whitespace-nowrap text-module-600">收集到幾張<svg class="absolute -bottom-1.5 left-0 h-2.5 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span>？
+                {{ total }} 張卡片，<br />你<span class="relative whitespace-nowrap text-module-600">收集到幾張<svg class="absolute -bottom-1.5 left-0 h-2.5 w-full text-star" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q 30 2, 55 6 T 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></span>？
               </h1>
-              <p class="mt-5 max-w-md text-base leading-relaxed text-ink-muted sm:text-lg">每一種保障都是一張卡。把保單截圖丟進來，幫你把卡一張張貼上去，還缺哪張一眼就知道。</p>
+              <p class="mt-5 max-w-md text-base leading-relaxed text-ink-muted sm:text-lg">每一種保障都是一張卡片。把保單截圖丟進來，幫你把卡片一張張貼上去，還缺哪張一眼就知道。</p>
               <div class="mt-6 flex max-w-xs items-center gap-3">
                 <ProgressSlots class="flex-1" :missing="missingNos" />
                 <span class="text-caption font-semibold text-ink-muted">{{ collected.length }} / {{ total }}</span>
               </div>
-              <p class="mt-6 max-w-md text-sm leading-relaxed text-ink-muted">這一版只看<b class="text-ink">商業保險</b>，也就是跟保險公司買的保單。<span class="inline-block">勞保、健保先不用放。</span></p>
+              <p class="mt-6 max-w-md text-sm leading-relaxed text-ink-muted">這一版只看<b class="text-ink">商業保險</b>，也就是跟保險公司買的保單。<span class="inline-block">勞保、健保、車險、火險先不用放。</span></p>
               <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <RouterLink :to="{ path: '/collection', query: { demo: null } }" @click="track('demo_start', { entry: 'landing' })" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">先看看範例 <span aria-hidden="true">→</span></RouterLink>
                 <RouterLink to="/add" @click="track('add_click', { entry: 'landing' })" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink">直接整理我的保單</RouterLink>
               </div>
-              <p class="mt-3 text-caption text-ink-subtle">範例用的是假資料，隨便點都沒關係。整理自己的保單需要通關密碼。</p>
+              <p class="mt-3 text-caption text-ink-subtle">範例用的是假資料，隨便點都沒關係。AI 整理保單需要通關密碼。</p>
             </div>
 
             <div class="relative pt-10 lg:pt-0" aria-hidden="true">

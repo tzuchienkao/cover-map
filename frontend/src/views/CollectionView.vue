@@ -43,7 +43,7 @@ onMounted(() => {
   const ids = store.takeRecentlyUpdated();
   if (!ids.length) return;
   highlight.value = ids;
-  updatedNote.value = `收進圖鑑了，更新了 ${ids.length} 張卡：${ids.map((id) => BLOCK_DEFINITIONS[id].label).join("、")}`;
+  updatedNote.value = `收進圖鑑了，更新了 ${ids.length} 張卡片：${ids.map((id) => BLOCK_DEFINITIONS[id].label).join("、")}`;
   glowTimer = setTimeout(() => (highlight.value = []), 3400);
 });
 onBeforeUnmount(() => clearTimeout(glowTimer));
@@ -95,7 +95,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
               <div class="grid gap-2">
                 <RouterLink to="/add" @click="trackAdd" class="flex items-center gap-3 rounded-2xl bg-module-600 px-4 py-3 text-left text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20"><MfIcon name="phone" cls="h-5 w-5" /></span>
-                  <span><b class="block text-sm">放保單截圖</b><span class="text-caption text-white/80">AI 幫你分到 {{ summary.total }} 張卡裡</span></span>
+                  <span><b class="block text-sm">放保單截圖</b><span class="text-caption text-white/80">AI 幫你分到 {{ summary.total }} 張卡片裡</span></span>
                 </RouterLink>
                 <RouterLink :to="{ path: '/collection', query: { demo: null } }" @click="track('demo_start', { entry: 'empty' })" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition duration-200 ease-standard hover:ring-module-300">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cover-50 text-module-600"><MfIcon name="book" cls="h-5 w-5" /></span>
@@ -106,7 +106,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
                   <span><b class="block text-sm">從備份還原</b><span class="text-caption text-ink-subtle">之前下載過備份檔的話</span></span>
                 </button>
               </div>
-              <p class="mt-3 text-caption text-ink-subtle">也可以直接點下面任何一張空卡，自己填金額。</p>
+              <p class="mt-3 text-caption text-ink-subtle">也可以直接點下面任何一張空白卡片，自己填金額。</p>
             </div>
           </div>
 

@@ -65,7 +65,7 @@ const diffNote = computed(() => {
   const dc = pendingSummary.value!.collected - mineSummary.value.collected;
   const di = itemCount(pending.value.doc) - itemCount(state.mine);
   if (dc >= 0 && di >= 0) return "";
-  const parts = [dc < 0 && `少 ${-dc} 張卡`, di < 0 && `${-di} 筆保單`].filter(Boolean).join("、");
+  const parts = [dc < 0 && `少 ${-dc} 張卡片`, di < 0 && `${-di} 筆保單`].filter(Boolean).join("、");
   return `這份備份的資料比較少，還原後會少 ${parts}。`;
 });
 
@@ -181,7 +181,7 @@ onMounted(async () => {
             </div>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 px-4 py-4 text-sm">
               <dt class="text-ink-subtle">收集到</dt>
-              <dd class="font-semibold tabular-nums text-ink">{{ mineSummary.collected }} / {{ mineSummary.total }} 張卡 · {{ itemCount(state.mine) }} 筆保單</dd>
+              <dd class="font-semibold tabular-nums text-ink">{{ mineSummary.collected }} / {{ mineSummary.total }} 張卡片 · {{ itemCount(state.mine) }} 筆保單</dd>
               <dt class="text-ink-subtle">最後更新</dt>
               <dd class="tabular-nums text-ink">{{ state.savedAt ? fmtDate(state.savedAt) : "—" }}</dd>
               <dt class="text-ink-subtle">用了多少空間</dt>
@@ -277,7 +277,7 @@ onMounted(async () => {
               <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gap-bg text-gap-text"><MfIcon name="reset" cls="h-5 w-5" /></span>
               <div class="min-w-0 text-sm">
                 <p class="font-bold text-ink">只重設「希望至少」的金額</p>
-                <p class="text-caption text-ink-muted">保單都留著，只把每張卡的目標改回建議值。</p>
+                <p class="text-caption text-ink-muted">保單都留著，只把每張卡片的目標改回建議值。</p>
                 <button type="button" class="mt-2 rounded-full border border-line-strong bg-surface px-4 py-1.5 text-xs font-semibold text-ink-muted hover:bg-canvas" @click="resetTargets">{{ targetsReset ? "✓ 改回建議值了" : "重設目標" }}</button>
               </div>
             </div>

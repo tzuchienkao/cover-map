@@ -367,7 +367,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
               </div>
               <div class="p-6 sm:p-8">
                 <h2 class="text-xl font-bold text-ink">輸入通關密碼</h2>
-                <p class="mt-2 text-sm text-ink-muted">AI 整理需要花費服務額度，目前先開放給有通關密碼的朋友使用。</p>
+                <p class="mt-2 text-sm text-ink-muted">AI 整理需要花費服務額度，目前只開放版主本人使用。</p>
                 <label for="passcode" class="mt-5 block text-sm font-semibold text-ink">通關密碼</label>
                 <div class="mt-1.5 flex gap-2">
                   <input
@@ -397,6 +397,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                   沒有通關密碼？<RouterLink :to="{ path: '/collection', query: { demo: null } }" class="font-semibold text-module-700 hover:underline">先看看範例</RouterLink>，或
                   <RouterLink to="/collection" class="font-semibold text-module-700 hover:underline">自己輸入金額</RouterLink>
                 </p>
+                <p class="mt-1 text-center text-sm text-ink-muted">想試用 AI 整理？<a href="https://www.linkedin.com/in/agnes-kao" target="_blank" rel="noopener noreferrer" class="font-semibold text-module-700 hover:underline">聯絡版主</a></p>
               </div>
             </form>
           </section>
@@ -405,7 +406,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
           <section v-else-if="step === 2">
             <h2 class="text-[26px] font-bold text-ink">把保單截圖放進來</h2>
             <p class="mt-1 text-sm text-ink-muted">保險存摺的總覽頁、各家保單的明細頁都可以。兩種一起放也沒關係，重複的會自動拿掉。</p>
-            <p class="mt-1 text-sm text-ink-muted">放跟<b class="text-ink">保險公司</b>買的保單就好，公司幫你保的團保也可以。勞保、健保先不用放。</p>
+            <p class="mt-1 text-sm text-ink-muted">放跟<b class="text-ink">保險公司</b>買的保單就好，公司幫你保的團保也可以。勞保、健保、車險、火險先不用放。</p>
 
             <div class="relative mt-8 rounded-[20px] bg-surface p-5 shadow-card ring-1 ring-line sm:p-6">
               <span class="absolute -top-2.5 left-10 h-5 w-16 -rotate-3 rounded-sm bg-low-line/90" aria-hidden="true" />
@@ -676,7 +677,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
               <span class="font-bold tabular-nums text-module-600">{{ afterSummary.collected }} / {{ afterSummary.total }}</span>
             </div>
 
-            <StarHeading align="left" class="mt-10">這 {{ updatedCards.length }} 張卡會更新</StarHeading>
+            <StarHeading align="left" class="mt-10">這 {{ updatedCards.length }} 張卡片會更新</StarHeading>
             <div class="mt-4 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5">
               <CoverCard v-for="c in updatedCards" :key="c.id" v-bind="c" :interactive="false" />
             </div>

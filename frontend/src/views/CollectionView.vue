@@ -10,18 +10,20 @@ import MfHeader from "../components/MfHeader.vue";
 import MfIcon from "../components/MfIcon.vue";
 import ProgressSlots from "../components/ProgressSlots.vue";
 import StarHeading from "../components/StarHeading.vue";
+import { CARD_GLOW_MS } from "../constants/limits";
+import { DEMO_ROUTE, OverlayValue, QueryKey, RoutePath } from "../constants/routes";
 import { useOverlay } from "../composables/overlay";
 import { useCoverStore } from "../stores/cover";
 import { BLOCK_DEFINITIONS, BLOCK_IDS, type BlockId } from "../types/cover";
 
 const store = useCoverStore();
 const { doc, isDemo, isEmpty, summary, state } = store;
-const edit = useOverlay("edit");
-const data = useOverlay("data");
+const edit = useOverlay(QueryKey.Edit);
+const data = useOverlay(QueryKey.Data);
 
 const editId = computed(() => {
   const v = edit.value.value;
-  return v && (BLOCK_IDS as string[]).includes(v) ? (v as BlockId) : null;
+  return v && (BLOCK_IDS as readonly string[]).includes(v) ? (v as BlockId) : null;
 });
 
 const subtitle = computed(() => {
@@ -44,7 +46,7 @@ onMounted(() => {
   if (!ids.length) return;
   highlight.value = ids;
   updatedNote.value = `收進圖鑑了，更新了 ${ids.length} 張卡片：${ids.map((id) => BLOCK_DEFINITIONS[id].label).join("、")}`;
-  glowTimer = setTimeout(() => (highlight.value = []), 3400);
+  glowTimer = setTimeout(() => (highlight.value = []), CARD_GLOW_MS);
 });
 onBeforeUnmount(() => clearTimeout(glowTimer));
 
@@ -65,7 +67,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
   <div class="min-h-svh bg-map-grid">
     <MfHeader :subtitle="subtitle">
       <div class="hidden items-center gap-2 lg:flex">
-        <RouterLink to="/add" @click="trackAdd" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">＋ 加入保單</RouterLink>
+        <RouterLink :to="RoutePath.AddPolicy" @click="trackAdd" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">＋ 加入保單</RouterLink>
         <button type="button" class="rounded-full px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas" @click="data.open()">我的資料</button>
       </div>
     </MfHeader>
@@ -78,7 +80,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
             <span class="absolute -top-2.5 left-10 h-5 w-14 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
             <span class="shrink-0 -rotate-6 rounded-full border-2 border-dashed border-src-demo bg-surface px-2.5 py-0.5 text-sm font-bold text-src-demo">範例</span>
             <p class="min-w-0 flex-1 text-sm text-ink-muted"><b class="text-ink">這是範例圖鑑</b>，數字都是假的，隨便點都沒關係，也不會用到 AI 額度。</p>
-            <RouterLink to="/add" @click="trackAdd" class="w-full rounded-full bg-module-600 px-5 py-2 text-center text-sm font-semibold text-white shadow-card hover:bg-module-700 sm:w-auto">開始收集我的 →</RouterLink>
+            <RouterLink :to="RoutePath.AddPolicy" @click="trackAdd" class="w-full rounded-full bg-module-600 px-5 py-2 text-center text-sm font-semibold text-white shadow-card hover:bg-module-700 sm:w-auto">開始收集我的 →</RouterLink>
           </div>
 
           <!-- P-6A 空圖鑑 -->
@@ -93,15 +95,15 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
               <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
               <StarHeading align="left">從這裡開始</StarHeading>
               <div class="grid gap-2">
-                <RouterLink to="/add" @click="trackAdd" class="flex items-center gap-3 rounded-2xl bg-module-600 px-4 py-3 text-left text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">
+                <RouterLink :to="RoutePath.AddPolicy" @click="trackAdd" class="flex items-center gap-3 rounded-2xl bg-module-600 px-4 py-3 text-left text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20"><MfIcon name="phone" cls="h-5 w-5" /></span>
                   <span><b class="block text-sm">放保單截圖</b><span class="text-caption text-white/80">AI 幫你分到 {{ summary.total }} 張卡片裡</span></span>
                 </RouterLink>
-                <RouterLink :to="{ path: '/collection', query: { demo: null } }" @click="track('demo_start', { entry: 'empty' })" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition duration-200 ease-standard hover:ring-module-300">
+                <RouterLink :to="DEMO_ROUTE" @click="track('demo_start', { entry: 'empty' })" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition duration-200 ease-standard hover:ring-module-300">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cover-50 text-module-600"><MfIcon name="book" cls="h-5 w-5" /></span>
                   <span><b class="block text-sm">先看看範例</b><span class="text-caption text-ink-subtle">用假資料看看圖鑑長什麼樣子</span></span>
                 </RouterLink>
-                <button type="button" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition duration-200 ease-standard hover:ring-module-300" @click="data.open('restore')">
+                <button type="button" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition duration-200 ease-standard hover:ring-module-300" @click="data.open(OverlayValue.Restore)">
                   <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cover-50 text-module-600"><MfIcon name="upload" cls="h-5 w-5" /></span>
                   <span><b class="block text-sm">從備份還原</b><span class="text-caption text-ink-subtle">之前下載過備份檔的話</span></span>
                 </button>
@@ -144,7 +146,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
     <!-- 手機底部動作列 -->
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 shadow-toast backdrop-blur lg:hidden" aria-label="主要操作">
       <div class="mx-auto flex max-w-lg gap-2">
-        <RouterLink to="/add" @click="trackAdd" class="flex-1 rounded-full bg-module-600 py-2.5 text-center text-sm font-semibold text-white">＋ 加入保單</RouterLink>
+        <RouterLink :to="RoutePath.AddPolicy" @click="trackAdd" class="flex-1 rounded-full bg-module-600 py-2.5 text-center text-sm font-semibold text-white">＋ 加入保單</RouterLink>
         <button type="button" class="rounded-full border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink-muted" @click="data.open()">我的資料</button>
       </div>
     </nav>

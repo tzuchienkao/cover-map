@@ -3,10 +3,12 @@
 import {
   BLOCK_DEFINITIONS,
   createEmptyDocument,
+  DocumentMode,
+  ExcludedReason,
+  ScreenshotType,
   type BlockId,
   type CoverMapDocument,
   type PolicyItem,
-  type ScreenshotType,
 } from "../types/cover";
 
 export interface ParsedItem {
@@ -35,7 +37,9 @@ export interface ParsedFileResult {
   response: ParseResponse;
 }
 
-export type ImportMode = "merge" | "replace";
+/** merge：加進現有的圖鑑；replace：整本換成這次的 */
+export const ImportMode = { Merge: "merge", Replace: "replace" } as const;
+export type ImportMode = (typeof ImportMode)[keyof typeof ImportMode];
 
 let seq = 0;
 export const newId = (prefix = "it") =>
@@ -46,12 +50,12 @@ export const newId = (prefix = "it") =>
  * `keep` 回傳 true 的項目（使用者自己勾選過的）不動。回傳被排除的項目。
  */
 export function excludeDuplicateSummaries(items: PolicyItem[], keep: (i: PolicyItem) => boolean = () => false): PolicyItem[] {
-  if (!items.some((i) => i.included && i.screenshot_type === "detail")) return [];
+  if (!items.some((i) => i.included && i.screenshot_type === ScreenshotType.Detail)) return [];
   const out: PolicyItem[] = [];
   for (const i of items) {
-    if (i.screenshot_type === "summary" && i.included && !i.verified && !keep(i)) {
+    if (i.screenshot_type === ScreenshotType.Summary && i.included && !i.verified && !keep(i)) {
       i.included = false;
-      i.excluded_reason = "duplicate_summary";
+      i.excluded_reason = ExcludedReason.DuplicateSummary;
       out.push(i);
     }
   }
@@ -101,11 +105,11 @@ export function applyImport(
 ): ImportPlan {
   // 範例資料一律整本換掉；「整本換成這次的」保留目標與筆記
   let doc: CoverMapDocument;
-  if (base.mode === "demo") {
-    doc = createEmptyDocument("mine");
+  if (base.mode === DocumentMode.Demo) {
+    doc = createEmptyDocument(DocumentMode.Mine);
   } else {
     doc = JSON.parse(JSON.stringify(base)) as CoverMapDocument; // base 可能是 reactive proxy，不能用 structuredClone
-    if (mode === "replace") {
+    if (mode === ImportMode.Replace) {
       for (const b of doc.blocks) {
         b.items = [];
         b.uncertain = false;

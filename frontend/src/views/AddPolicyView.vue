@@ -3,16 +3,21 @@
 // 截圖與縮圖只在這次操作的記憶體裡；存檔只記檔名與雜湊（OQ4）。錯誤狀態見 P-6 B／C。
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { parseScreenshot, passcodeStore, verifyPasscode, WorkerError } from "../api/worker";
+import { parseScreenshot, passcodeStore, verifyPasscode, WorkerError, WorkerErrorKind } from "../api/worker";
+import { getTapeClass, getTiltClass, TONE_STYLES } from "../components/card-styles";
 import CoverCard from "../components/CoverCard.vue";
 import MfIcon from "../components/MfIcon.vue";
 import ProgressSlots from "../components/ProgressSlots.vue";
 import StarHeading from "../components/StarHeading.vue";
-import { newId, type ImportMode, type ItemEdit, type ParsedFileResult } from "../domain/merge";
+import { OWNER_CONTACT_URL, PRIVACY_DISCLAIMER } from "../constants/content";
+import { MAX_SCREENSHOT_COUNT } from "../constants/limits";
+import { DEMO_ROUTE, RoutePath } from "../constants/routes";
+import { IMPORT_STEPS, ImportStep, JobStatus, type ScreenshotJob } from "../domain/import-flow";
+import { ImportMode, newId, type ItemEdit } from "../domain/merge";
 import { blockRules, itemRule } from "../domain/rules";
-import { fmt, formatShort, summarize, TONE_WORD, viewBlock, type Tone } from "../domain/status";
+import { fmt, formatShort, summarize, Tone, TONE_WORD, viewBlock } from "../domain/status";
 import { useCoverStore } from "../stores/cover";
-import { BLOCK_DEFINITIONS, createEmptyDocument, tierName, type BlockId, type CoverMapDocument, type PolicyItem } from "../types/cover";
+import { BLOCK_DEFINITIONS, createEmptyDocument, ScreenshotType, tierName, Unit, type BlockId, type CoverMapDocument, type PolicyItem } from "../types/cover";
 import { compressImageToDataUrl, hashFileSha256 } from "../utils/image";
 import { AMOUNT_ERROR, parseAmount } from "../composables/modal";
 import ShotViewer from "../components/ShotViewer.vue";
@@ -20,59 +25,40 @@ import ShotViewer from "../components/ShotViewer.vue";
 const router = useRouter();
 const store = useCoverStore();
 
-const LABELS = ["通關密碼", "放截圖", "AI 整理中", "看看結果", "收進圖鑑"];
-const MAX_FILES = 10;
-const TAPE = ["bg-star/35", "bg-cover-200/80", "bg-ok-line/90", "bg-low-line/90"];
-const TILT = ["-rotate-1", "rotate-1", "rotate-[0.5deg]", "-rotate-[0.5deg]"];
-const S = {
-  ok: { band: "bg-ok-bg", text: "text-ok-text", stamp: "border-ok" },
-  low: { band: "bg-low-bg", text: "text-low-text", stamp: "border-low" },
-  gap: { band: "bg-gap-bg", text: "text-gap-text", stamp: "border-gap" },
-} as const;
-
-const step = ref(passcodeStore.get() ? 2 : 1);
+const step = ref<ImportStep>(passcodeStore.get() ? ImportStep.Screenshots : ImportStep.Passcode);
+const stepLabel = computed(() => IMPORT_STEPS.find((s) => s.step === step.value)!.label);
 // 換步驟：舊的淡出後才捲回頂端（見 <Transition @after-leave>）
 const toTop = () => window.scrollTo({ top: 0 });
 
 function leave() {
-  router.push(store.mineIsEmpty.value && !store.isDemo.value ? "/" : { path: "/collection", query: store.isDemo.value ? { demo: null } : {} });
+  if (store.isDemo.value) router.push(DEMO_ROUTE);
+  else router.push(store.mineIsEmpty.value ? RoutePath.Landing : RoutePath.Collection);
 }
 
 // ---------- ① 通關密碼 ----------
 const passcode = ref("");
 const showPasscode = ref(false);
 const verifying = ref(false);
-const passError = ref<"" | "unauthorized" | "limited" | "locked" | "service">("");
+const passError = ref<WorkerErrorKind | null>(null);
 async function submitPasscode() {
   if (!passcode.value.trim() || verifying.value) return;
   verifying.value = true;
-  passError.value = "";
+  passError.value = null;
   try {
     await verifyPasscode(passcode.value.trim());
     passcodeStore.set(passcode.value.trim());
-    step.value = 2;
+    step.value = ImportStep.Screenshots;
   } catch (e) {
-    const kind = e instanceof WorkerError ? e.kind : "service";
-    passError.value = kind === "unreadable" ? "service" : kind;
+    const kind = e instanceof WorkerError ? e.kind : WorkerErrorKind.Service;
+    passError.value = kind === WorkerErrorKind.Unreadable ? WorkerErrorKind.Service : kind;
   } finally {
     verifying.value = false;
   }
 }
 
 // ---------- ② 放截圖 ----------
-type JobStatus = "wait" | "run" | "done" | "fail" | "skipped";
-interface Job {
-  id: string;
-  name: string;
-  file: File;
-  url: string;
-  hash: string;
-  parsedBefore: boolean;
-  status: JobStatus;
-  result?: ParsedFileResult;
-}
 const ack = ref(false);
-const jobs = reactive<Job[]>([]);
+const jobs = reactive<ScreenshotJob[]>([]);
 const fileInput = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
 const tooMany = ref(false);
@@ -81,17 +67,17 @@ const toParse = computed(() => jobs.filter((j) => !j.parsedBefore));
 async function addFiles(list: FileList | File[] | null | undefined) {
   if (!list || !ack.value) return;
   const files = [...list].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
-  const room = MAX_FILES - jobs.length;
+  const room = MAX_SCREENSHOT_COUNT - jobs.length;
   tooMany.value = files.length > room;
   const known = store.knownHashes();
   for (const file of files.slice(0, Math.max(0, room))) {
     const hash = await hashFileSha256(file);
     if (jobs.some((j) => j.hash === hash)) continue;
-    jobs.push({ id: newId("job"), name: file.name, file, url: URL.createObjectURL(file), hash, parsedBefore: known.has(hash), status: "wait" });
+    jobs.push({ id: newId("job"), name: file.name, file, url: URL.createObjectURL(file), hash, parsedBefore: known.has(hash), status: JobStatus.Waiting });
   }
   if (fileInput.value) fileInput.value.value = "";
 }
-function removeJob(job: Job) {
+function removeJob(job: ScreenshotJob) {
   URL.revokeObjectURL(job.url);
   jobs.splice(jobs.indexOf(job), 1);
   tooMany.value = false;
@@ -99,38 +85,45 @@ function removeJob(job: Job) {
 onBeforeUnmount(() => jobs.forEach((j) => URL.revokeObjectURL(j.url)));
 
 // ---------- ③ AI 整理中 ----------
+const JOB_BAR_CLASS: Readonly<Record<JobStatus, string>> = {
+  [JobStatus.Done]: "bg-module-500",
+  [JobStatus.Failed]: "bg-gap-line",
+  [JobStatus.Running]: "animate-pulse bg-module-300",
+  [JobStatus.Waiting]: "border border-dashed border-line-strong bg-surface",
+  [JobStatus.Skipped]: "bg-line",
+};
 const running = ref(false);
 const stopRequested = ref(false);
-/** 整批暫停的原因；空字串代表沒有暫停 */
-const serviceDown = ref<"" | "limited" | "service">("");
+/** 整批暫停的原因；null 代表沒有暫停 */
+const serviceDown = ref<WorkerErrorKind | null>(null);
 const queue = computed(() => toParse.value);
-const doneJobs = computed(() => queue.value.filter((j) => j.status === "done"));
-const current = computed(() => queue.value.findIndex((j) => j.status === "run") + 1 || doneJobs.value.length);
-const finished = computed(() => !running.value && queue.value.every((j) => j.status !== "wait" && j.status !== "run"));
-const failedCount = computed(() => queue.value.filter((j) => j.status === "fail").length);
+const doneJobs = computed(() => queue.value.filter((j) => j.status === JobStatus.Done));
+const current = computed(() => queue.value.findIndex((j) => j.status === JobStatus.Running) + 1 || doneJobs.value.length);
+const finished = computed(() => !running.value && queue.value.every((j) => j.status !== JobStatus.Waiting && j.status !== JobStatus.Running));
+const failedCount = computed(() => queue.value.filter((j) => j.status === JobStatus.Failed).length);
 
-async function runJob(job: Job, pc: string): Promise<"ok" | "stop"> {
-  job.status = "run";
+async function runJob(job: ScreenshotJob, pc: string): Promise<"ok" | "stop"> {
+  job.status = JobStatus.Running;
   try {
     const dataUrl = await compressImageToDataUrl(job.file).catch(() => {
-      throw new WorkerError("unreadable", "IMAGE");
+      throw new WorkerError(WorkerErrorKind.Unreadable, "IMAGE");
     });
     const response = await parseScreenshot(pc, dataUrl);
     response.blocks.forEach((b) => b.items.forEach((it) => (it.id = newId())));
     job.result = { name: job.name, hash: job.hash, response };
-    job.status = "done";
+    job.status = JobStatus.Done;
     return "ok";
   } catch (e) {
-    const kind = e instanceof WorkerError ? e.kind : "service";
-    if (kind === "unreadable") {
-      job.status = "fail";
+    const kind = e instanceof WorkerError ? e.kind : WorkerErrorKind.Service;
+    if (kind === WorkerErrorKind.Unreadable) {
+      job.status = JobStatus.Failed;
       return "ok";
     }
-    job.status = "wait";
-    if (kind === "unauthorized" || kind === "locked") {
+    job.status = JobStatus.Waiting;
+    if (kind === WorkerErrorKind.Unauthorized || kind === WorkerErrorKind.Locked) {
       passcodeStore.clear();
       passError.value = kind;
-      step.value = 1;
+      step.value = ImportStep.Passcode;
     } else serviceDown.value = kind;
     return "stop";
   }
@@ -139,20 +132,20 @@ async function runJob(job: Job, pc: string): Promise<"ok" | "stop"> {
 async function runQueue() {
   const pc = passcodeStore.get();
   if (!pc) {
-    step.value = 1;
+    step.value = ImportStep.Passcode;
     return;
   }
   running.value = true;
-  serviceDown.value = "";
+  serviceDown.value = null;
   stopRequested.value = false;
   for (const job of queue.value) {
-    if (job.status !== "wait") continue;
+    if (job.status !== JobStatus.Waiting) continue;
     if (stopRequested.value) {
-      job.status = "skipped";
+      job.status = JobStatus.Skipped;
       continue;
     }
     if (!navigator.onLine) {
-      serviceDown.value = "service";
+      serviceDown.value = WorkerErrorKind.Service;
       break;
     }
     if ((await runJob(job, pc)) === "stop") break;
@@ -160,21 +153,21 @@ async function runQueue() {
   running.value = false;
 }
 function startParsing() {
-  step.value = 3;
+  step.value = ImportStep.Parsing;
   runQueue();
 }
-function retry(job: Job) {
-  job.status = "wait";
+function retry(job: ScreenshotJob) {
+  job.status = JobStatus.Waiting;
   if (!running.value) runQueue();
 }
 function stopRest() {
   stopRequested.value = true;
-  if (!running.value) queue.value.forEach((j) => j.status === "wait" && (j.status = "skipped"));
+  if (!running.value) queue.value.forEach((j) => j.status === JobStatus.Waiting && (j.status = JobStatus.Skipped));
 }
 
 // ---------- ④ 看看結果 ／ ⑤ 收進圖鑑 ----------
 const results = computed(() => doneJobs.value.map((j) => j.result!));
-const mode = ref<ImportMode>("merge");
+const mode = ref<ImportMode>(ImportMode.Merge);
 // 第 4 步的修改（勾選、公司、險種、金額）記在這裡；每次重算預覽時先套上，再判斷重複
 const edits = reactive(new Map<string, ItemEdit>());
 const edit = (id: string, patch: ItemEdit) => edits.set(id, { ...edits.get(id), ...patch });
@@ -186,7 +179,7 @@ const textOf = (it: PolicyItem, key: "company" | "name") => textEdits.get(it.id)
 const showMode = computed(() => !store.mineIsEmpty.value);
 const baseDoc = computed<CoverMapDocument>(() => store.state.mine);
 
-const plan = computed(() => store.previewImport(results.value, showMode.value ? mode.value : "merge", edits));
+const plan = computed(() => store.previewImport(results.value, showMode.value ? mode.value : ImportMode.Merge, edits));
 const newIds = computed(() => new Set(plan.value.newIds));
 // 原本就在圖鑑裡、這次被判定重複（或使用者改過）的項目也要列出來
 const shownExisting = computed(() => new Set([...plan.value.excludedExisting, ...[...edits.keys()].filter((id) => !newIds.value.has(id))]));
@@ -194,7 +187,7 @@ const includedNew = computed(() => plan.value.added);
 const autoExcluded = computed(() => plan.value.duplicates + plan.value.excludedExisting.length);
 
 // 第 4 步固定和「加進現有的」比較；第 5 步依選擇的方式
-const beforeDoc = computed(() => (showMode.value && mode.value === "replace" && step.value === 5 ? createEmptyDocument() : baseDoc.value));
+const beforeDoc = computed(() => (showMode.value && mode.value === ImportMode.Replace && step.value === ImportStep.Confirm ? createEmptyDocument() : baseDoc.value));
 const touched = computed<BlockId[]>(() => plan.value.touched);
 const diffs = computed(() =>
   touched.value.map((id, i) => {
@@ -208,7 +201,7 @@ const diffs = computed(() =>
 // 進到第 4 步時決定哪幾張先展開；之後改好金額也不會自己收起來
 const openIds = ref(new Set<BlockId>());
 watch(step, (s, prev) => {
-  if (s === 4 && prev === 3) openIds.value = new Set(diffs.value.filter((d) => d.defaultOpen).map((d) => d.id));
+  if (s === ImportStep.Review && prev === ImportStep.Parsing) openIds.value = new Set(diffs.value.filter((d) => d.defaultOpen).map((d) => d.id));
 });
 function toggleOpen(id: BlockId) {
   const set = new Set(openIds.value);
@@ -238,21 +231,21 @@ function onAmountChange(item: PolicyItem) {
 
 // 看截圖：縮圖還在這次操作的記憶體裡，收進圖鑑後就不會保存
 const itemShot = computed(() => {
-  const m = new Map<string, Job>();
+  const m = new Map<string, ScreenshotJob>();
   for (const j of doneJobs.value) for (const b of j.result!.response.blocks) for (const it of b.items) m.set(it.id!, j);
   return m;
 });
-const viewing = ref<Job | null>(null);
-const shortVal = (v: number, unit: string) => (unit === "萬元" ? fmt(v) : formatShort(v, unit).replace(/\/[日月]$/, ""));
-const unitShort = (unit: string) => (unit === "萬元" ? "萬" : unit);
+const viewing = ref<ScreenshotJob | null>(null);
+const shortVal = (v: number, unit: Unit) => (unit === Unit.Wan ? fmt(v) : formatShort(v, unit).replace(/\/[日月]$/, ""));
+const unitShort = (unit: Unit) => (unit === Unit.Wan ? "萬" : unit);
 
 const beforeSummary = computed(() => summarize(beforeDoc.value));
 const afterSummary = computed(() => summarize(plan.value.doc));
-const recheckCount = (d: CoverMapDocument) => d.blocks.filter((b) => viewBlock(b).tone !== "gap" && blockRules(b).length > 0).length;
+const recheckCount = (d: CoverMapDocument) => d.blocks.filter((b) => viewBlock(b).tone !== Tone.Gap && blockRules(b).length > 0).length;
 const tally = computed(() => [
-  { tone: "ok" as Tone, a: beforeSummary.value.ok, b: afterSummary.value.ok },
-  { tone: "low" as Tone, a: beforeSummary.value.low, b: afterSummary.value.low },
-  { tone: "gap" as Tone, a: beforeSummary.value.gap, b: afterSummary.value.gap },
+  { tone: Tone.Ok, a: beforeSummary.value.ok, b: afterSummary.value.ok },
+  { tone: Tone.Low, a: beforeSummary.value.low, b: afterSummary.value.low },
+  { tone: Tone.Gap, a: beforeSummary.value.gap, b: afterSummary.value.gap },
 ]);
 const updatedCards = computed(() =>
   touched.value.map((id) => {
@@ -267,8 +260,8 @@ const updatedCards = computed(() =>
       seed: def.no,
       tone: v.tone,
       level: v.level,
-      value: v.tone === "gap" ? undefined : formatShort(v.current, def.unit),
-      recheck: v.tone !== "gap" && blockRules(v.block).length > 0,
+      value: v.tone === Tone.Gap ? undefined : formatShort(v.current, def.unit),
+      recheck: v.tone !== Tone.Gap && blockRules(v.block).length > 0,
     };
   }),
 );
@@ -282,48 +275,48 @@ function commit() {
       if (t?.name !== undefined) i.name = t.name;
     }
   store.commitImport(doc, touched.value);
-  router.push("/collection");
+  router.push(RoutePath.Collection);
 }
 
 // ---------- 底部動作列 ----------
 const nextLabel = computed(() => {
-  if (step.value === 2) return toParse.value.length ? `開始整理 ${toParse.value.length} 張` : "開始整理";
-  if (step.value === 3) return finished.value ? "看看結果" : "整理中…";
-  if (step.value === 4) return "下一步";
+  if (step.value === ImportStep.Screenshots) return toParse.value.length ? `開始整理 ${toParse.value.length} 張` : "開始整理";
+  if (step.value === ImportStep.Parsing) return finished.value ? "看看結果" : "整理中…";
+  if (step.value === ImportStep.Review) return "下一步";
   return "收進圖鑑";
 });
 const nextDisabled = computed(() => {
-  if (step.value === 2) return !ack.value || toParse.value.length === 0;
-  if (step.value === 3) return !finished.value || doneJobs.value.length === 0;
-  if (step.value === 4) return touched.value.length === 0;
+  if (step.value === ImportStep.Screenshots) return !ack.value || toParse.value.length === 0;
+  if (step.value === ImportStep.Parsing) return !finished.value || doneJobs.value.length === 0;
+  if (step.value === ImportStep.Review) return touched.value.length === 0;
   return false;
 });
 const footNote = computed(() => {
-  if (step.value === 2) {
+  if (step.value === ImportStep.Screenshots) {
     const before = jobs.filter((j) => j.parsedBefore).length;
     return before ? `${jobs.length} 張裡有 ${before} 張之前整理過，會自動跳過` : "截圖不會存起來，只記下檔名";
   }
-  if (step.value === 3) return "全部跑完就能看結果";
-  if (step.value === 4) return "這裡改的會一起收進去，之後也能在卡片裡改";
+  if (step.value === ImportStep.Parsing) return "全部跑完就能看結果";
+  if (step.value === ImportStep.Review) return "這裡改的會一起收進去，之後也能在卡片裡改";
   return "收進去後回到圖鑑";
 });
 function next() {
   if (nextDisabled.value) return;
-  if (step.value === 2) startParsing();
-  else if (step.value === 3) step.value = 4;
-  else if (step.value === 4) step.value = 5;
+  if (step.value === ImportStep.Screenshots) startParsing();
+  else if (step.value === ImportStep.Parsing) step.value = ImportStep.Review;
+  else if (step.value === ImportStep.Review) step.value = ImportStep.Confirm;
   else commit();
 }
 function back() {
-  if (step.value === 2) leave();
-  else if (step.value === 3) {
+  if (step.value === ImportStep.Screenshots) leave();
+  else if (step.value === ImportStep.Parsing) {
     stopRest();
-    queue.value.forEach((j) => j.status !== "done" && (j.status = "wait"));
-    step.value = 2;
-  } else step.value--;
+    queue.value.forEach((j) => j.status !== JobStatus.Done && (j.status = JobStatus.Waiting));
+    step.value = ImportStep.Screenshots;
+  } else step.value = step.value === ImportStep.Confirm ? ImportStep.Review : ImportStep.Parsing;
 }
 
-const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text}`;
+const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${TONE_STYLES[tone].text}`;
 </script>
 
 <template>
@@ -337,19 +330,19 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
           <p class="hidden text-caption text-ink-subtle sm:block">整理好的結果只存在這台裝置</p>
         </div>
         <ol class="ml-auto hidden items-center gap-1.5 text-sm md:flex" aria-label="步驟">
-          <li v-for="(l, i) in LABELS" :key="l" class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3" :class="i + 1 === step && 'bg-cover-50'" :aria-current="i + 1 === step ? 'step' : undefined">
+          <li v-for="s in IMPORT_STEPS" :key="s.step" class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3" :class="s.step === step && 'bg-cover-50'" :aria-current="s.step === step ? 'step' : undefined">
             <span
               class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"
-              :class="i + 1 < step ? 'bg-cover-100 text-module-700' : i + 1 === step ? 'bg-module-600 text-white' : 'border border-dashed border-line-strong text-ink-subtle'"
-            >{{ i + 1 < step ? "✓" : i + 1 }}</span>
-            <span :class="i + 1 === step ? 'font-semibold text-ink' : i + 1 < step ? 'text-ink-muted' : 'text-ink-subtle'">{{ l }}</span>
+              :class="s.step < step ? 'bg-cover-100 text-module-700' : s.step === step ? 'bg-module-600 text-white' : 'border border-dashed border-line-strong text-ink-subtle'"
+            >{{ s.step < step ? "✓" : s.step }}</span>
+            <span :class="s.step === step ? 'font-semibold text-ink' : s.step < step ? 'text-ink-muted' : 'text-ink-subtle'">{{ s.label }}</span>
           </li>
         </ol>
       </div>
       <div class="px-4 pb-3 md:hidden">
-        <p class="text-caption font-semibold text-ink">第 {{ step }} 步 / 共 5 步 · {{ LABELS[step - 1] }}</p>
+        <p class="text-caption font-semibold text-ink">第 {{ step }} 步 / 共 {{ IMPORT_STEPS.length }} 步 · {{ stepLabel }}</p>
         <div class="mt-1.5 flex gap-1" aria-hidden="true">
-          <i v-for="n in 5" :key="n" class="h-2 flex-1 rounded-full" :class="n <= step ? 'bg-module-500' : 'border border-dashed border-line-strong bg-surface'" />
+          <i v-for="n in IMPORT_STEPS.length" :key="n" class="h-2 flex-1 rounded-full" :class="n <= step ? 'bg-module-500' : 'border border-dashed border-line-strong bg-surface'" />
         </div>
       </div>
     </header>
@@ -359,7 +352,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
         <div class="mx-auto min-h-[calc(100svh-15rem)] max-w-6xl px-4 py-8 sm:px-8 sm:py-10 lg:px-10">
           <!-- ① 通關密碼 -->
           <Transition name="mf-step" mode="out-in" @after-leave="toTop">
-          <section v-if="step === 1">
+          <section v-if="step === ImportStep.Passcode">
             <form class="relative mx-auto max-w-md -rotate-[0.5deg] rounded-[20px] bg-surface shadow-card ring-1 ring-line" @submit.prevent="submitPasscode">
               <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
               <div class="flex h-24 items-center justify-center rounded-t-[20px] bg-cover-50">
@@ -375,35 +368,35 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                     v-model="passcode"
                     :type="showPasscode ? 'text' : 'password'"
                     autocomplete="off"
-                    :aria-invalid="passError === 'unauthorized'"
+                    :aria-invalid="passError === WorkerErrorKind.Unauthorized"
                     aria-describedby="pc-msg"
                     class="w-full rounded-full bg-surface px-4 py-2.5 text-sm outline-none"
-                    :class="passError === 'unauthorized' ? 'border-2 border-gap ring-2 ring-gap-bg' : 'border border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100'"
-                    @input="passError = ''"
+                    :class="passError === WorkerErrorKind.Unauthorized ? 'border-2 border-gap ring-2 ring-gap-bg' : 'border border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100'"
+                    @input="passError = null"
                   />
                   <button type="button" class="shrink-0 rounded-full border border-line-strong px-4 text-sm text-ink-muted hover:bg-canvas" :aria-pressed="showPasscode" @click="showPasscode = !showPasscode">{{ showPasscode ? "隱藏" : "顯示" }}</button>
                 </div>
-                <p v-if="passError === 'unauthorized'" id="pc-msg" role="alert" class="mt-2 flex items-center gap-1.5 text-sm font-semibold text-gap-text">
+                <p v-if="passError === WorkerErrorKind.Unauthorized" id="pc-msg" role="alert" class="mt-2 flex items-center gap-1.5 text-sm font-semibold text-gap-text">
                   <span class="flex h-5 w-5 items-center justify-center rounded-full bg-gap text-xs text-white" aria-hidden="true">×</span>通關密碼不正確，請再確認一次
                 </p>
-                <p v-else-if="passError === 'limited'" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">試太多次了，請等一分鐘再試。</p>
-                <p v-else-if="passError === 'locked'" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-gap-text">密碼錯太多次了，請過 10 分鐘再試。</p>
-                <p v-else-if="passError === 'service'" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">現在連不上 AI 服務，請稍後再試一次。</p>
+                <p v-else-if="passError === WorkerErrorKind.Limited" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">試太多次了，請等一分鐘再試。</p>
+                <p v-else-if="passError === WorkerErrorKind.Locked" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-gap-text">密碼錯太多次了，請過 10 分鐘再試。</p>
+                <p v-else-if="passError === WorkerErrorKind.Service" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">現在連不上 AI 服務，請稍後再試一次。</p>
                 <p v-else id="pc-msg" class="mt-2 text-caption text-ink-subtle">只記在這個分頁，關掉就會清除。</p>
                 <button type="submit" :disabled="!passcode.trim() || verifying" class="mt-6 w-full rounded-full bg-module-600 px-4 py-3 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none">
                   {{ verifying ? "確認中…" : "確認，下一步" }}
                 </button>
                 <p class="mt-5 border-t border-dashed border-line-strong pt-4 text-center text-sm text-ink-muted">
-                  沒有通關密碼？<RouterLink :to="{ path: '/collection', query: { demo: null } }" class="font-semibold text-module-700 hover:underline">先看看範例</RouterLink>，或
-                  <RouterLink to="/collection" class="font-semibold text-module-700 hover:underline">自己輸入金額</RouterLink>
+                  沒有通關密碼？<RouterLink :to="DEMO_ROUTE" class="font-semibold text-module-700 hover:underline">先看看範例</RouterLink>，或
+                  <RouterLink :to="RoutePath.Collection" class="font-semibold text-module-700 hover:underline">自己輸入金額</RouterLink>
                 </p>
-                <p class="mt-1 text-center text-sm text-ink-muted">想試用 AI 整理？<a href="https://www.linkedin.com/in/agnes-kao" target="_blank" rel="noopener noreferrer" class="font-semibold text-module-700 hover:underline">聯絡版主</a></p>
+                <p class="mt-1 text-center text-sm text-ink-muted">想試用 AI 整理？<a :href="OWNER_CONTACT_URL" target="_blank" rel="noopener noreferrer" class="font-semibold text-module-700 hover:underline">聯絡版主</a></p>
               </div>
             </form>
           </section>
 
           <!-- ② 放截圖 -->
-          <section v-else-if="step === 2">
+          <section v-else-if="step === ImportStep.Screenshots">
             <h2 class="text-[26px] font-bold text-ink">把保單截圖放進來</h2>
             <p class="mt-1 text-sm text-ink-muted">保險存摺的總覽頁、各家保單的明細頁都可以。兩種一起放也沒關係，重複的會自動拿掉。</p>
             <p class="mt-1 text-sm text-ink-muted">放跟<b class="text-ink">保險公司</b>買的保單就好，公司幫你保的團保也可以。勞保、健保、車險、火險先不用放。</p>
@@ -415,7 +408,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                 <div class="min-w-0 text-sm text-ink">
                   <p class="font-bold">放進來之前，先把個資遮起來</p>
                   <p class="mt-1 text-ink-muted">姓名、身分證字號、保單號碼、生日、地址、電話。</p>
-                  <p class="mt-2 font-semibold text-low-text">機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</p>
+                  <p class="mt-2 font-semibold text-low-text">{{ PRIVACY_DISCLAIMER }}</p>
                   <label class="mt-3 flex cursor-pointer items-start gap-2.5 rounded-2xl bg-canvas px-3 py-2.5">
                     <input v-model="ack" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-cover-600" />
                     <span>我已自行遮蔽機敏資料，並了解上述聲明</span>
@@ -427,7 +420,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
             <input ref="fileInput" type="file" accept="image/*,.heic,.heif" multiple class="sr-only" tabindex="-1" aria-hidden="true" @change="addFiles(($event.target as HTMLInputElement).files)" />
             <button
               type="button"
-              :disabled="!ack || jobs.length >= MAX_FILES"
+              :disabled="!ack || jobs.length >= MAX_SCREENSHOT_COUNT"
               class="mt-6 flex w-full flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed px-6 py-8 text-center transition duration-200 ease-standard disabled:cursor-not-allowed disabled:opacity-50"
               :class="dragging ? 'border-module-500 bg-cover-50' : 'border-line-strong bg-[repeating-linear-gradient(135deg,var(--color-canvas)_0_10px,var(--color-surface)_10px_20px)] enabled:hover:border-module-400'"
               @click="fileInput?.click()"
@@ -438,9 +431,9 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
               <span class="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-module-600 shadow-card"><MfIcon name="image" /></span>
               <span class="hidden text-sm font-semibold text-ink sm:block">把截圖拖到這裡，或 <span class="text-module-700 underline">選擇檔案</span></span>
               <span class="text-sm font-semibold text-ink sm:hidden"><span class="text-module-700">從相簿選</span> 或拍照</span>
-              <span class="text-caption text-ink-subtle">JPG / PNG / HEIC · 一次最多 {{ MAX_FILES }} 張 · 會自動壓縮</span>
+              <span class="text-caption text-ink-subtle">JPG / PNG / HEIC · 一次最多 {{ MAX_SCREENSHOT_COUNT }} 張 · 會自動壓縮</span>
               <span v-if="!ack" class="rounded-full bg-surface px-3 py-0.5 text-caption font-semibold text-low-text">先勾選上面的聲明，才能放截圖</span>
-              <span v-else-if="tooMany || jobs.length >= MAX_FILES" class="rounded-full bg-surface px-3 py-0.5 text-caption font-semibold text-low-text">一次最多 {{ MAX_FILES }} 張，多的先不放進來</span>
+              <span v-else-if="tooMany || jobs.length >= MAX_SCREENSHOT_COUNT" class="rounded-full bg-surface px-3 py-0.5 text-caption font-semibold text-low-text">一次最多 {{ MAX_SCREENSHOT_COUNT }} 張，多的先不放進來</span>
             </button>
 
             <template v-if="jobs.length">
@@ -448,14 +441,14 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                 <span class="text-star" aria-hidden="true">✦</span>放了 {{ jobs.length }} 張 <span class="font-normal text-ink-subtle">· 縮圖只在這次顯示，不會存起來</span>
               </h3>
               <ul class="mt-4 grid grid-cols-3 gap-4 sm:grid-cols-6 lg:grid-cols-7">
-                <li v-for="(j, i) in jobs" :key="j.id" class="relative rounded-2xl bg-surface p-1.5 pb-0 shadow-card ring-1 ring-line" :class="[TILT[i % 4], j.parsedBefore && 'opacity-70']">
-                  <span class="absolute -top-2 left-1/2 z-10 h-4 w-10 -translate-x-1/2 -rotate-3 rounded-sm" :class="TAPE[i % 4]" aria-hidden="true" />
+                <li v-for="(j, i) in jobs" :key="j.id" class="relative rounded-2xl bg-surface p-1.5 pb-0 shadow-card ring-1 ring-line" :class="[getTiltClass(i), j.parsedBefore && 'opacity-70']">
+                  <span class="absolute -top-2 left-1/2 z-10 h-4 w-10 -translate-x-1/2 -rotate-3 rounded-sm" :class="getTapeClass(i)" aria-hidden="true" />
                   <img :src="j.url" alt="" class="aspect-[4/5] w-full rounded-xl bg-canvas object-cover object-top" />
                   <div class="truncate px-1 py-1.5 text-caption leading-snug text-ink-muted sm:overflow-visible sm:whitespace-normal sm:break-all">{{ j.name }}</div>
                   <span v-if="j.parsedBefore" class="absolute bottom-7 left-1/2 -translate-x-1/2 -rotate-12 whitespace-nowrap rounded-full border-2 border-ink-muted bg-surface px-2 py-0.5 text-caption font-bold text-ink-muted">解析過</span>
                   <button type="button" class="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 text-xs text-ink-muted shadow-card" :aria-label="`拿掉 ${j.name}`" @click="removeJob(j)">✕</button>
                 </li>
-                <li v-if="jobs.length < MAX_FILES">
+                <li v-if="jobs.length < MAX_SCREENSHOT_COUNT">
                   <button type="button" class="flex aspect-[4/5] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line-strong text-ink-subtle hover:border-module-300 hover:text-module-700" @click="fileInput?.click()">
                     <span class="text-xl" aria-hidden="true">＋</span><span class="text-caption">再放幾張</span>
                   </button>
@@ -465,7 +458,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
           </section>
 
           <!-- ③ AI 整理中 -->
-          <section v-else-if="step === 3">
+          <section v-else-if="step === ImportStep.Parsing">
             <div class="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 v-if="!finished" class="text-[26px] font-bold text-ink" aria-live="polite">
@@ -481,7 +474,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                 v-for="j in queue"
                 :key="j.id"
                 class="h-2.5 flex-1 rounded-full"
-                :class="{ done: 'bg-module-500', fail: 'bg-gap-line', run: 'animate-pulse bg-module-300', wait: 'border border-dashed border-line-strong bg-surface', skipped: 'bg-line' }[j.status]"
+                :class="JOB_BAR_CLASS[j.status]"
               />
             </div>
 
@@ -491,14 +484,14 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
               <div class="flex items-center gap-4 rounded-t-[20px] bg-low-bg px-5 py-4">
                 <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-xl font-bold text-low-text shadow-card">!</span>
                 <div class="min-w-0">
-                  <p class="font-bold text-ink">{{ serviceDown === "limited" ? "送得太快了，先等一分鐘" : "AI 現在有點忙，先休息一下" }}</p>
-                  <p class="text-caption text-low-text">{{ serviceDown === "limited" ? "短時間內整理太多張，過一分鐘再按「再試一次」就可以繼續" : "可能是網路斷了、使用的人太多，或今天的額度用完了" }}</p>
+                  <p class="font-bold text-ink">{{ serviceDown === WorkerErrorKind.Limited ? "送得太快了，先等一分鐘" : "AI 現在有點忙，先休息一下" }}</p>
+                  <p class="text-caption text-low-text">{{ serviceDown === WorkerErrorKind.Limited ? "短時間內整理太多張，過一分鐘再按「再試一次」就可以繼續" : "可能是網路斷了、使用的人太多，或今天的額度用完了" }}</p>
                 </div>
               </div>
               <div class="px-5 py-4 text-sm text-ink-muted">
                 <p class="flex items-start gap-2 rounded-2xl bg-ok-bg px-3 py-2.5 text-ok-text"><span class="font-bold">✓</span><span>還沒整理的截圖都沒有送出，<b>你的圖鑑也沒有任何變動</b>。</span></p>
                 <div class="mt-4 flex flex-wrap gap-2">
-                  <RouterLink to="/collection" class="rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas">改成自己輸入</RouterLink>
+                  <RouterLink :to="RoutePath.Collection" class="rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas">改成自己輸入</RouterLink>
                   <button type="button" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card hover:bg-module-700" @click="runQueue">再試一次</button>
                 </div>
               </div>
@@ -509,28 +502,28 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
                 v-for="(j, i) in queue"
                 :key="j.id"
                 class="flex flex-wrap items-center gap-4 rounded-[20px] bg-surface px-4 py-3 shadow-card ring-1"
-                :class="[j.status === 'run' ? 'ring-module-300' : 'ring-line', (j.status === 'wait' || j.status === 'skipped') && 'opacity-70']"
+                :class="[j.status === JobStatus.Running ? 'ring-module-300' : 'ring-line', (j.status === JobStatus.Waiting || j.status === JobStatus.Skipped) && 'opacity-70']"
               >
-                <div class="relative h-14 w-11 shrink-0 rounded-lg bg-surface p-1 shadow-card ring-1 ring-line" :class="TILT[i % 4]"><img :src="j.url" alt="" class="h-full w-full rounded object-cover object-top" /></div>
+                <div class="relative h-14 w-11 shrink-0 rounded-lg bg-surface p-1 shadow-card ring-1 ring-line" :class="getTiltClass(i)"><img :src="j.url" alt="" class="h-full w-full rounded object-cover object-top" /></div>
                 <div class="min-w-0 flex-1">
-                  <div class="truncate text-sm font-semibold sm:overflow-visible sm:whitespace-normal sm:break-all" :class="j.status === 'wait' ? 'text-ink-muted' : 'text-ink'">{{ j.name }}</div>
-                  <div v-if="j.status === 'run'" class="mt-1.5 h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-canvas"><div class="h-full w-2/5 animate-pulse rounded-full bg-module-400" /></div>
-                  <div v-else-if="j.status === 'done'" class="text-caption text-ink-subtle">
-                    看起來是<b class="text-ink-muted">{{ j.result!.response.screenshot_type === "summary" ? "總覽頁" : "明細頁" }}</b> · 讀到 {{ j.result!.response.blocks.reduce((n, b) => n + b.items.length, 0) }} 筆
+                  <div class="truncate text-sm font-semibold sm:overflow-visible sm:whitespace-normal sm:break-all" :class="j.status === JobStatus.Waiting ? 'text-ink-muted' : 'text-ink'">{{ j.name }}</div>
+                  <div v-if="j.status === JobStatus.Running" class="mt-1.5 h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-canvas"><div class="h-full w-2/5 animate-pulse rounded-full bg-module-400" /></div>
+                  <div v-else-if="j.status === JobStatus.Done" class="text-caption text-ink-subtle">
+                    看起來是<b class="text-ink-muted">{{ j.result!.response.screenshot_type === ScreenshotType.Summary ? "總覽頁" : "明細頁" }}</b> · 讀到 {{ j.result!.response.blocks.reduce((n, b) => n + b.items.length, 0) }} 筆
                   </div>
-                  <div v-else-if="j.status === 'fail'" class="text-caption text-gap-text">沒讀到保單資料，可能是太模糊，或不是保單頁面。</div>
-                  <div v-else-if="j.status === 'skipped'" class="text-caption text-ink-subtle">跳過了</div>
+                  <div v-else-if="j.status === JobStatus.Failed" class="text-caption text-gap-text">沒讀到保單資料，可能是太模糊，或不是保單頁面。</div>
+                  <div v-else-if="j.status === JobStatus.Skipped" class="text-caption text-ink-subtle">跳過了</div>
                   <div v-else class="text-caption text-ink-subtle">排隊中</div>
                 </div>
                 <div class="shrink-0">
-                  <span v-if="j.status === 'done'" class="-rotate-6 inline-block rounded-full border-2 border-ok bg-surface px-2 py-0.5 text-caption font-bold text-ok-text">讀好了</span>
-                  <div v-else-if="j.status === 'fail'" class="flex items-center gap-2">
+                  <span v-if="j.status === JobStatus.Done" class="-rotate-6 inline-block rounded-full border-2 border-ok bg-surface px-2 py-0.5 text-caption font-bold text-ok-text">讀好了</span>
+                  <div v-else-if="j.status === JobStatus.Failed" class="flex items-center gap-2">
                     <button type="button" class="rounded-full border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-muted hover:bg-canvas" @click="retry(j)">再試一次</button>
-                    <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold text-ink-subtle hover:bg-canvas" @click="j.status = 'skipped'">跳過</button>
+                    <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold text-ink-subtle hover:bg-canvas" @click="j.status = JobStatus.Skipped">跳過</button>
                     <span class="-rotate-6 rounded-full border-2 border-gap bg-surface px-2 py-0.5 text-caption font-bold text-gap-text">沒讀到</span>
                   </div>
-                  <span v-else-if="j.status === 'run'" class="rounded-full bg-cover-50 px-3 py-1 text-caption font-semibold text-module-700">整理中…</span>
-                  <span v-else-if="j.status === 'wait'" class="rounded-full border border-dashed border-line-strong px-3 py-1 text-caption font-semibold text-ink-subtle">等一下</span>
+                  <span v-else-if="j.status === JobStatus.Running" class="rounded-full bg-cover-50 px-3 py-1 text-caption font-semibold text-module-700">整理中…</span>
+                  <span v-else-if="j.status === JobStatus.Waiting" class="rounded-full border border-dashed border-line-strong px-3 py-1 text-caption font-semibold text-ink-subtle">等一下</span>
                 </div>
               </li>
             </ul>
@@ -541,7 +534,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
           </section>
 
           <!-- ④ 看看結果 -->
-          <section v-else-if="step === 4">
+          <section v-else-if="step === ImportStep.Review">
             <h2 class="text-[26px] font-bold text-ink">
               讀到 <span class="tabular-nums text-module-600">{{ plan.read }}</span> 筆，會加進 <span class="tabular-nums text-module-600">{{ includedNew }}</span> 筆
             </h2>
@@ -557,20 +550,20 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
 
             <div class="mt-8 space-y-6">
               <div v-for="(d, i) in diffs" :key="d.id" class="relative">
-                <span class="absolute -top-2.5 left-12 z-10 h-5 w-14 -rotate-3 rounded-sm" :class="TAPE[i % 4]" aria-hidden="true" />
+                <span class="absolute -top-2.5 left-12 z-10 h-5 w-14 -rotate-3 rounded-sm" :class="getTapeClass(i)" aria-hidden="true" />
                 <div class="overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line">
                   <button
                     :id="`diff-head-${d.id}`"
                     type="button"
                     class="mf-state flex w-full cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-module-500 sm:px-5"
-                    :class="S[d.after.tone].band"
+                    :class="TONE_STYLES[d.after.tone].band"
                     :aria-expanded="openIds.has(d.id)"
                     :aria-controls="`diff-body-${d.id}`"
                     @click="toggleOpen(d.id)"
                   >
-                    <span class="mf-state flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-card" :class="S[d.after.tone].text"><MfIcon :name="d.def.icon" /></span>
+                    <span class="mf-state flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-card" :class="TONE_STYLES[d.after.tone].text"><MfIcon :name="d.def.icon" /></span>
                     <span class="block min-w-0">
-                      <span class="mf-state block text-caption font-semibold tabular-nums" :class="S[d.after.tone].text">No.{{ String(d.def.no).padStart(2, "0") }} · {{ tierName(d.id) }}</span>
+                      <span class="mf-state block text-caption font-semibold tabular-nums" :class="TONE_STYLES[d.after.tone].text">No.{{ String(d.def.no).padStart(2, "0") }} · {{ tierName(d.id) }}</span>
                       <b class="text-base text-ink">{{ d.def.label }}</b>
                     </span>
                     <span class="ml-auto flex items-baseline gap-1.5 text-sm tabular-nums">
@@ -684,11 +677,11 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
 
             <StarHeading align="left" class="mt-10">整本圖鑑</StarHeading>
             <div class="mt-4 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
-              <div v-for="(t, i) in tally" :key="t.tone" class="relative rounded-[20px] bg-surface p-4 pt-5 shadow-card ring-1 ring-line" :class="TILT[i]">
+              <div v-for="(t, i) in tally" :key="t.tone" class="relative rounded-[20px] bg-surface p-4 pt-5 shadow-card ring-1 ring-line" :class="getTiltClass(i)">
                 <span class="inline-block -rotate-6 rounded-full bg-surface px-2 py-0.5 text-caption font-bold" :class="stamp(t.tone)">{{ TONE_WORD[t.tone] }}</span>
                 <div class="mt-3 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">{{ t.a }} →</span> {{ t.b }} <span class="text-sm font-medium text-ink-subtle">張</span></div>
               </div>
-              <div class="relative rounded-[20px] bg-surface p-4 pt-5 shadow-card outline-2 outline-offset-2 outline-dashed outline-src-uncertain ring-1 ring-line" :class="TILT[3]">
+              <div class="relative rounded-[20px] bg-surface p-4 pt-5 shadow-card outline-2 outline-offset-2 outline-dashed outline-src-uncertain ring-1 ring-line" :class="getTiltClass(tally.length)">
                 <span class="inline-block -rotate-6 rounded-full border-2 border-dashed border-src-uncertain bg-surface px-2 py-0.5 text-caption font-bold text-ink-muted">再確認</span>
                 <div class="mt-3 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">{{ recheckCount(beforeDoc) }} →</span> {{ recheckCount(plan.doc) }} <span class="text-sm font-medium text-ink-subtle">張</span></div>
               </div>
@@ -698,12 +691,12 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
               <StarHeading align="left" class="mt-10">要怎麼收進去？</StarHeading>
               <fieldset class="mt-4 grid max-w-3xl gap-4 sm:grid-cols-2">
                 <legend class="sr-only">收進圖鑑的方式</legend>
-                <label class="flex cursor-pointer items-start gap-3 rounded-[20px] bg-surface p-4 shadow-card" :class="mode === 'merge' ? 'ring-2 ring-module-500' : 'ring-1 ring-line'">
-                  <input v-model="mode" type="radio" value="merge" class="mt-0.5 h-4 w-4 accent-cover-600" />
+                <label class="flex cursor-pointer items-start gap-3 rounded-[20px] bg-surface p-4 shadow-card" :class="mode === ImportMode.Merge ? 'ring-2 ring-module-500' : 'ring-1 ring-line'">
+                  <input v-model="mode" type="radio" :value="ImportMode.Merge" class="mt-0.5 h-4 w-4 accent-cover-600" />
                   <span><b class="block text-sm text-ink">加進現有的圖鑑</b><span class="text-caption text-ink-muted">原本的保單都留著，再加上這次的。</span></span>
                 </label>
-                <label class="flex cursor-pointer items-start gap-3 rounded-[20px] bg-surface p-4 shadow-card" :class="mode === 'replace' ? 'ring-2 ring-module-500' : 'ring-1 ring-line'">
-                  <input v-model="mode" type="radio" value="replace" class="mt-0.5 h-4 w-4 accent-cover-600" />
+                <label class="flex cursor-pointer items-start gap-3 rounded-[20px] bg-surface p-4 shadow-card" :class="mode === ImportMode.Replace ? 'ring-2 ring-module-500' : 'ring-1 ring-line'">
+                  <input v-model="mode" type="radio" :value="ImportMode.Replace" class="mt-0.5 h-4 w-4 accent-cover-600" />
                   <span><b class="block text-sm text-ink">整本換成這次的</b><span class="text-caption text-ink-muted">清掉原本的保單，只留這次整理的。</span></span>
                 </label>
               </fieldset>
@@ -718,10 +711,10 @@ const stamp = (tone: Tone) => `mf-state border-2 ${S[tone].stamp} ${S[tone].text
 
     <Transition name="mf-overlay"><ShotViewer v-if="viewing" :src="viewing.url" :name="viewing.name" @close="viewing = null" /></Transition>
 
-    <footer v-if="step > 1" class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-toast backdrop-blur">
+    <footer v-if="step !== ImportStep.Passcode" class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-toast backdrop-blur">
       <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-8 lg:px-10">
         <p class="hidden flex-1 text-caption text-ink-subtle sm:block">{{ footNote }}</p>
-        <button type="button" class="flex-1 rounded-full border border-line-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none" @click="back">{{ step === 2 ? "取消" : "上一步" }}</button>
+        <button type="button" class="flex-1 rounded-full border border-line-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none" @click="back">{{ step === ImportStep.Screenshots ? "取消" : "上一步" }}</button>
         <button
           type="button"
           :disabled="nextDisabled"

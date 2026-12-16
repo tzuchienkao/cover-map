@@ -5,10 +5,11 @@ import { computed, reactive, ref } from "vue";
 import { track } from "../analytics";
 import { AMOUNT_ERROR, parseAmount, useModal } from "../composables/modal";
 import { newId } from "../domain/merge";
-import { blockRules } from "../domain/rules";
+import { blockRules, RuleId } from "../domain/rules";
 import { fmt, TONE_WORD, viewBlock } from "../domain/status";
 import { useCoverStore } from "../stores/cover";
-import { BLOCK_DEFINITIONS, BLOCK_IDS, tierName, type BlockId, type PolicyItem } from "../types/cover";
+import { BLOCK_DEFINITIONS, BLOCK_IDS, tierName, Unit, type BlockId, type PolicyItem } from "../types/cover";
+import { TONE_STYLES } from "./card-styles";
 import MfIcon from "./MfIcon.vue";
 
 const props = defineProps<{ blockId: BlockId }>();
@@ -25,16 +26,11 @@ const view = computed(() => viewBlock(block.value));
 const hits = computed(() => blockRules(block.value));
 const itemHits = computed(() => new Map(hits.value.filter((h) => h.itemId).map((h) => [h.itemId!, h])));
 const recheck = computed(() => hits.value.length > 0);
-const fallbackOnly = computed(() => hits.value.length === 1 && hits.value[0].rule === "C");
+const fallbackOnly = computed(() => hits.value.length === 1 && hits.value[0].rule === RuleId.Fallback);
 
-const STATUS = {
-  ok: { band: "bg-ok-bg", text: "text-ok-text", pill: "border-ok text-ok-text", bar: "bg-ok" },
-  low: { band: "bg-low-bg", text: "text-low-text", pill: "border-low text-low-text", bar: "bg-low" },
-  gap: { band: "bg-gap-bg", text: "text-gap-text", pill: "border-gap text-gap-text", bar: "bg-gap" },
-} as const;
-const s = computed(() => STATUS[view.value.tone]);
+const toneStyle = computed(() => TONE_STYLES[view.value.tone]);
 
-const sumLabel = { "元/日": "現在一天能領", "元/月": "現在每月能領", 萬元: "現在能領" }[def.unit];
+const sumLabel = { [Unit.YuanPerDay]: "現在一天能領", [Unit.YuanPerMonth]: "現在每月能領", [Unit.Wan]: "現在能領" }[def.unit];
 const includedCount = computed(() => block.value.items.filter((i) => i.included).length);
 
 // 輸入中的文字（離開欄位才重新排版）
@@ -140,18 +136,18 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
         tabindex="-1"
         class="pointer-events-auto flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-overlay outline-none sm:max-h-[88vh] sm:max-w-3xl sm:rounded-[28px]"
       >
-        <div class="flex justify-center pt-2.5 transition-colors duration-300 sm:hidden" :class="s.band" aria-hidden="true"><span class="h-1.5 w-10 rounded-full bg-line-strong" /></div>
+        <div class="flex justify-center pt-2.5 transition-colors duration-300 sm:hidden" :class="toneStyle.band" aria-hidden="true"><span class="h-1.5 w-10 rounded-full bg-line-strong" /></div>
 
         <!-- 標題列：沿用卡牌樣子 -->
-        <header class="relative flex items-center gap-4 px-5 pb-4 pt-3 transition-colors duration-300 sm:px-6 sm:pt-5" :class="s.band">
-          <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface shadow-card" :class="s.text" aria-hidden="true">
+        <header class="relative flex items-center gap-4 px-5 pb-4 pt-3 transition-colors duration-300 sm:px-6 sm:pt-5" :class="toneStyle.band">
+          <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface shadow-card" :class="toneStyle.text" aria-hidden="true">
             <MfIcon :name="def.icon" cls="h-7 w-7" />
           </span>
           <div class="min-w-0 flex-1">
-            <div class="text-caption font-semibold" :class="s.text"><span class="tabular-nums">No.{{ String(def.no).padStart(2, "0") }}</span> · {{ tierName(blockId) }}</div>
+            <div class="text-caption font-semibold" :class="toneStyle.text"><span class="tabular-nums">No.{{ String(def.no).padStart(2, "0") }}</span> · {{ tierName(blockId) }}</div>
             <div class="mt-0.5 flex flex-wrap items-center gap-2">
               <h2 id="sheet-title" class="text-xl font-bold text-ink">{{ def.label }}</h2>
-              <span class="-rotate-6 rounded-full border-2 bg-surface px-2 py-0.5 text-xs font-bold" :class="s.pill">{{ TONE_WORD[view.tone] }}</span>
+              <span class="-rotate-6 rounded-full border-2 bg-surface px-2 py-0.5 text-xs font-bold" :class="[toneStyle.border, toneStyle.text]">{{ TONE_WORD[view.tone] }}</span>
               <span v-if="recheck" class="rounded-full border border-dashed border-src-uncertain bg-surface px-2 py-0.5 text-xs font-medium text-ink-muted">? 再確認</span>
               <span v-else-if="block.verified" class="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-src-verified">✓ 確認過</span>
             </div>
@@ -197,9 +193,9 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
             </div>
             <div class="col-span-2 rounded-[20px] bg-canvas p-3.5 sm:col-span-1">
               <div class="text-xs text-ink-subtle">還差多少</div>
-              <div class="mt-1 text-number-md font-bold tabular-nums" :class="s.text">{{ view.gap > 0 ? fmt(view.gap) : "已經夠了" }}</div>
+              <div class="mt-1 text-number-md font-bold tabular-nums" :class="toneStyle.text">{{ view.gap > 0 ? fmt(view.gap) : "已經夠了" }}</div>
               <div class="mt-1 flex items-center gap-2">
-                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><div class="h-full rounded-full transition-all duration-300 ease-standard" :class="s.bar" :style="{ width: `${Math.min(view.pct, 100)}%` }" /></div>
+                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><div class="h-full rounded-full transition-all duration-300 ease-standard" :class="toneStyle.fill" :style="{ width: `${Math.min(view.pct, 100)}%` }" /></div>
                 <span class="text-xs font-semibold tabular-nums text-ink-muted">{{ view.pct }}%</span>
               </div>
             </div>
@@ -274,7 +270,7 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
                     沒算進去：和明細頁重複了 · <button type="button" class="font-semibold text-module-700 hover:underline" @click="toggle(item, true)">還是要算</button>
                   </div>
                   <div v-else-if="item.raw_text" class="mt-0.5 text-xs text-ink-subtle">
-                    截圖寫：「{{ item.raw_text }}」<template v-if="itemHits.get(item.id)?.rule === 'R1'"> → AI 算成 {{ fmt(item.amount) }}</template>
+                    截圖寫：「{{ item.raw_text }}」<template v-if="itemHits.get(item.id)?.rule === RuleId.AmountMismatch"> → AI 算成 {{ fmt(item.amount) }}</template>
                   </div>
                   <p v-if="invalid(item.id)" :id="`amt-err-${item.id}`" class="mt-0.5 text-caption font-semibold text-gap-text">金額{{ AMOUNT_ERROR }}</p>
                   <div v-if="item.source_file" class="mt-0.5 text-caption text-ink-subtle md:hidden">📄 {{ item.source_file }}</div>

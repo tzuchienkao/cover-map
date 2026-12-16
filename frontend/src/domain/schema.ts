@@ -3,7 +3,12 @@
 import {
   BLOCK_DEFINITIONS,
   BLOCK_IDS,
+  DOC_MODULE,
+  DOC_SERIES,
   DOC_VERSION,
+  DocumentMode,
+  ExcludedReason,
+  ScreenshotType,
   createEmptyBlock,
   type BlockId,
   type CoverBlock,
@@ -32,8 +37,8 @@ function toItem(raw: any): PolicyItem {
     verified: raw?.verified === true,
     manual: raw?.manual === true || undefined,
     source_file: str(raw?.source_file) || undefined,
-    screenshot_type: st === "summary" || st === "detail" ? st : undefined,
-    excluded_reason: raw?.excluded_reason === "duplicate_summary" ? "duplicate_summary" : undefined,
+    screenshot_type: st === ScreenshotType.Summary || st === ScreenshotType.Detail ? st : undefined,
+    excluded_reason: raw?.excluded_reason === ExcludedReason.DuplicateSummary ? ExcludedReason.DuplicateSummary : undefined,
   };
 }
 
@@ -54,17 +59,17 @@ function toBlock(id: BlockId, raw: any): CoverBlock {
 export function parseDocument(raw: unknown): CoverMapDocument {
   const r = raw as any;
   if (!r || typeof r !== "object") throw new ImportError("這不是 CoverMap 的備份檔");
-  if (r.series !== "mapfolio" || r.module !== "01-cover") throw new ImportError("這不是 CoverMap 的備份檔");
+  if (r.series !== DOC_SERIES || r.module !== DOC_MODULE) throw new ImportError("這不是 CoverMap 的備份檔");
   if (!Array.isArray(r.blocks)) throw new ImportError("備份檔裡沒有圖鑑資料");
   const major = Number(String(r.version ?? "1").split(".")[0]);
   if (major > Number(DOC_VERSION.split(".")[0])) throw new ImportError("這個備份檔是較新版本做的，請先更新頁面");
 
   const byId = new Map<string, any>(r.blocks.map((b: any) => [b?.id, b]));
   return {
-    series: "mapfolio",
-    module: "01-cover",
+    series: DOC_SERIES,
+    module: DOC_MODULE,
     version: DOC_VERSION,
-    mode: r.mode === "demo" ? "demo" : "mine",
+    mode: r.mode === DocumentMode.Demo ? DocumentMode.Demo : DocumentMode.Mine,
     updated_at: str(r.updated_at) || new Date().toISOString(),
     blocks: BLOCK_IDS.map((id) => toBlock(id, byId.get(id))),
     parsed_files: Array.isArray(r.parsed_files)

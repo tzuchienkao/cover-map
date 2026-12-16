@@ -2,43 +2,47 @@
 // P-1 首次進入：只在沒有自己的資料時出現（有資料由 router 直接轉到圖鑑，OQ1）
 import { ref } from "vue";
 import { analytics, track } from "../analytics";
+import { PYRAMID_LAYOUT } from "../components/card-styles";
 import CoverCard from "../components/CoverCard.vue";
 import MfFooter from "../components/MfFooter.vue";
 import MfHeader from "../components/MfHeader.vue";
 import ProgressSlots from "../components/ProgressSlots.vue";
 import StarHeading from "../components/StarHeading.vue";
-import { BLOCK_DEFINITIONS as D, BLOCK_IDS, type BlockId } from "../types/cover";
+import type { IconName } from "../components/icons";
+import { DEMO_ROUTE, RoutePath } from "../constants/routes";
+import { Tone } from "../domain/status";
+import { BLOCK_DEFINITIONS, BLOCK_IDS, PyramidTier, type BlockId } from "../types/cover";
 
-type Preview = { id: BlockId; value?: string; tone: "ok" | "low" | "gap"; level?: number; recheck?: boolean };
-const no = (id: BlockId) => `No.${String(D[id].no).padStart(2, "0")}`;
+type Preview = { id: BlockId; value?: string; tone: Tone; level?: number; recheck?: boolean };
+const no = (id: BlockId) => `No.${String(BLOCK_DEFINITIONS[id].no).padStart(2, "0")}`;
 
 // 示意：已收集長照、醫療、住院，其他是空卡位，重大傷病正要放進來（數字與範例一致）
 const rows: { width: string; cols: string; cards: Preview[] }[] = [
-  { width: "w-[34%] sm:w-1/4", cols: "grid-cols-1", cards: [{ id: "long_term_care", value: "1.2 萬/月", tone: "low", level: 1 }] },
-  { width: "w-[68%] sm:w-1/2", cols: "grid-cols-2", cards: [{ id: "critical_illness", tone: "gap" }, { id: "cancer", tone: "gap" }] },
+  { ...PYRAMID_LAYOUT[PyramidTier.Top], cards: [{ id: "long_term_care", value: "1.2 萬/月", tone: Tone.Low, level: 1 }] },
+  { ...PYRAMID_LAYOUT[PyramidTier.Mid], cards: [{ id: "critical_illness", tone: Tone.Gap }, { id: "cancer", tone: Tone.Gap }] },
   {
-    width: "w-full",
-    cols: "grid-cols-2 max-sm:gap-y-6 sm:grid-cols-4",
+    ...PYRAMID_LAYOUT[PyramidTier.Base],
     cards: [
-      { id: "medical_expense", value: "30 萬", tone: "ok", level: 3 },
-      { id: "hospital_daily", value: "2,000/日", tone: "low", level: 2, recheck: true },
-      { id: "accident_medical", tone: "gap" },
-      { id: "accident_disability", tone: "gap" },
+      { id: "medical_expense", value: "30 萬", tone: Tone.Ok, level: 3 },
+      { id: "hospital_daily", value: "2,000/日", tone: Tone.Low, level: 2, recheck: true },
+      { id: "accident_medical", tone: Tone.Gap },
+      { id: "accident_disability", tone: Tone.Gap },
     ],
   },
 ];
 const total = BLOCK_IDS.length;
-const collected = rows.flatMap((r) => r.cards).filter((c) => c.tone !== "gap").map((c) => c.id);
-const missingNos = BLOCK_IDS.filter((id) => !collected.includes(id)).map((id) => D[id].no);
+const collected = rows.flatMap((r) => r.cards).filter((c) => c.tone !== Tone.Gap).map((c) => c.id);
+const missingNos = BLOCK_IDS.filter((id) => !collected.includes(id)).map((id) => BLOCK_DEFINITIONS[id].no);
 
+type InfoCard = { icon: IconName; title: string; desc: string };
 const privacyEl = ref<HTMLElement | null>(null);
 
-const steps = [
+const steps: InfoCard[] = [
   { icon: "phone", title: "截圖保單", desc: "打開保險 App 或保險存摺，截下保單頁面，幾張都可以。記得先把個資遮起來。" },
   { icon: "spark", title: "AI 幫你分類", desc: `自動整理成 ${total} 張卡片。看不太準的，會圈起來請你再確認。` },
   { icon: "book", title: "收集成圖鑑", desc: "夠了、有點少、還缺，一看就懂。點卡片就能修改。" },
 ];
-const privacy = [
+const privacy: InfoCard[] = [
   { icon: "lock", title: "只存在你的裝置", desc: "資料放在這台裝置的瀏覽器裡，不用註冊，我們也沒有資料庫。" },
   { icon: "image", title: "截圖不留存", desc: "截圖只在 AI 整理時送出一次，整理完就不會保存。" },
   { icon: "trash", title: "想刪就刪", desc: "可以隨時匯出備份，或一鍵清除全部資料。" },
@@ -67,8 +71,8 @@ const privacy = [
               </div>
               <p class="mt-6 max-w-md text-sm leading-relaxed text-ink-muted">這一版只看<b class="text-ink">商業保險</b>，也就是跟保險公司買的保單。<span class="inline-block">勞保、健保、車險、火險先不用放。</span></p>
               <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <RouterLink :to="{ path: '/collection', query: { demo: null } }" @click="track('demo_start', { entry: 'landing' })" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">先看看範例 <span aria-hidden="true">→</span></RouterLink>
-                <RouterLink to="/add" @click="track('add_click', { entry: 'landing' })" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink">直接整理我的保單</RouterLink>
+                <RouterLink :to="DEMO_ROUTE" @click="track('demo_start', { entry: 'landing' })" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">先看看範例 <span aria-hidden="true">→</span></RouterLink>
+                <RouterLink :to="RoutePath.AddPolicy" @click="track('add_click', { entry: 'landing' })" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink">直接整理我的保單</RouterLink>
               </div>
               <p class="mt-3 text-caption text-ink-subtle">範例用的是假資料，隨便點都沒關係。AI 整理保單需要通關密碼。</p>
             </div>
@@ -81,10 +85,10 @@ const privacy = [
                       v-for="c in r.cards"
                       :key="c.id"
                       :label="no(c.id)"
-                      :title="D[c.id].label"
-                      :desc="D[c.id].desc"
-                      :icon="D[c.id].icon"
-                      :seed="D[c.id].no"
+                      :title="BLOCK_DEFINITIONS[c.id].label"
+                      :desc="BLOCK_DEFINITIONS[c.id].desc"
+                      :icon="BLOCK_DEFINITIONS[c.id].icon"
+                      :seed="BLOCK_DEFINITIONS[c.id].no"
                       :tone="c.tone"
                       :value="c.value"
                       :level="c.level"
@@ -96,7 +100,7 @@ const privacy = [
               </div>
               <!-- 正要放進來的卡 -->
               <div class="absolute -right-1 -top-2 w-28 rotate-[8deg] drop-shadow-xl sm:-right-4 sm:-top-8 sm:w-44">
-                <CoverCard :label="no('critical_illness')" :title="D.critical_illness.label" :desc="D.critical_illness.desc" :icon="D.critical_illness.icon" :seed="0" tone="low" value="30 萬" :level="1" :interactive="false" />
+                <CoverCard :label="no('critical_illness')" :title="BLOCK_DEFINITIONS.critical_illness.label" :desc="BLOCK_DEFINITIONS.critical_illness.desc" :icon="BLOCK_DEFINITIONS.critical_illness.icon" :seed="0" :tone="Tone.Low" value="30 萬" :level="1" :interactive="false" />
               </div>
             </div>
           </div>

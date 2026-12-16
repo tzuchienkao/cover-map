@@ -1,7 +1,8 @@
 // GA4 使用統計。只記「做了什麼操作」，不含任何保單內容（事件清單見 events.ts）。
 // 沒有設定 VITE_GA_ID 時完全不動作：不載入 gtag.js、不送事件、不顯示相關介面。
 import { reactive, readonly } from "vue";
-import { CONSENT_KEY, loadConsent, parseConsent, saveConsent, type Consent } from "./consent";
+import { StorageKey } from "../constants/storage";
+import { loadConsent, parseConsent, saveConsent, type Consent } from "./consent";
 import { EVENT_TIER, type EventName, type EventParams } from "./events";
 import { cleanReferrer, pageParams, virtualPath, type VirtualPath } from "./page";
 
@@ -90,7 +91,7 @@ export function createAnalytics(opts: { id?: string; debug?: boolean }) {
       if (!consent.visit) stop();
       // 在別的分頁改了選擇，這個分頁也要跟上
       window.addEventListener("storage", (e) => {
-        if (e.key === CONSENT_KEY || e.key === null) apply(parseConsent(e.key === null ? null : e.newValue));
+        if (e.key === StorageKey.AnalyticsConsent || e.key === null) apply(parseConsent(e.key === null ? null : e.newValue));
       });
     },
 

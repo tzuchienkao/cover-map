@@ -4,9 +4,13 @@
 import { computed, nextTick, onMounted, ref } from "vue";
 import { analytics, track } from "../analytics";
 import { useModal } from "../composables/modal";
+import { PRIVACY_DISCLAIMER } from "../constants/content";
+import { BYTES_PER_KB, BYTES_PER_MB, DOWNLOAD_URL_TTL_MS, MAX_BACKUP_BYTES, STORAGE_QUOTA_MB } from "../constants/limits";
+import { OverlayValue } from "../constants/routes";
+import { StorageKey } from "../constants/storage";
 import { ImportError } from "../domain/schema";
 import { summarize } from "../domain/status";
-import { STORAGE_KEY, useCoverStore } from "../stores/cover";
+import { useCoverStore } from "../stores/cover";
 import { BLOCK_DEFINITIONS, type CoverMapDocument } from "../types/cover";
 import ClearConfirmDialog from "./ClearConfirmDialog.vue";
 import MfIcon from "./MfIcon.vue";
@@ -30,10 +34,9 @@ const shortDate = (iso: string) => fmtDate(iso, false).slice(5);
 
 const usedBytes = computed(() => {
   void state.savedAt;
-  return new Blob([localStorage.getItem(STORAGE_KEY) ?? ""]).size;
+  return new Blob([localStorage.getItem(StorageKey.CoverDocument) ?? ""]).size;
 });
-const QUOTA = 5 * 1024 * 1024;
-const usedLabel = computed(() => `${(usedBytes.value / 1024 / 1024).toFixed(usedBytes.value < 100 * 1024 ? 2 : 1)} / 5 MB`);
+const usedLabel = computed(() => `${(usedBytes.value / BYTES_PER_MB).toFixed(usedBytes.value < 100 * BYTES_PER_KB ? 2 : 1)} / ${STORAGE_QUOTA_MB} MB`);
 
 const saveNote = computed(() => {
   if (mineIsEmpty.value) return "還沒有自己的資料";
@@ -51,7 +54,7 @@ function download(trigger: "manual" | "before_clear" = "manual") {
   a.href = url;
   a.download = filename;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_TTL_MS);
 }
 
 // ③ 還原
@@ -74,7 +77,7 @@ async function readFile(file: File | undefined) {
   importError.value = null;
   pending.value = null;
   try {
-    if (file.size > 2 * 1024 * 1024) throw new ImportError("檔案太大了，這不像是 CoverMap 的備份檔");
+    if (file.size > MAX_BACKUP_BYTES) throw new ImportError("檔案太大了，這不像是 CoverMap 的備份檔");
     const doc = store.parseBackup(await file.text());
     pending.value = { name: file.name, doc };
   } catch (e) {
@@ -124,8 +127,8 @@ function answer(data: "granted" | "denied") {
 }
 
 onMounted(async () => {
-  track("data_open", { entry: props.initial === "restore" ? "restore" : "menu" });
-  if (props.initial === "restore") {
+  track("data_open", { entry: props.initial === OverlayValue.Restore ? "restore" : "menu" });
+  if (props.initial === OverlayValue.Restore) {
     await nextTick();
     restoreSection.value?.scrollIntoView({ block: "start" });
   }
@@ -187,7 +190,7 @@ onMounted(async () => {
               <dt class="text-ink-subtle">用了多少空間</dt>
               <dd>
                 <div class="flex items-center gap-2">
-                  <div class="h-2 flex-1 overflow-hidden rounded-full bg-canvas"><div class="h-full rounded-full bg-module-500" :style="{ width: `${Math.max(1, Math.min(100, (usedBytes / QUOTA) * 100))}%` }" /></div>
+                  <div class="h-2 flex-1 overflow-hidden rounded-full bg-canvas"><div class="h-full rounded-full bg-module-500" :style="{ width: `${Math.max(1, Math.min(100, (usedBytes / (STORAGE_QUOTA_MB * BYTES_PER_MB)) * 100))}%` }" /></div>
                   <span class="text-caption tabular-nums text-ink-subtle">{{ usedLabel }}</span>
                 </div>
               </dd>
@@ -292,7 +295,7 @@ onMounted(async () => {
           </div>
         </section>
 
-        <p class="text-caption text-ink-subtle">機敏資料需由使用者自行遮蔽，本介面不提供塗抹工具，亦不承擔遮蔽責任。</p>
+        <p class="text-caption text-ink-subtle">{{ PRIVACY_DISCLAIMER }}</p>
       </div>
     </aside>
 

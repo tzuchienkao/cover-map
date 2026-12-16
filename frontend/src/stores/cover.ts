@@ -2,21 +2,20 @@
 // 範例模式不寫入 localStorage，關掉範例就回到使用者自己的資料。
 
 import { computed, reactive, watch } from "vue";
+import { AUTO_SAVE_DELAY_MS } from "../constants/limits";
+import { StorageKey } from "../constants/storage";
 import { applyImport, type ImportMode, type ItemEdit, type ParsedFileResult } from "../domain/merge";
 import { createSampleDocument } from "../domain/sample";
 import { ImportError, parseDocument } from "../domain/schema";
 import { summarize } from "../domain/status";
-import { createEmptyDocument, type BlockId, type CoverMapDocument } from "../types/cover";
-
-export const STORAGE_KEY = "mapfolio:cover:v1";
-const SAVE_DELAY = 300;
+import { createEmptyDocument, DocumentMode, type BlockId, type CoverMapDocument } from "../types/cover";
 
 function loadSaved(): CoverMapDocument | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(StorageKey.CoverDocument);
     if (!raw) return null;
     const doc = parseDocument(JSON.parse(raw));
-    return doc.mode === "mine" ? doc : null;
+    return doc.mode === DocumentMode.Mine ? doc : null;
   } catch {
     return null;
   }
@@ -26,7 +25,7 @@ const saved = loadSaved();
 
 const state = reactive({
   /** 使用者自己的圖鑑（可能是空的） */
-  mine: saved ?? createEmptyDocument("mine"),
+  mine: saved ?? createEmptyDocument(DocumentMode.Mine),
   hasSaved: saved !== null,
   /** 正在看範例時的範例文件 */
   demo: null as CoverMapDocument | null,
@@ -44,7 +43,7 @@ function persistNow() {
   timer = undefined;
   try {
     state.mine.updated_at = new Date().toISOString();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.mine));
+    localStorage.setItem(StorageKey.CoverDocument, JSON.stringify(state.mine));
     state.hasSaved = true;
     state.savedAt = new Date();
     state.saveError = false;
@@ -61,7 +60,7 @@ watch(
       skipNextSave = false;
       return;
     }
-    timer = setTimeout(persistNow, SAVE_DELAY);
+    timer = setTimeout(persistNow, AUTO_SAVE_DELAY_MS);
   },
   { deep: true },
 );
@@ -104,7 +103,7 @@ export function useCoverStore() {
     commitImport(next: CoverMapDocument, touched: BlockId[] = []) {
       state.recentlyUpdated = touched;
       state.demo = null;
-      state.mine = { ...next, mode: "mine" };
+      state.mine = { ...next, mode: DocumentMode.Mine };
       persistNow();
     },
     /** 一律以使用者自己的圖鑑為基礎（看範例時也是），範例不會被收進去 */
@@ -126,7 +125,7 @@ export function useCoverStore() {
     },
     replaceWith(next: CoverMapDocument) {
       state.demo = null;
-      state.mine = { ...next, mode: "mine" };
+      state.mine = { ...next, mode: DocumentMode.Mine };
       persistNow();
     },
 
@@ -144,8 +143,8 @@ export function useCoverStore() {
       timer = undefined;
       skipNextSave = true;
       state.demo = null;
-      state.mine = createEmptyDocument("mine");
-      localStorage.removeItem(STORAGE_KEY);
+      state.mine = createEmptyDocument(DocumentMode.Mine);
+      localStorage.removeItem(StorageKey.CoverDocument);
       state.hasSaved = false;
       state.savedAt = null;
     },

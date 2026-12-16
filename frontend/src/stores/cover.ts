@@ -1,7 +1,7 @@
 // 圖鑑狀態：記憶體裡的響應式文件是畫面唯一的來源；localStorage 只負責保存。
 // 範例模式不寫入 localStorage，關掉範例就回到使用者自己的資料。
 
-import { computed, reactive, watch } from "vue";
+import { computed, reactive, toRaw, watch } from "vue";
 import { AUTO_SAVE_DELAY_MS } from "../constants/limits";
 import { StorageKey } from "../constants/storage";
 import { applyImport, type ImportMode, type ItemEdit, type ParsedFileResult } from "../domain/merge";
@@ -44,7 +44,8 @@ function persistNow() {
   clearTimeout(timer);
   timer = undefined;
   try {
-    state.mine.updated_at = new Date().toISOString();
+    // 用 toRaw 避開響應式：直接寫 state.mine 會觸發下面的 watch，變成存檔後又排一次存檔
+    toRaw(state.mine).updated_at = new Date().toISOString();
     localStorage.setItem(StorageKey.CoverDocument, JSON.stringify(state.mine));
     state.hasSaved = true;
     state.savedAt = new Date();

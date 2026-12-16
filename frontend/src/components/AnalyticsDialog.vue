@@ -34,14 +34,14 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           <input type="checkbox" role="switch" :checked="consent.visit" class="mt-0.5 h-4 w-4 shrink-0 accent-cover-600" @change="analytics.setConsent({ visit: checked($event) })" />
           <span>
             <b class="block text-ink">瀏覽與範例</b>
-            <span class="text-caption text-ink-muted">看了哪些頁面、在範例裡點了哪張卡。關掉就完全不送任何統計。</span>
+            <span class="text-caption text-ink-muted">看了哪些頁面、在範例裡點了哪張卡片。關掉就完全不送任何統計。</span>
           </span>
         </label>
         <label class="flex items-start gap-3 rounded-2xl bg-canvas px-4 py-3" :class="consent.visit ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'">
           <input type="checkbox" role="switch" :checked="consent.visit && consent.data === 'granted'" :disabled="!consent.visit" class="mt-0.5 h-4 w-4 shrink-0 accent-cover-600" @change="analytics.setConsent({ data: checked($event) ? 'granted' : 'denied' })" />
           <span>
             <b class="block text-ink">資料管理功能</b>
-            <span class="text-caption text-ink-muted">有沒有用到備份、還原、清空和編輯。不會記是哪一張卡。</span>
+            <span class="text-caption text-ink-muted">有沒有用到備份、還原、清空和編輯。不會記是哪一張卡片。</span>
           </span>
         </label>
         <p class="text-caption text-ink-subtle">改了馬上生效，選擇只記在這個瀏覽器。</p>

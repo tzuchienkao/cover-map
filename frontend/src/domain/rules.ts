@@ -12,7 +12,7 @@ export interface RuleHit {
   message: string;
 }
 
-export const FALLBACK_MESSAGE = "AI 對這張卡有些地方不太確定，請打開原始截圖看一下每一筆金額。";
+export const FALLBACK_MESSAGE = "AI 對這張卡片有些地方不太確定，請打開原始截圖看一下每一筆金額。";
 
 interface NumberToken {
   text: string;

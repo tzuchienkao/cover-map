@@ -211,7 +211,7 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
               <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-canvas text-sm font-bold text-ink-muted" aria-hidden="true">?</span>
               <div class="min-w-0 text-sm text-ink-muted">
                 <template v-if="fallbackOnly">
-                  <b class="text-ink">這張卡要再確認一下</b>
+                  <b class="text-ink">這張卡片要再確認一下</b>
                   <p class="mt-1">{{ hits[0].message }}</p>
                 </template>
                 <template v-else>
@@ -229,13 +229,13 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
           <!-- 明細 -->
           <div>
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 class="text-sm font-bold text-ink">這張卡裡的保單 <span class="font-medium text-ink-subtle">（{{ block.items.length }}）</span></h3>
+              <h3 class="text-sm font-bold text-ink">這張卡片裡的保單 <span class="font-medium text-ink-subtle">（{{ block.items.length }}）</span></h3>
               <span class="text-caption text-ink-subtle">沒勾的不會算進去</span>
             </div>
 
             <div v-if="block.items.length" class="mt-2 overflow-hidden rounded-[20px] border border-line">
               <div class="hidden grid-cols-[24px_minmax(0,1fr)_112px_120px_150px] gap-3 border-b border-line bg-canvas px-4 py-2 text-caption font-semibold text-ink-subtle md:grid">
-                <span>算</span><span>保單 ／ 截圖上的文字</span><span class="text-right">金額</span><span>來自</span><span>放在哪張卡</span>
+                <span>算</span><span>保單 ／ 截圖上的文字</span><span class="text-right">金額</span><span>來自</span><span>放在哪張卡片</span>
               </div>
 
               <div
@@ -298,7 +298,7 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
                   />
                   <span class="hidden break-all text-xs leading-snug text-ink-subtle md:block">{{ item.source_file ? `📄 ${item.source_file}` : "自己輸入" }}</span>
                   <select
-                    :aria-label="`${label(item)} 放在哪張卡`"
+                    :aria-label="`${label(item)} 放在哪張卡片`"
                     :value="blockId"
                     class="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 text-xs text-ink-muted outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100"
                     @change="moveTo(item, ($event.target as HTMLSelectElement).value)"
@@ -308,7 +308,7 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
                 </div>
               </div>
             </div>
-            <p v-else class="mt-2 rounded-[20px] border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-subtle">這張卡還沒有保單。可以用「加入保單」讓 AI 整理，或在下面自己加一筆。</p>
+            <p v-else class="mt-2 rounded-[20px] border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-subtle">這張卡片還沒有保單。可以用「加入保單」讓 AI 整理，或在下面自己加一筆。</p>
             <p v-if="block.items.some((i) => i.source_file)" class="mt-2 text-caption text-ink-subtle">我們只記下截圖檔名，不會保存截圖；要對照時請打開你裝置上的原圖。</p>
           </div>
 
@@ -318,7 +318,7 @@ const label = (i: PolicyItem) => (i.company ? `${i.company} · ${i.name}` : i.na
               <svg viewBox="0 0 20 20" class="h-4 w-4 transition group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
               自己加一筆
             </summary>
-            <p class="px-4 pb-3 text-caption text-ink-muted">這裡只放商業保險，勞保、健保先不用填。</p>
+            <p class="px-4 pb-3 text-caption text-ink-muted">這裡只放商業保險，勞保、健保、車險、火險先不用填。</p>
             <form class="grid grid-cols-1 gap-2 px-4 pb-4 sm:grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_112px_auto]" @submit.prevent="addManual">
               <input v-model="manual.company" type="text" placeholder="保險公司" aria-label="保險公司" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
               <input v-model="manual.name" type="text" placeholder="險種名稱" aria-label="險種名稱" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />

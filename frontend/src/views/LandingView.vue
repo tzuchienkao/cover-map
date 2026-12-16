@@ -6,6 +6,7 @@ import { PYRAMID_LAYOUT } from "../components/card-styles";
 import CoverCard from "../components/CoverCard.vue";
 import MfFooter from "../components/MfFooter.vue";
 import MfHeader from "../components/MfHeader.vue";
+import PrimaryButton from "../components/PrimaryButton.vue";
 import ProgressSlots from "../components/ProgressSlots.vue";
 import StarHeading from "../components/StarHeading.vue";
 import type { IconName } from "../components/icons";
@@ -71,7 +72,7 @@ const privacy: InfoCard[] = [
               </div>
               <p class="mt-6 max-w-md text-sm leading-relaxed text-ink-muted">這一版只看<b class="text-ink">商業保險</b>，也就是跟保險公司買的保單。<span class="inline-block">勞保、健保、車險、火險先不用放。</span></p>
               <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <RouterLink :to="DEMO_ROUTE" @click="track('demo_start', { entry: 'landing' })" class="inline-flex items-center justify-center gap-2 rounded-full bg-module-600 px-7 py-3.5 text-base font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">先看看範例 <span aria-hidden="true">→</span></RouterLink>
+                <PrimaryButton large :to="DEMO_ROUTE" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 transition duration-200 ease-standard" @click="track('demo_start', { entry: 'landing' })">先看看範例 <span aria-hidden="true">→</span></PrimaryButton>
                 <RouterLink :to="RoutePath.AddPolicy" @click="track('add_click', { entry: 'landing' })" class="inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink">直接整理我的保單</RouterLink>
               </div>
               <p class="mt-3 text-caption text-ink-subtle">範例用的是假資料，隨便點都沒關係。AI 整理保單需要通關密碼。</p>

@@ -4,16 +4,20 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { parseScreenshot, passcodeStore, verifyPasscode, WorkerError, WorkerErrorKind } from "../api/worker";
-import { getTapeClass, getTiltClass, TONE_STYLES } from "../components/card-styles";
+import { getTapeColor, getTiltClass, TONE_STYLES } from "../components/card-styles";
+import AmountError from "../components/AmountError.vue";
+import AmountInput from "../components/AmountInput.vue";
 import CoverCard from "../components/CoverCard.vue";
 import MfIcon from "../components/MfIcon.vue";
+import PaperTape from "../components/PaperTape.vue";
+import PrimaryButton from "../components/PrimaryButton.vue";
 import ProgressSlots from "../components/ProgressSlots.vue";
+import StampBadge from "../components/StampBadge.vue";
 import StarHeading from "../components/StarHeading.vue";
 import { OWNER_CONTACT_URL, PRIVACY_DISCLAIMER } from "../constants/content";
 import { MAX_SCREENSHOT_COUNT } from "../constants/limits";
 import { DEMO_ROUTE, RoutePath } from "../constants/routes";
 import { useAmountDrafts } from "../composables/amount-drafts";
-import { AMOUNT_ERROR } from "../domain/amount";
 import { createCardViewModel, formatCardNumber } from "../domain/card-view-model";
 import { IMPORT_STEPS, ImportStep, JobStatus, type ScreenshotJob } from "../domain/import-flow";
 import { ImportMode, newId, type ItemEdit } from "../domain/merge";
@@ -217,15 +221,7 @@ const recheckItems = computed(() => diffs.value.reduce((n, d) => n + d.items.fil
 function toggleItem(item: PolicyItem, on: boolean) {
   edit(item.id, { included: on });
 }
-// 改了金額就算核對過
 const drafts = useAmountDrafts();
-function onAmountInput(item: PolicyItem, text: string) {
-  const amount = drafts.update(item.id, text);
-  if (amount !== null) edit(item.id, { amount });
-}
-function onAmountChange(item: PolicyItem) {
-  if (drafts.commit(item.id)) edit(item.id, { verified: true });
-}
 
 // 看截圖：縮圖還在這次操作的記憶體裡，收進圖鑑後就不會保存
 const itemShot = computed(() => {
@@ -296,8 +292,6 @@ function back() {
     step.value = ImportStep.Screenshots;
   } else step.value = step.value === ImportStep.Confirm ? ImportStep.Review : ImportStep.Parsing;
 }
-
-const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${TONE_STYLES[tone].text}`;
 </script>
 
 <template>
@@ -335,7 +329,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
           <Transition name="mf-step" mode="out-in" @after-leave="toTop">
           <section v-if="step === ImportStep.Passcode">
             <form class="relative mx-auto max-w-md -rotate-[0.5deg] rounded-[20px] bg-surface shadow-card ring-1 ring-line" @submit.prevent="submitPasscode">
-              <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
+              <PaperTape color="star" />
               <div class="flex h-24 items-center justify-center rounded-t-[20px] bg-cover-50">
                 <span class="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-module-600 shadow-card"><MfIcon name="lock" /></span>
               </div>
@@ -364,9 +358,9 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                 <p v-else-if="passError === WorkerErrorKind.Locked" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-gap-text">密碼錯太多次了，請過 10 分鐘再試。</p>
                 <p v-else-if="passError === WorkerErrorKind.Service" id="pc-msg" role="alert" class="mt-2 text-sm font-semibold text-low-text">現在連不上 AI 服務，請稍後再試一次。</p>
                 <p v-else id="pc-msg" class="mt-2 text-caption text-ink-subtle">只記在這個分頁，關掉就會清除。</p>
-                <button type="submit" :disabled="!passcode.trim() || verifying" class="mt-6 w-full rounded-full bg-module-600 px-4 py-3 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none">
+                <PrimaryButton type="submit" :disabled="!passcode.trim() || verifying" class="mt-6 w-full px-4 py-3 transition duration-200 ease-standard">
                   {{ verifying ? "確認中…" : "確認，下一步" }}
-                </button>
+                </PrimaryButton>
                 <p class="mt-5 border-t border-dashed border-line-strong pt-4 text-center text-sm text-ink-muted">
                   沒有通關密碼？<RouterLink :to="DEMO_ROUTE" class="font-semibold text-module-700 hover:underline">先看看範例</RouterLink>，或
                   <RouterLink :to="RoutePath.Collection" class="font-semibold text-module-700 hover:underline">自己輸入金額</RouterLink>
@@ -383,7 +377,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
             <p class="mt-1 text-sm text-ink-muted">放跟<b class="text-ink">保險公司</b>買的保單就好，公司幫你保的團保也可以。勞保、健保、車險、火險先不用放。</p>
 
             <div class="relative mt-8 rounded-[20px] bg-surface p-5 shadow-card ring-1 ring-line sm:p-6">
-              <span class="absolute -top-2.5 left-10 h-5 w-16 -rotate-3 rounded-sm bg-low-line/90" aria-hidden="true" />
+              <PaperTape color="low" placement="left" size="wide" />
               <div class="flex items-start gap-4">
                 <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-low-bg text-lg font-bold text-low-text" aria-hidden="true">!</span>
                 <div class="min-w-0 text-sm text-ink">
@@ -423,10 +417,10 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
               </h3>
               <ul class="mt-4 grid grid-cols-3 gap-4 sm:grid-cols-6 lg:grid-cols-7">
                 <li v-for="(j, i) in jobs" :key="j.id" class="relative rounded-2xl bg-surface p-1.5 pb-0 shadow-card ring-1 ring-line" :class="[getTiltClass(i), j.parsedBefore && 'opacity-70']">
-                  <span class="absolute -top-2 left-1/2 z-10 h-4 w-10 -translate-x-1/2 -rotate-3 rounded-sm" :class="getTapeClass(i)" aria-hidden="true" />
+                  <PaperTape :color="getTapeColor(i)" size="small" />
                   <img :src="j.url" alt="" class="aspect-[4/5] w-full rounded-xl bg-canvas object-cover object-top" />
                   <div class="truncate px-1 py-1.5 text-caption leading-snug text-ink-muted sm:overflow-visible sm:whitespace-normal sm:break-all">{{ j.name }}</div>
-                  <span v-if="j.parsedBefore" class="absolute bottom-7 left-1/2 -translate-x-1/2 -rotate-12 whitespace-nowrap rounded-full border-2 border-ink-muted bg-surface px-2 py-0.5 text-caption font-bold text-ink-muted">解析過</span>
+                  <StampBadge v-if="j.parsedBefore" color="muted" class="absolute bottom-7 left-1/2 -translate-x-1/2 -rotate-12 whitespace-nowrap">解析過</StampBadge>
                   <button type="button" class="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 text-xs text-ink-muted shadow-card" :aria-label="`拿掉 ${j.name}`" @click="removeJob(j)">✕</button>
                 </li>
                 <li v-if="jobs.length < MAX_SCREENSHOT_COUNT">
@@ -461,7 +455,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
 
             <!-- P-6B 服務層失敗 -->
             <div v-if="serviceDown" role="alert" class="relative mt-8 rounded-[20px] bg-surface shadow-card ring-1 ring-line">
-              <span class="absolute -top-2.5 left-10 z-10 h-5 w-14 -rotate-3 rounded-sm bg-cover-200/80" aria-hidden="true" />
+              <PaperTape color="cover" placement="left" />
               <div class="flex items-center gap-4 rounded-t-[20px] bg-low-bg px-5 py-4">
                 <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-xl font-bold text-low-text shadow-card">!</span>
                 <div class="min-w-0">
@@ -473,7 +467,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                 <p class="flex items-start gap-2 rounded-2xl bg-ok-bg px-3 py-2.5 text-ok-text"><span class="font-bold">✓</span><span>還沒整理的截圖都沒有送出，<b>你的圖鑑也沒有任何變動</b>。</span></p>
                 <div class="mt-4 flex flex-wrap gap-2">
                   <RouterLink :to="RoutePath.Collection" class="rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas">改成自己輸入</RouterLink>
-                  <button type="button" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card hover:bg-module-700" @click="runQueue">再試一次</button>
+                  <PrimaryButton class="px-5 py-2" @click="runQueue">再試一次</PrimaryButton>
                 </div>
               </div>
             </div>
@@ -497,11 +491,11 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                   <div v-else class="text-caption text-ink-subtle">排隊中</div>
                 </div>
                 <div class="shrink-0">
-                  <span v-if="j.status === JobStatus.Done" class="-rotate-6 inline-block rounded-full border-2 border-ok bg-surface px-2 py-0.5 text-caption font-bold text-ok-text">讀好了</span>
+                  <StampBadge v-if="j.status === JobStatus.Done" color="ok" class="inline-block -rotate-6">讀好了</StampBadge>
                   <div v-else-if="j.status === JobStatus.Failed" class="flex items-center gap-2">
                     <button type="button" class="rounded-full border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-muted hover:bg-canvas" @click="retry(j)">再試一次</button>
                     <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold text-ink-subtle hover:bg-canvas" @click="j.status = JobStatus.Skipped">跳過</button>
-                    <span class="-rotate-6 rounded-full border-2 border-gap bg-surface px-2 py-0.5 text-caption font-bold text-gap-text">沒讀到</span>
+                    <StampBadge color="gap" class="-rotate-6">沒讀到</StampBadge>
                   </div>
                   <span v-else-if="j.status === JobStatus.Running" class="rounded-full bg-cover-50 px-3 py-1 text-caption font-semibold text-module-700">整理中…</span>
                   <span v-else-if="j.status === JobStatus.Waiting" class="rounded-full border border-dashed border-line-strong px-3 py-1 text-caption font-semibold text-ink-subtle">等一下</span>
@@ -531,7 +525,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
 
             <div class="mt-8 space-y-6">
               <div v-for="(d, i) in diffs" :key="d.id" class="relative">
-                <span class="absolute -top-2.5 left-12 z-10 h-5 w-14 -rotate-3 rounded-sm" :class="getTapeClass(i)" aria-hidden="true" />
+                <PaperTape :color="getTapeColor(i)" placement="inset" />
                 <div class="overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line">
                   <button
                     :id="`diff-head-${d.id}`"
@@ -552,9 +546,9 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                       <b class="text-lg text-ink">{{ shortVal(d.after.current, d.def.unit) }}</b><span class="text-caption text-ink-subtle">{{ unitShort(d.def.unit) }}</span>
                     </span>
                     <span class="flex items-center gap-1.5">
-                      <span class="inline-block rounded-full bg-surface px-2 py-0.5 text-caption font-bold opacity-50" :class="stamp(d.before.tone)">{{ TONE_WORD[d.before.tone] }}</span>
+                      <StampBadge :color="d.before.tone" class="mf-state inline-block opacity-50">{{ TONE_WORD[d.before.tone] }}</StampBadge>
                       <span class="text-ink-subtle" aria-hidden="true">→</span>
-                      <span class="inline-block -rotate-6 rounded-full bg-surface px-2 py-0.5 text-caption font-bold shadow-card" :class="stamp(d.after.tone)">{{ TONE_WORD[d.after.tone] }}</span>
+                      <StampBadge :color="d.after.tone" class="mf-state inline-block -rotate-6 shadow-card">{{ TONE_WORD[d.after.tone] }}</StampBadge>
                     </span>
                     <span class="text-ink-subtle transition-transform duration-[var(--duration-slow)] ease-standard" :class="openIds.has(d.id) && 'rotate-180'" aria-hidden="true">▾</span>
                   </button>
@@ -604,7 +598,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                         </div>
                         <div v-if="!it.included && it.excluded_reason" class="mt-1 text-caption text-ink-subtle">沒算進去：和明細頁重複了<template v-if="!newIds.has(it.id)">（原本就在圖鑑裡）</template> · {{ it.source_file }}</div>
                         <div v-else class="mt-1 text-caption text-ink-subtle">截圖寫：「{{ it.raw_text }}」· {{ it.source_file }}</div>
-                        <p v-if="drafts.isInvalid(it.id)" :id="`amt-err-${it.id}`" class="mt-1 text-caption font-semibold text-gap-text">金額{{ AMOUNT_ERROR }}</p>
+                        <AmountError :drafts="drafts" :draft-key="it.id" class="mt-1 font-semibold">金額</AmountError>
                         <div v-if="it.included && ruleHit" class="mt-1 text-caption text-ink-muted">{{ ruleHit.detail }}</div>
                       </div>
                       <div class="col-start-2 flex items-center gap-2 sm:col-start-auto sm:justify-end sm:self-start">
@@ -616,16 +610,14 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                           :class="drafts.isInvalid(it.id) ? 'border-gap focus-within:ring-gap-line' : 'border-line-strong focus-within:border-module-500 focus-within:ring-module-100'"
                         >
                           <span class="sr-only">{{ it.company }} {{ it.name }} 金額（{{ d.def.unit }}）</span>
-                          <input
-                            type="text"
-                            inputmode="decimal"
-                            :value="drafts.getText(it.id, it.amount)"
-                            :aria-invalid="drafts.isInvalid(it.id)"
-                            :aria-describedby="drafts.isInvalid(it.id) ? `amt-err-${it.id}` : undefined"
-                            class="mf-state w-20 min-w-0 bg-transparent text-right text-sm tabular-nums outline-none"
+                          <AmountInput
+                            :amount="it.amount"
+                            :drafts="drafts"
+                            :draft-key="it.id"
+                            class="mf-state w-20 min-w-0 bg-transparent text-right text-sm"
                             :class="it.included ? 'font-semibold text-ink' : 'text-ink-subtle'"
-                            @input="onAmountInput(it, getInputValue($event))"
-                            @change="onAmountChange(it)"
+                            @update="edit(it.id, { amount: $event })"
+                            @commit="edit(it.id, { verified: true })"
                           />
                           <span class="shrink-0 text-caption text-ink-subtle">{{ unitShort(d.def.unit) }}</span>
                         </label>
@@ -659,11 +651,11 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
             <StarHeading align="left" class="mt-10">整本圖鑑</StarHeading>
             <div class="mt-4 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
               <div v-for="(t, i) in tally" :key="t.tone" class="relative rounded-[20px] bg-surface p-4 pt-5 shadow-card ring-1 ring-line" :class="getTiltClass(i)">
-                <span class="inline-block -rotate-6 rounded-full bg-surface px-2 py-0.5 text-caption font-bold" :class="stamp(t.tone)">{{ TONE_WORD[t.tone] }}</span>
+                <StampBadge :color="t.tone" class="mf-state inline-block -rotate-6">{{ TONE_WORD[t.tone] }}</StampBadge>
                 <div class="mt-3 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">{{ t.a }} →</span> {{ t.b }} <span class="text-sm font-medium text-ink-subtle">張</span></div>
               </div>
               <div class="relative rounded-[20px] bg-surface p-4 pt-5 shadow-card outline-2 outline-offset-2 outline-dashed outline-src-uncertain ring-1 ring-line" :class="getTiltClass(tally.length)">
-                <span class="inline-block -rotate-6 rounded-full border-2 border-dashed border-src-uncertain bg-surface px-2 py-0.5 text-caption font-bold text-ink-muted">再確認</span>
+                <StampBadge color="uncertain" class="inline-block -rotate-6">再確認</StampBadge>
                 <div class="mt-3 text-number-md font-bold tabular-nums text-ink"><span class="text-base font-medium text-ink-subtle">{{ recheckCount(beforeDoc) }} →</span> {{ recheckCount(plan.doc) }} <span class="text-sm font-medium text-ink-subtle">張</span></div>
               </div>
             </div>
@@ -696,12 +688,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
       <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-8 lg:px-10">
         <p class="hidden flex-1 text-caption text-ink-subtle sm:block">{{ footNote }}</p>
         <button type="button" class="flex-1 rounded-full border border-line-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none" @click="back">{{ step === ImportStep.Screenshots ? "取消" : "上一步" }}</button>
-        <button
-          type="button"
-          :disabled="nextDisabled"
-          class="flex-[2] rounded-full bg-module-600 px-6 py-2.5 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700 disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none sm:flex-none"
-          @click="next"
-        >{{ nextLabel }}</button>
+        <PrimaryButton :disabled="nextDisabled" class="flex-[2] px-6 py-2.5 transition duration-200 ease-standard sm:flex-none" @click="next">{{ nextLabel }}</PrimaryButton>
       </div>
     </footer>
   </div>

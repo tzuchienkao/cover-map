@@ -8,7 +8,10 @@ import EditBlockSheet from "../components/EditBlockSheet.vue";
 import MfFooter from "../components/MfFooter.vue";
 import MfHeader from "../components/MfHeader.vue";
 import MfIcon from "../components/MfIcon.vue";
+import PaperTape from "../components/PaperTape.vue";
+import PrimaryButton from "../components/PrimaryButton.vue";
 import ProgressSlots from "../components/ProgressSlots.vue";
+import StampBadge from "../components/StampBadge.vue";
 import StarHeading from "../components/StarHeading.vue";
 import { CARD_GLOW_MS } from "../constants/limits";
 import { DEMO_ROUTE, OverlayValue, QueryKey, RoutePath } from "../constants/routes";
@@ -67,7 +70,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
   <div class="min-h-svh bg-map-grid">
     <MfHeader :subtitle="subtitle">
       <div class="hidden items-center gap-2 lg:flex">
-        <RouterLink :to="RoutePath.AddPolicy" @click="trackAdd" class="rounded-full bg-module-600 px-5 py-2 text-sm font-semibold text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">＋ 加入保單</RouterLink>
+        <PrimaryButton :to="RoutePath.AddPolicy" class="px-5 py-2 transition duration-200 ease-standard" @click="trackAdd">＋ 加入保單</PrimaryButton>
         <button type="button" class="rounded-full px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas" @click="data.open()">我的資料</button>
       </div>
     </MfHeader>
@@ -77,10 +80,10 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
           <!-- DemoBanner -->
           <div v-if="isDemo" role="note" class="relative mb-8 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] bg-surface py-3.5 pl-5 pr-4 shadow-card ring-1 ring-line">
-            <span class="absolute -top-2.5 left-10 h-5 w-14 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
-            <span class="shrink-0 -rotate-6 rounded-full border-2 border-dashed border-src-demo bg-surface px-2.5 py-0.5 text-sm font-bold text-src-demo">範例</span>
+            <PaperTape color="star" placement="left" />
+            <StampBadge color="demo" size="large" class="shrink-0 -rotate-6">範例</StampBadge>
             <p class="min-w-0 flex-1 text-sm text-ink-muted"><b class="text-ink">這是範例圖鑑</b>，數字都是假的，隨便點都沒關係，也不會用到 AI 額度。</p>
-            <RouterLink :to="RoutePath.AddPolicy" @click="trackAdd" class="w-full rounded-full bg-module-600 px-5 py-2 text-center text-sm font-semibold text-white shadow-card hover:bg-module-700 sm:w-auto">開始收集我的 →</RouterLink>
+            <PrimaryButton :to="RoutePath.AddPolicy" class="w-full px-5 py-2 text-center sm:w-auto" @click="trackAdd">開始收集我的 →</PrimaryButton>
           </div>
 
           <!-- P-6A 空圖鑑 -->
@@ -92,7 +95,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
               <ProgressSlots class="mt-4 max-w-xs" :missing="summary.missingNos" />
             </div>
             <div class="relative -rotate-[0.5deg] rounded-[20px] bg-surface p-4 shadow-card ring-1 ring-line">
-              <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-star/35" aria-hidden="true" />
+              <PaperTape color="star" />
               <StarHeading align="left">從這裡開始</StarHeading>
               <div class="grid gap-2">
                 <RouterLink :to="RoutePath.AddPolicy" @click="trackAdd" class="flex items-center gap-3 rounded-2xl bg-module-600 px-4 py-3 text-left text-white shadow-card transition duration-200 ease-standard hover:bg-module-700">
@@ -146,7 +149,7 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
     <!-- 手機底部動作列 -->
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 shadow-toast backdrop-blur lg:hidden" aria-label="主要操作">
       <div class="mx-auto flex max-w-lg gap-2">
-        <RouterLink :to="RoutePath.AddPolicy" @click="trackAdd" class="flex-1 rounded-full bg-module-600 py-2.5 text-center text-sm font-semibold text-white">＋ 加入保單</RouterLink>
+        <PrimaryButton flat :to="RoutePath.AddPolicy" class="flex-1 py-2.5 text-center" @click="trackAdd">＋ 加入保單</PrimaryButton>
         <button type="button" class="rounded-full border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink-muted" @click="data.open()">我的資料</button>
       </div>
     </nav>

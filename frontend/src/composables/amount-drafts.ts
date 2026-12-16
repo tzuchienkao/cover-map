@@ -3,6 +3,11 @@ import { reactive } from "vue";
 import { parseAmount } from "../domain/amount";
 import { formatNumber } from "../domain/status";
 
+export type AmountDrafts = ReturnType<typeof useAmountDrafts>;
+
+/** 錯誤訊息的元素 id，給 aria-describedby 用 */
+export const getAmountErrorId = (key: string) => `amt-err-${key}`;
+
 export function useAmountDrafts() {
   const drafts = reactive<Record<string, string>>({});
 

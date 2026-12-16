@@ -4,9 +4,11 @@
 // 紙膠帶與傾斜依 seed（卡片編號）決定，重新渲染也不會變。
 import { computed } from "vue";
 import { Tone, TONE_WORD } from "../domain/status";
-import { getTapeClass, getTiltClass, INFO_STYLE, TONE_STYLES } from "./card-styles";
+import { getTapeColor, getTiltClass, INFO_STYLE, TONE_STYLES } from "./card-styles";
 import type { IconName } from "./icons";
 import MfIcon from "./MfIcon.vue";
+import PaperTape from "./PaperTape.vue";
+import StampBadge from "./StampBadge.vue";
 
 /** 燈號，或沒有燈號的說明卡片 */
 export type CardTone = Tone | "info";
@@ -33,7 +35,7 @@ const props = withDefaults(
 );
 defineEmits<{ select: [] }>();
 
-const tape = computed(() => getTapeClass(props.seed));
+const tape = computed(() => getTapeColor(props.seed));
 const tilt = computed(() => getTiltClass(props.seed));
 const isCollected = computed(() => props.tone !== Tone.Gap);
 const style = computed(() => (props.tone === "info" ? INFO_STYLE : TONE_STYLES[props.tone]));
@@ -82,7 +84,7 @@ const clickable = computed(() => props.interactive && props.tone !== "info");
     ]"
     class="group relative flex h-full w-full flex-col rounded-[20px] bg-surface text-left shadow-card ring-1 ring-line transition duration-200 ease-standard"
   >
-    <span class="absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm" :class="tape" aria-hidden="true" />
+    <PaperTape :color="tape" />
     <div class="relative flex w-full items-center justify-center rounded-t-[20px]" :class="[bandH, style.band]">
       <span class="absolute left-3 top-2 text-caption font-semibold tabular-nums" :class="style.text">{{ label }}</span>
       <span
@@ -103,12 +105,7 @@ const clickable = computed(() => props.interactive && props.tone !== "info");
       </div>
       <slot />
     </div>
-    <span
-      v-if="stampWord"
-      class="absolute -bottom-2 -right-2 -rotate-12 rounded-full border-2 bg-surface px-2 py-0.5 text-caption font-bold shadow-card"
-      :class="[style.border, style.text]"
-      aria-hidden="true"
-    >{{ stampWord }}</span>
+    <StampBadge v-if="tone !== 'info'" :color="tone" class="absolute -bottom-2 -right-2 -rotate-12 shadow-card" aria-hidden="true">{{ stampWord }}</StampBadge>
     <button
       v-if="clickable"
       type="button"

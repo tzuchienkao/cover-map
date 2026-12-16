@@ -54,15 +54,16 @@ export function useScreenshotQueue({ onPasscodeMissing, onPasscodeRejected }: Qu
     screenshots.splice(screenshots.indexOf(job), 1);
     hasOverflow.value = false;
   }
-  onScopeDispose(() => screenshots.forEach((job) => URL.revokeObjectURL(job.url)));
-
   // ---------- AI 整理 ----------
   /** 要整理的截圖；之前整理過的不再送出 */
   const jobs = computed(() => screenshots.filter((job) => !job.parsedBefore));
   const doneJobs = computed(() => jobs.value.filter((job) => job.status === JobStatus.Done));
   const failedCount = computed(() => jobs.value.filter((job) => job.status === JobStatus.Failed).length);
   const isRunning = ref(false);
+  /** 使用者按了「剩下的先不要」 */
   const isStopRequested = ref(false);
+  /** 離開第 3 步或整個頁面：正在整理的那張跑完就停，剩下的留著不送 */
+  let isSuspended = false;
   /** 整批暫停的原因；null 代表沒有暫停 */
   const pauseReason = ref<WorkerErrorKind | null>(null);
   const isFinished = computed(
@@ -105,21 +106,27 @@ export function useScreenshotQueue({ onPasscodeMissing, onPasscodeRejected }: Qu
     }
   }
 
+  /** 開始整理，或接著上次停下的地方繼續；同時只會有一輪在跑，同一張不會重複送出 */
   async function run() {
     const passcode = passcodeStore.get();
     if (!passcode) {
       onPasscodeMissing();
       return;
     }
-    isRunning.value = true;
     pauseReason.value = null;
     isStopRequested.value = false;
-    for (const job of jobs.value) {
-      if (job.status !== JobStatus.Waiting) continue;
+    isSuspended = false;
+    if (isRunning.value) return; // 上一輪還沒停下來，讓它接著跑
+
+    isRunning.value = true;
+    while (!isSuspended) {
       if (isStopRequested.value) {
-        job.status = JobStatus.Skipped;
-        continue;
+        skipWaiting();
+        break;
       }
+      // 每次重新找，途中重試或新放的截圖才不會漏掉
+      const job = jobs.value.find(({ status }) => status === JobStatus.Waiting);
+      if (!job) break;
       if (!navigator.onLine) {
         pauseReason.value = WorkerErrorKind.Service;
         break;
@@ -135,17 +142,23 @@ export function useScreenshotQueue({ onPasscodeMissing, onPasscodeRejected }: Qu
   function skip(job: ScreenshotJob) {
     job.status = JobStatus.Skipped;
   }
+  function skipWaiting() {
+    for (const job of jobs.value) if (job.status === JobStatus.Waiting) skip(job);
+  }
   /** 剩下的先不要：正在整理的那張會跑完 */
   function stop() {
     isStopRequested.value = true;
-    if (isRunning.value) return;
-    for (const job of jobs.value) if (job.status === JobStatus.Waiting) job.status = JobStatus.Skipped;
+    if (!isRunning.value) skipWaiting();
   }
-  /** 回到放截圖：還沒讀好的下次重新整理 */
+  /** 回到放截圖：沒讀好的下次重新整理；正在整理的那張會跑完，不必重送 */
   function reset() {
-    stop();
-    for (const job of jobs.value) if (job.status !== JobStatus.Done) job.status = JobStatus.Waiting;
+    isSuspended = true;
+    for (const job of jobs.value) if (job.status === JobStatus.Failed || job.status === JobStatus.Skipped) job.status = JobStatus.Waiting;
   }
+  onScopeDispose(() => {
+    isSuspended = true;
+    for (const job of screenshots) URL.revokeObjectURL(job.url);
+  });
 
   return reactive({
     isPrivacyConfirmed,

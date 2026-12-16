@@ -225,6 +225,80 @@ describe("③ AI 整理中", () => {
     expect(flow.step).toBe(ImportStep.Screenshots);
     expect(getStatuses(flow)).toEqual([JobStatus.Done, JobStatus.Waiting]);
   });
+  describe("整理到一半", () => {
+    let finishCurrent: (response?: Response) => void;
+    const waitForSent = (count: number) => vi.waitFor(() => expect(sent).toHaveLength(count));
+    /** 等一下，確認沒有再多送 */
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+    beforeEach(() => {
+      respond = () => new Promise<Response>((resolve) => (finishCurrent = (response = reply(policy(1000))) => resolve(response)));
+    });
+
+    it("離開頁面：剩下的不再送出", async () => {
+      const flow = await startWithScreenshots("a.png", "b.png", "c.png");
+      flow.goNext();
+      await waitForSent(1);
+      scope.stop();
+      finishCurrent();
+      await settle();
+      expect(sent).toEqual(["a.png"]);
+    });
+    it("回上一步：剩下的不再送出，正在整理的那張會留下結果", async () => {
+      const flow = await startWithScreenshots("a.png", "b.png");
+      flow.goNext();
+      await waitForSent(1);
+      flow.goBack();
+      finishCurrent();
+      await waitUntilStopped(flow);
+      expect(sent).toEqual(["a.png"]);
+      expect(getStatuses(flow)).toEqual([JobStatus.Done, JobStatus.Waiting]);
+    });
+    it("回上一步又馬上開始：接著整理，同一張不會送兩次，新放的也會整理", async () => {
+      const flow = await startWithScreenshots("a.png", "b.png");
+      flow.goNext();
+      await waitForSent(1);
+      flow.goBack();
+      await flow.queue.addFiles([image("new.png")]);
+      flow.goNext();
+      await settle();
+      expect(sent).toEqual(["a.png"]);
+      for (const count of [2, 3]) {
+        finishCurrent();
+        await waitForSent(count);
+      }
+      finishCurrent();
+      await waitUntilStopped(flow);
+      expect(sent).toEqual(["a.png", "b.png", "new.png"]);
+      expect(flow.queue.isFinished).toBe(true);
+    });
+    it("先按剩下的不要、再回上一步重新開始：剩下的會照常整理", async () => {
+      const flow = await startWithScreenshots("a.png", "b.png");
+      flow.goNext();
+      await waitForSent(1);
+      flow.queue.stop();
+      flow.goBack();
+      flow.goNext();
+      finishCurrent();
+      await waitForSent(2);
+      finishCurrent();
+      await waitUntilStopped(flow);
+      expect(getStatuses(flow)).toEqual([JobStatus.Done, JobStatus.Done]);
+    });
+    it("重試前面沒讀到的那張：這一輪就會補整理", async () => {
+      const flow = await startWithScreenshots("a.png", "b.png");
+      flow.goNext();
+      await waitForSent(1);
+      finishCurrent(UNREADABLE());
+      await waitForSent(2);
+      flow.queue.retry(flow.queue.jobs[0]);
+      finishCurrent();
+      await waitForSent(3);
+      finishCurrent();
+      await waitUntilStopped(flow);
+      expect(sent).toEqual(["a.png", "b.png", "a.png"]);
+      expect(getStatuses(flow)).toEqual([JobStatus.Done, JobStatus.Done]);
+    });
+  });
   it("一張都沒讀到就不能看結果", async () => {
     respond = UNREADABLE;
     const flow = await startWithScreenshots("a.png");

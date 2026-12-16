@@ -70,3 +70,8 @@ export function formatShort(value: number, unit: Unit): string {
   if (value >= YUAN_PER_WAN) return `${formatNumber(Math.round(value / (YUAN_PER_WAN / 10)) / 10)} 萬/${per}`;
   return `${formatNumber(value)}/${per}`;
 }
+
+/** 數字和單位要分開排版時用：「30」＋「萬」、「1.2 萬」＋「元/月」 */
+export const formatShortValue = (value: number, unit: Unit) =>
+  unit === Unit.Wan ? formatNumber(value) : formatShort(value, unit).replace(/\/[日月]$/, "");
+export const formatShortUnit = (unit: Unit) => (unit === Unit.Wan ? "萬" : unit);

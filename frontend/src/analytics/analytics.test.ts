@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAnalytics } from "./index";
-import { CONSENT_KEY, parseConsent } from "./consent";
+import { StorageKey } from "../constants/storage";
+import { parseConsent } from "./consent";
 import { cleanReferrer, pageParams, virtualPath } from "./page";
 
 const ID = "G-TEST000";
@@ -113,12 +114,12 @@ describe("analytics", () => {
   });
 
   it("之前關閉過：一開始就不載入；別的分頁改了選擇會跟上", () => {
-    store.set(CONSENT_KEY, '{"visit":false,"data":"granted"}');
+    store.set(StorageKey.AnalyticsConsent, '{"visit":false,"data":"granted"}');
     const a = createAnalytics({ id: ID });
     a.init();
     a.trackPage({ path: "/", query: {} });
     expect(scripts).toHaveLength(0);
-    win.onStorage({ key: CONSENT_KEY, newValue: '{"visit":true,"data":"denied"}' });
+    win.onStorage({ key: StorageKey.AnalyticsConsent, newValue: '{"visit":true,"data":"denied"}' });
     expect(scripts).toHaveLength(1);
     expect(a.consent.data).toBe("denied");
   });

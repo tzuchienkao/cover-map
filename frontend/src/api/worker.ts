@@ -1,8 +1,8 @@
 // Worker 呼叫（W7～W9）。畫面文案由錯誤種類決定，不直接顯示 Worker 回傳的訊息。
+import { StorageKey } from "../constants/storage";
 import type { ParseResponse } from "../domain/merge";
 
 const WORKER_URL = import.meta.env.VITE_WORKER_URL || "http://localhost:8787";
-const PASSCODE_KEY = "mapfolio:passcode";
 
 /**
  * unauthorized：通關密碼錯誤（P-6C）
@@ -11,7 +11,18 @@ const PASSCODE_KEY = "mapfolio:passcode";
  * locked：通關密碼錯太多次，等 10 分鐘再試
  * service：AI 或連線暫時不能用，整批暫停（P-6B 服務層）
  */
-export type WorkerErrorKind = "unauthorized" | "unreadable" | "limited" | "locked" | "service";
+export const WorkerErrorKind = {
+  Unauthorized: "unauthorized",
+  Unreadable: "unreadable",
+  Limited: "limited",
+  Locked: "locked",
+  Service: "service",
+} as const;
+export type WorkerErrorKind = (typeof WorkerErrorKind)[keyof typeof WorkerErrorKind];
+
+/** 這張截圖讀不到，但其他張還可以繼續的錯誤代碼 */
+const UNREADABLE_CODES: readonly string[] = ["AI_NO_JSON", "AI_PARSE_FAILED", "NO_IMAGE", "TOO_LARGE"];
+const PASSCODE_LOCKED_CODE = "PASSCODE_LOCKED";
 
 export class WorkerError extends Error {
   constructor(public kind: WorkerErrorKind, public code?: string) {
@@ -21,9 +32,9 @@ export class WorkerError extends Error {
 
 // 通關密碼只記在這個分頁（OQ8）
 export const passcodeStore = {
-  get: () => sessionStorage.getItem(PASSCODE_KEY) ?? "",
-  set: (v: string) => sessionStorage.setItem(PASSCODE_KEY, v),
-  clear: () => sessionStorage.removeItem(PASSCODE_KEY),
+  get: () => sessionStorage.getItem(StorageKey.Passcode) ?? "",
+  set: (v: string) => sessionStorage.setItem(StorageKey.Passcode, v),
+  clear: () => sessionStorage.removeItem(StorageKey.Passcode),
 };
 
 async function call(passcode: string, body: unknown): Promise<Response> {
@@ -35,15 +46,15 @@ async function call(passcode: string, body: unknown): Promise<Response> {
       body: JSON.stringify(body),
     });
   } catch {
-    throw new WorkerError("service", "NETWORK");
+    throw new WorkerError(WorkerErrorKind.Service, "NETWORK");
   }
-  if (res.status === 401) throw new WorkerError("unauthorized", "UNAUTHORIZED");
+  if (res.status === 401) throw new WorkerError(WorkerErrorKind.Unauthorized, "UNAUTHORIZED");
   if (!res.ok) {
     const code = ((await res.json().catch(() => null)) as { code?: string } | null)?.code;
-    if (code === "AI_NO_JSON" || code === "AI_PARSE_FAILED" || code === "NO_IMAGE" || code === "TOO_LARGE") throw new WorkerError("unreadable", code);
-    if (code === "PASSCODE_LOCKED") throw new WorkerError("locked", code);
-    if (res.status === 429) throw new WorkerError("limited", code ?? "RATE_LIMITED");
-    throw new WorkerError("service", code ?? `HTTP_${res.status}`);
+    if (code && UNREADABLE_CODES.includes(code)) throw new WorkerError(WorkerErrorKind.Unreadable, code);
+    if (code === PASSCODE_LOCKED_CODE) throw new WorkerError(WorkerErrorKind.Locked, code);
+    if (res.status === 429) throw new WorkerError(WorkerErrorKind.Limited, code ?? "RATE_LIMITED");
+    throw new WorkerError(WorkerErrorKind.Service, code ?? `HTTP_${res.status}`);
   }
   return res;
 }
@@ -55,6 +66,6 @@ export async function verifyPasscode(passcode: string): Promise<void> {
 export async function parseScreenshot(passcode: string, dataUrl: string): Promise<ParseResponse> {
   const res = await call(passcode, { images: [dataUrl] });
   const data = (await res.json().catch(() => null)) as ParseResponse | null;
-  if (!data || !Array.isArray(data.blocks)) throw new WorkerError("unreadable", "BAD_SHAPE");
+  if (!data || !Array.isArray(data.blocks)) throw new WorkerError(WorkerErrorKind.Unreadable, "BAD_SHAPE");
   return data;
 }

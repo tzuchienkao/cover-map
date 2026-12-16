@@ -1,5 +1,5 @@
 // 線條圖示（24×24，stroke），沿用設計稿 shared/cards.js
-export const ICON: Record<string, string> = {
+export const ICON = {
   medical: '<path d="M12 6v12M6 12h12" />',
   bed: '<path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /><circle cx="7" cy="11" r="1.5" />',
   bandage: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)" /><path d="M10.5 10.5h.01M13.5 13.5h.01" />',
@@ -18,4 +18,6 @@ export const ICON: Record<string, string> = {
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />',
   close: '<path d="M6 6l12 12M18 6L6 18" />',
   back: '<path d="M15 5l-7 7 7 7" />',
-};
+} as const satisfies Record<string, string>;
+
+export type IconName = keyof typeof ICON;

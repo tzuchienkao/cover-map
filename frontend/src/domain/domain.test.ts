@@ -70,7 +70,7 @@ describe("rules", () => {
   it("R1 金額不符／相符", () => {
     const hit = blockRules(block("hospital_daily", [item({ raw_text: "病房費限額 2,000元/日", amount: 1000 })]));
     expect(hit[0].rule).toBe("R1");
-    expect(hit[0].message).toContain("截圖寫「2,000元/日」，但算成 1,000");
+    expect(hit[0].detail).toContain("截圖寫「2,000元/日」，但算成 1,000");
     expect(blockRules(block("hospital_daily", [item({ raw_text: "每日 1,000 元", amount: 1000 })]))).toEqual([]);
     // 萬元區塊：50,000 元 = 5 萬
     expect(blockRules(block("accident_medical", [item({ raw_text: "50,000 元", amount: 5 })]))).toEqual([]);
@@ -92,7 +92,7 @@ describe("rules", () => {
   it("核對過的明細與區塊不再提示；沒有命中時用退路 C", () => {
     expect(blockRules(block("hospital_daily", [item({ raw_text: "2,000元/日", amount: 1000, verified: true })]))).toEqual([]);
     expect(blockRules(block("hospital_daily", [item({ raw_text: "2,000元/日", amount: 1000 })], { verified: true }))).toEqual([]);
-    expect(blockRules(block("hospital_daily", [], { uncertain: true }))).toEqual([{ rule: "C", message: FALLBACK_MESSAGE }]);
+    expect(blockRules(block("hospital_daily", [], { uncertain: true }))).toEqual([{ rule: "C", detail: FALLBACK_MESSAGE }]);
   });
 });
 

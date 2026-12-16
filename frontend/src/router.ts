@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { QueryKey, RoutePath } from "./constants/routes";
 import { useCoverStore } from "./stores/cover";
 import CollectionView from "./views/CollectionView.vue";
 
@@ -8,7 +9,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     {
-      path: "/",
+      path: RoutePath.Landing,
       name: "landing",
       component: () => import("./views/LandingView.vue"),
       beforeEnter: (to) => {
@@ -17,9 +18,9 @@ export const router = createRouter({
       },
     },
     // P-3 編輯（?edit=<blockId>）與 P-5 我的資料（?data=1）是圖鑑上的疊層
-    { path: "/collection", name: "collection", component: CollectionView },
-    { path: "/add", name: "add", component: () => import("./views/AddPolicyView.vue") },
-    { path: "/:pathMatch(.*)*", redirect: "/" },
+    { path: RoutePath.Collection, name: "collection", component: CollectionView },
+    { path: RoutePath.AddPolicy, name: "add", component: () => import("./views/AddPolicyView.vue") },
+    { path: "/:pathMatch(.*)*", redirect: RoutePath.Landing },
   ],
   // 換頁捲回頂端改在 App.vue 的頁面過渡裡做（舊頁淡出後才捲）
   scrollBehavior: () => false,
@@ -30,7 +31,7 @@ router.beforeEach((to) => {
   if (/^#\/(?!\/)/.test(to.hash)) return { ...router.resolve(to.hash.slice(1)), replace: true };
   const store = useCoverStore();
   if (to.name === "collection") {
-    if ("demo" in to.query) store.enterDemo();
+    if (QueryKey.Demo in to.query) store.enterDemo();
     else store.leaveDemo();
   }
 });

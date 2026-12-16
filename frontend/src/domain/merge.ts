@@ -1,12 +1,15 @@
 // Worker 回應 → 圖鑑明細。總覽頁與明細頁重複時自動排除總覽頁那筆。
 
+import { setItemIncluded } from "./policy-item";
 import {
   BLOCK_DEFINITIONS,
   createEmptyDocument,
+  DocumentMode,
+  ExcludedReason,
+  ScreenshotType,
   type BlockId,
   type CoverMapDocument,
   type PolicyItem,
-  type ScreenshotType,
 } from "../types/cover";
 
 export interface ParsedItem {
@@ -35,7 +38,9 @@ export interface ParsedFileResult {
   response: ParseResponse;
 }
 
-export type ImportMode = "merge" | "replace";
+/** merge：加進現有的圖鑑；replace：整本換成這次的 */
+export const ImportMode = { Merge: "merge", Replace: "replace" } as const;
+export type ImportMode = (typeof ImportMode)[keyof typeof ImportMode];
 
 let seq = 0;
 export const newId = (prefix = "it") =>
@@ -46,12 +51,12 @@ export const newId = (prefix = "it") =>
  * `keep` 回傳 true 的項目（使用者自己勾選過的）不動。回傳被排除的項目。
  */
 export function excludeDuplicateSummaries(items: PolicyItem[], keep: (i: PolicyItem) => boolean = () => false): PolicyItem[] {
-  if (!items.some((i) => i.included && i.screenshot_type === "detail")) return [];
+  if (!items.some((i) => i.included && i.screenshot_type === ScreenshotType.Detail)) return [];
   const out: PolicyItem[] = [];
   for (const i of items) {
-    if (i.screenshot_type === "summary" && i.included && !i.verified && !keep(i)) {
+    if (i.screenshot_type === ScreenshotType.Summary && i.included && !i.verified && !keep(i)) {
       i.included = false;
-      i.excluded_reason = "duplicate_summary";
+      i.excluded_reason = ExcludedReason.DuplicateSummary;
       out.push(i);
     }
   }
@@ -72,13 +77,7 @@ function applyEdit(i: PolicyItem, e: ItemEdit) {
   if (e.name !== undefined) i.name = e.name;
   if (e.amount !== undefined) i.amount = e.amount;
   if (e.verified) i.verified = true;
-  if (e.included !== undefined) {
-    i.included = e.included;
-    if (e.included && i.excluded_reason) {
-      i.excluded_reason = undefined;
-      i.verified = true; // 使用者明確選擇「還是要算」
-    }
-  }
+  if (e.included !== undefined) setItemIncluded(i, e.included);
 }
 
 export interface ImportPlan {
@@ -101,11 +100,11 @@ export function applyImport(
 ): ImportPlan {
   // 範例資料一律整本換掉；「整本換成這次的」保留目標與筆記
   let doc: CoverMapDocument;
-  if (base.mode === "demo") {
-    doc = createEmptyDocument("mine");
+  if (base.mode === DocumentMode.Demo) {
+    doc = createEmptyDocument(DocumentMode.Mine);
   } else {
     doc = JSON.parse(JSON.stringify(base)) as CoverMapDocument; // base 可能是 reactive proxy，不能用 structuredClone
-    if (mode === "replace") {
+    if (mode === ImportMode.Replace) {
       for (const b of doc.blocks) {
         b.items = [];
         b.uncertain = false;

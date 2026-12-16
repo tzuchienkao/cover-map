@@ -1,6 +1,7 @@
 // 疊層（P-3、P-5）用 query 控制：開啟時 push，可用瀏覽器上一頁關閉。
 import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { OverlayValue } from "../constants/routes";
 
 export function useOverlay(key: string) {
   const route = useRoute();
@@ -14,7 +15,7 @@ export function useOverlay(key: string) {
   let closing = false;
   watch(value, () => (closing = false));
 
-  function open(v = "1") {
+  function open(v: string = OverlayValue.Open) {
     router.push({ query: { ...route.query, [key]: v } });
   }
 

@@ -37,14 +37,6 @@ export async function compressImageToDataUrl(
   });
 }
 
-export async function hashStringSha256(text: string): Promise<string> {
-  const bytes = new TextEncoder().encode(text);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 /** 用原始檔案內容算雜湊，用來判斷這張截圖之前是否整理過 */
 export async function hashFileSha256(file: Blob): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());

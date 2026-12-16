@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ICON } from "./icons";
-withDefaults(defineProps<{ name: string; cls?: string }>(), { cls: "h-6 w-6" });
+import { ICON, type IconName } from "./icons";
+withDefaults(defineProps<{ name: IconName; cls?: string }>(), { cls: "h-6 w-6" });
 </script>
 
 <template>

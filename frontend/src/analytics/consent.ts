@@ -1,5 +1,5 @@
 // 使用統計的選擇。和圖鑑資料分開存：不進備份檔，「清空整本圖鑑」也不影響。
-export const CONSENT_KEY = "mapfolio:analytics:v1";
+import { StorageKey } from "../constants/storage";
 
 export interface Consent {
   /** 訪客體驗統計：預設開，可關閉。關閉等於全部不送 */
@@ -24,7 +24,7 @@ export function parseConsent(raw: string | null): Consent {
 
 export function loadConsent(): Consent {
   try {
-    return parseConsent(localStorage.getItem(CONSENT_KEY));
+    return parseConsent(localStorage.getItem(StorageKey.AnalyticsConsent));
   } catch {
     return parseConsent(null);
   }
@@ -32,7 +32,7 @@ export function loadConsent(): Consent {
 
 export function saveConsent(c: Consent) {
   try {
-    localStorage.setItem(CONSENT_KEY, JSON.stringify({ visit: c.visit, data: c.data }));
+    localStorage.setItem(StorageKey.AnalyticsConsent, JSON.stringify({ visit: c.visit, data: c.data }));
   } catch {
     // 存不進去就只在這次有效
   }

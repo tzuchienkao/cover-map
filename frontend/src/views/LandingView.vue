@@ -10,11 +10,11 @@ import ProgressSlots from "../components/ProgressSlots.vue";
 import StarHeading from "../components/StarHeading.vue";
 import type { IconName } from "../components/icons";
 import { DEMO_ROUTE, RoutePath } from "../constants/routes";
+import { formatCardNumber } from "../domain/card-view-model";
 import { Tone } from "../domain/status";
 import { BLOCK_DEFINITIONS, BLOCK_IDS, PyramidTier, type BlockId } from "../types/cover";
 
 type Preview = { id: BlockId; value?: string; tone: Tone; level?: number; recheck?: boolean };
-const no = (id: BlockId) => `No.${String(BLOCK_DEFINITIONS[id].no).padStart(2, "0")}`;
 
 // 示意：已收集長照、醫療、住院，其他是空卡位，重大傷病正要放進來（數字與範例一致）
 const rows: { width: string; cols: string; cards: Preview[] }[] = [
@@ -84,7 +84,7 @@ const privacy: InfoCard[] = [
                     <CoverCard
                       v-for="c in r.cards"
                       :key="c.id"
-                      :label="no(c.id)"
+                      :label="formatCardNumber(c.id)"
                       :title="BLOCK_DEFINITIONS[c.id].label"
                       :desc="BLOCK_DEFINITIONS[c.id].desc"
                       :icon="BLOCK_DEFINITIONS[c.id].icon"
@@ -100,7 +100,7 @@ const privacy: InfoCard[] = [
               </div>
               <!-- 正要放進來的卡 -->
               <div class="absolute -right-1 -top-2 w-28 rotate-[8deg] drop-shadow-xl sm:-right-4 sm:-top-8 sm:w-44">
-                <CoverCard :label="no('critical_illness')" :title="BLOCK_DEFINITIONS.critical_illness.label" :desc="BLOCK_DEFINITIONS.critical_illness.desc" :icon="BLOCK_DEFINITIONS.critical_illness.icon" :seed="0" :tone="Tone.Low" value="30 萬" :level="1" :interactive="false" />
+                <CoverCard :label="formatCardNumber('critical_illness')" :title="BLOCK_DEFINITIONS.critical_illness.label" :desc="BLOCK_DEFINITIONS.critical_illness.desc" :icon="BLOCK_DEFINITIONS.critical_illness.icon" :seed="0" :tone="Tone.Low" value="30 萬" :level="1" :interactive="false" />
               </div>
             </div>
           </div>

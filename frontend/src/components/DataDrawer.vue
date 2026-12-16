@@ -11,7 +11,9 @@ import { StorageKey } from "../constants/storage";
 import { ImportError } from "../domain/schema";
 import { summarize } from "../domain/status";
 import { useCoverStore } from "../stores/cover";
-import { BLOCK_DEFINITIONS, type CoverMapDocument } from "../types/cover";
+import type { CoverMapDocument } from "../types/cover";
+import { formatDateTime, formatMonthDay } from "../utils/date";
+import { getFiles } from "../utils/dom";
 import ClearConfirmDialog from "./ClearConfirmDialog.vue";
 import MfIcon from "./MfIcon.vue";
 import StarHeading from "./StarHeading.vue";
@@ -24,14 +26,6 @@ const { state, isDemo, mineIsEmpty } = store;
 
 const mineSummary = computed(() => summarize(state.mine));
 const itemCount = (d: CoverMapDocument) => d.blocks.reduce((n, b) => n + b.items.length, 0);
-const fmtDate = (iso: string | Date, withTime = true) => {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  return withTime ? `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}` : date;
-};
-const shortDate = (iso: string) => fmtDate(iso, false).slice(5);
-
 const usedBytes = computed(() => {
   void state.savedAt;
   return new Blob([localStorage.getItem(StorageKey.CoverDocument) ?? ""]).size;
@@ -41,7 +35,7 @@ const usedLabel = computed(() => `${(usedBytes.value / BYTES_PER_MB).toFixed(use
 const saveNote = computed(() => {
   if (mineIsEmpty.value) return "還沒有自己的資料";
   if (!state.savedAt) return "自動存在這台裝置";
-  return `自動存好了 · ${fmtDate(state.savedAt)}`;
+  return `自動存好了 · ${formatDateTime(state.savedAt)}`;
 });
 
 // ② 備份
@@ -101,7 +95,7 @@ function restore() {
 // ④ 重新開始
 const targetsReset = ref(false);
 function resetTargets() {
-  for (const b of state.mine.blocks) b.target = BLOCK_DEFINITIONS[b.id].defaultTarget;
+  store.resetAllTargets();
   targetsReset.value = true;
   track("targets_reset", {});
 }
@@ -186,7 +180,7 @@ onMounted(async () => {
               <dt class="text-ink-subtle">收集到</dt>
               <dd class="font-semibold tabular-nums text-ink">{{ mineSummary.collected }} / {{ mineSummary.total }} 張卡片 · {{ itemCount(state.mine) }} 筆保單</dd>
               <dt class="text-ink-subtle">最後更新</dt>
-              <dd class="tabular-nums text-ink">{{ state.savedAt ? fmtDate(state.savedAt) : "—" }}</dd>
+              <dd class="tabular-nums text-ink">{{ state.savedAt ? formatDateTime(state.savedAt) : "—" }}</dd>
               <dt class="text-ink-subtle">用了多少空間</dt>
               <dd>
                 <div class="flex items-center gap-2">
@@ -216,7 +210,7 @@ onMounted(async () => {
         <!-- ③ 從備份還原 -->
         <section ref="restoreSection" class="scroll-mt-4">
           <StarHeading align="left">從備份還原</StarHeading>
-          <input ref="fileInput" type="file" accept="application/json,.json" class="sr-only" tabindex="-1" aria-hidden="true" @change="readFile(($event.target as HTMLInputElement).files?.[0])" />
+          <input ref="fileInput" type="file" accept="application/json,.json" class="sr-only" tabindex="-1" aria-hidden="true" @change="readFile(getFiles($event)?.[0])" />
 
           <div v-if="pending && pendingSummary" class="relative rounded-[20px] bg-surface shadow-card ring-1 ring-line">
             <span class="absolute -top-2.5 left-10 z-10 h-5 w-14 -rotate-3 rounded-sm bg-ok-line/90" aria-hidden="true" />
@@ -232,13 +226,13 @@ onMounted(async () => {
               <div class="rounded-2xl bg-canvas px-2 py-2.5">
                 <p class="text-caption text-ink-subtle">現在</p>
                 <p class="font-bold tabular-nums text-ink">{{ mineSummary.collected }} / {{ mineSummary.total }} 張</p>
-                <p class="text-caption tabular-nums text-ink-subtle">{{ itemCount(state.mine) }} 筆<template v-if="state.savedAt"> · {{ shortDate(state.savedAt.toISOString()) }}</template></p>
+                <p class="text-caption tabular-nums text-ink-subtle">{{ itemCount(state.mine) }} 筆<template v-if="state.savedAt"> · {{ formatMonthDay(state.savedAt) }}</template></p>
               </div>
               <span class="text-ink-subtle" aria-hidden="true">→</span>
               <div class="rounded-2xl bg-cover-50 px-2 py-2.5 ring-1 ring-module-300">
                 <p class="text-caption text-module-700">還原後</p>
                 <p class="font-bold tabular-nums text-ink">{{ pendingSummary.collected }} / {{ pendingSummary.total }} 張</p>
-                <p class="text-caption tabular-nums text-ink-subtle">{{ itemCount(pending.doc) }} 筆 · {{ shortDate(pending.doc.updated_at) }}</p>
+                <p class="text-caption tabular-nums text-ink-subtle">{{ itemCount(pending.doc) }} 筆 · {{ formatMonthDay(pending.doc.updated_at) }}</p>
               </div>
             </div>
             <p v-if="diffNote" class="mx-4 text-caption text-low-text">{{ diffNote }}</p>

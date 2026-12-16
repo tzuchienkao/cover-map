@@ -5,10 +5,12 @@ import { computed, reactive, watch } from "vue";
 import { AUTO_SAVE_DELAY_MS } from "../constants/limits";
 import { StorageKey } from "../constants/storage";
 import { applyImport, type ImportMode, type ItemEdit, type ParsedFileResult } from "../domain/merge";
+import { setItemIncluded } from "../domain/policy-item";
 import { createSampleDocument } from "../domain/sample";
 import { ImportError, parseDocument } from "../domain/schema";
 import { summarize } from "../domain/status";
-import { createEmptyDocument, DocumentMode, type BlockId, type CoverMapDocument } from "../types/cover";
+import { BLOCK_DEFINITIONS, createEmptyDocument, DocumentMode, findBlock, type BlockId, type CoverBlock, type CoverMapDocument, type PolicyItem } from "../types/cover";
+import { formatDate } from "../utils/date";
 
 function loadSaved(): CoverMapDocument | null {
   try {
@@ -76,6 +78,10 @@ export function useCoverStore() {
   const mineIsEmpty = computed(() => state.mine.blocks.every((b) => b.items.length === 0));
   const summary = computed(() => summarize(doc.value));
 
+  /** 目前看的圖鑑（範例或自己的）裡的區塊與明細 */
+  const block = (id: BlockId) => findBlock(doc.value.blocks, id);
+  const item = (blockId: BlockId, itemId: string) => block(blockId).items.find((i) => i.id === itemId);
+
   return {
     state,
     doc,
@@ -95,8 +101,55 @@ export function useCoverStore() {
       state.recentlyUpdated = [];
       return ids;
     },
-    block(id: BlockId) {
-      return doc.value.blocks.find((b) => b.id === id)!;
+    block,
+
+    // ---------- 編輯（P-3）：改的是目前看的圖鑑 ----------
+    /** 打開編輯時先記下來，取消時用 restoreBlocks 還原 */
+    snapshotBlocks: () => JSON.stringify(doc.value.blocks),
+    restoreBlocks(snapshot: string) {
+      for (const saved of JSON.parse(snapshot) as CoverBlock[]) Object.assign(block(saved.id), saved);
+    },
+    editItem(blockId: BlockId, itemId: string, patch: Partial<Pick<PolicyItem, "company" | "name" | "amount" | "verified">>) {
+      const target = item(blockId, itemId);
+      if (target) Object.assign(target, patch);
+    },
+    setItemIncluded(blockId: BlockId, itemId: string, included: boolean) {
+      const target = item(blockId, itemId);
+      if (target) setItemIncluded(target, included);
+    },
+    addItem(blockId: BlockId, newItem: PolicyItem) {
+      block(blockId).items.push(newItem);
+    },
+    removeItem(blockId: BlockId, itemId: string) {
+      const target = block(blockId);
+      target.items = target.items.filter((i) => i.id !== itemId);
+    },
+    /** 移到別張卡片；使用者自己選的位置，視為核對過 */
+    moveItem(fromId: BlockId, itemId: string, toId: BlockId) {
+      const moving = item(fromId, itemId);
+      if (!moving || fromId === toId) return;
+      this.removeItem(fromId, itemId);
+      this.addItem(toId, { ...moving, verified: true });
+    },
+    /** 「我看過了，沒問題」 */
+    confirmBlock(id: BlockId) {
+      const target = block(id);
+      target.verified = true;
+      for (const i of target.items) i.verified = true;
+    },
+    setTarget(id: BlockId, target: number) {
+      block(id).target = target;
+    },
+    resetTarget(id: BlockId) {
+      block(id).target = BLOCK_DEFINITIONS[id].defaultTarget;
+    },
+    setNote(id: BlockId, note: string) {
+      block(id).note = note;
+    },
+
+    /** 一律改使用者自己的圖鑑，看範例時也是（P-5） */
+    resetAllTargets() {
+      for (const b of state.mine.blocks) b.target = BLOCK_DEFINITIONS[b.id].defaultTarget;
     },
 
     /** 收進圖鑑（P-4 第 5 步）：寫入預覽時算好的文件 */
@@ -130,10 +183,8 @@ export function useCoverStore() {
     },
 
     exportJson(): { filename: string; text: string } {
-      const d = new Date();
-      const pad = (n: number) => String(n).padStart(2, "0");
       return {
-        filename: `covermap-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`,
+        filename: `covermap-${formatDate(new Date())}.json`,
         text: JSON.stringify(state.mine, null, 2),
       };
     },

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // 保障金字塔：頂 1／中 2／底 4（寬度 1:2:4），右側責任支柱；手機底層改 2×2，支柱排到最下方
 import { computed } from "vue";
-import { blockRules } from "../domain/rules";
-import { formatShort, Tone, TONE_WORD, viewBlock } from "../domain/status";
-import { BLOCK_DEFINITIONS, PILLAR, TIERS, type BlockId, type CoverBlock } from "../types/cover";
+import { createCardViewModel } from "../domain/card-view-model";
+import { Tone, TONE_WORD } from "../domain/status";
+import { findBlock, PILLAR, TIERS, type BlockId, type CoverBlock } from "../types/cover";
 import { PYRAMID_LAYOUT } from "./card-styles";
 import CoverCard from "./CoverCard.vue";
 import StarHeading from "./StarHeading.vue";
@@ -14,34 +14,20 @@ const props = withDefaults(defineProps<{ blocks: CoverBlock[]; interactive?: boo
 });
 defineEmits<{ select: [id: BlockId] }>();
 
-function card(id: BlockId) {
-  const block = props.blocks.find((b) => b.id === id)!;
-  const def = BLOCK_DEFINITIONS[id];
-  const v = viewBlock(block);
-  const recheck = v.tone !== Tone.Gap && blockRules(block).length > 0;
-  const value = v.tone === Tone.Gap ? undefined : formatShort(v.current, def.unit);
-  const label = `No.${String(def.no).padStart(2, "0")}`;
+function createPyramidCard(id: BlockId) {
+  const card = createCardViewModel(findBlock(props.blocks, id));
   return {
-    id,
-    label,
-    title: def.label,
-    desc: def.desc,
-    icon: def.icon,
-    seed: def.no,
-    tone: v.tone,
-    level: v.level,
-    value,
-    recheck,
+    ...card,
     glow: props.highlight.includes(id),
     ariaLabel:
-      v.tone === Tone.Gap
-        ? `${def.label}，還沒收集`
-        : `${def.label}，${value}，${TONE_WORD[v.tone]}${recheck ? "，要再確認" : ""}`,
+      card.tone === Tone.Gap
+        ? `${card.title}，還沒收集`
+        : `${card.title}，${card.value}，${TONE_WORD[card.tone]}${card.recheck ? "，要再確認" : ""}`,
   };
 }
 
-const tiers = computed(() => TIERS.map((t) => ({ ...t, ...PYRAMID_LAYOUT[t.tier], cards: t.ids.map(card) })));
-const pillar = computed(() => card(PILLAR.id));
+const tiers = computed(() => TIERS.map((t) => ({ ...t, ...PYRAMID_LAYOUT[t.tier], cards: t.ids.map(createPyramidCard) })));
+const pillar = computed(() => createPyramidCard(PILLAR.id));
 </script>
 
 <template>

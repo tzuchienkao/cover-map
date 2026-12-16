@@ -1,5 +1,6 @@
 // Worker 回應 → 圖鑑明細。總覽頁與明細頁重複時自動排除總覽頁那筆。
 
+import { setItemIncluded } from "./policy-item";
 import {
   BLOCK_DEFINITIONS,
   createEmptyDocument,
@@ -76,13 +77,7 @@ function applyEdit(i: PolicyItem, e: ItemEdit) {
   if (e.name !== undefined) i.name = e.name;
   if (e.amount !== undefined) i.amount = e.amount;
   if (e.verified) i.verified = true;
-  if (e.included !== undefined) {
-    i.included = e.included;
-    if (e.included && i.excluded_reason) {
-      i.excluded_reason = undefined;
-      i.verified = true; // 使用者明確選擇「還是要算」
-    }
-  }
+  if (e.included !== undefined) setItemIncluded(i, e.included);
 }
 
 export interface ImportPlan {

@@ -2,7 +2,8 @@
 // 不顯示 AI 自由生成的原因。
 
 import { BLOCK_DEFINITIONS, ScreenshotType, Unit, YUAN_PER_WAN, type CoverBlock, type PolicyItem } from "../types/cover";
-import { fmt } from "./status";
+import { formatItemLabel } from "./policy-item";
+import { formatNumber } from "./status";
 
 /** 編號見規劃文件「待確認提示規則」；Fallback 是 AI 說不確定、但沒有命中其他規則 */
 export const RuleId = {
@@ -17,8 +18,12 @@ export type RuleId = (typeof RuleId)[keyof typeof RuleId];
 export interface RuleHit {
   rule: RuleId;
   itemId?: string;
-  message: string;
+  /** 哪一筆保單；沒有對應到單筆時不填 */
+  itemLabel?: string;
+  detail: string;
 }
+
+export const formatRuleHit = (hit: RuleHit) => (hit.itemLabel ? `${hit.itemLabel}：${hit.detail}` : hit.detail);
 
 export const FALLBACK_MESSAGE = "AI 對這張卡片有些地方不太確定，請打開原始截圖看一下每一筆金額。";
 
@@ -71,21 +76,21 @@ function r3Keyword(item: PolicyItem, unit: Unit): string | null {
 export function itemRule(item: PolicyItem, unit: Unit): RuleHit | null {
   if (item.verified || !item.included) return null;
   const raw = item.raw_text ?? "";
-  const label = item.company ? `${item.company} · ${item.name}` : item.name;
+  const target = { itemId: item.id, itemLabel: formatItemLabel(item) };
   const nums = parseNumbers(raw);
 
   if (!item.amount && nums.length > 0) {
-    return { rule: RuleId.AmountUnreadable, itemId: item.id, message: `${label}：看不出金額或單位，請自己填一下。` };
+    return { rule: RuleId.AmountUnreadable, ...target, detail: "看不出金額或單位，請自己填一下。" };
   }
   const kw = r3Keyword(item, unit);
   if (kw) {
-    return { rule: RuleId.NeedsConversion, itemId: item.id, message: `${label}：截圖寫的是「${kw}」，要照條款換算成 ${unit}。` };
+    return { rule: RuleId.NeedsConversion, ...target, detail: `截圖寫的是「${kw}」，要照條款換算成 ${unit}。` };
   }
   if (item.amount && nums.length > 0 && !nums.some((n) => near(toBlockUnit(n, unit), item.amount))) {
     return {
       rule: RuleId.AmountMismatch,
-      itemId: item.id,
-      message: `${label}：截圖寫「${nums[0].text}」，但算成 ${fmt(item.amount)}，請看一下哪個才對。`,
+      ...target,
+      detail: `截圖寫「${nums[0].text}」，但算成 ${formatNumber(item.amount)}，請看一下哪個才對。`,
     };
   }
   return null;
@@ -104,12 +109,12 @@ export function blockRules(block: CoverBlock): RuleHit[] {
   if (hasDetail) {
     for (const i of included) {
       if (i.screenshot_type === ScreenshotType.Summary && !i.verified && !hits.some((h) => h.itemId === i.id)) {
-        hits.push({ rule: RuleId.PossibleDuplicate, itemId: i.id, message: `${i.company ? `${i.company} · ` : ""}${i.name}：總覽頁和明細頁可能算了兩次，請看看要不要拿掉一筆。` });
+        hits.push({ rule: RuleId.PossibleDuplicate, itemId: i.id, itemLabel: formatItemLabel(i), detail: "總覽頁和明細頁可能算了兩次，請看看要不要拿掉一筆。" });
       }
     }
   }
   if (hits.length === 0 && block.uncertain) {
-    hits.push({ rule: RuleId.Fallback, message: FALLBACK_MESSAGE });
+    hits.push({ rule: RuleId.Fallback, detail: FALLBACK_MESSAGE });
   }
   return hits;
 }

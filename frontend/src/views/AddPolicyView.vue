@@ -12,14 +12,17 @@ import StarHeading from "../components/StarHeading.vue";
 import { OWNER_CONTACT_URL, PRIVACY_DISCLAIMER } from "../constants/content";
 import { MAX_SCREENSHOT_COUNT } from "../constants/limits";
 import { DEMO_ROUTE, RoutePath } from "../constants/routes";
+import { useAmountDrafts } from "../composables/amount-drafts";
+import { AMOUNT_ERROR } from "../domain/amount";
+import { createCardViewModel, formatCardNumber } from "../domain/card-view-model";
 import { IMPORT_STEPS, ImportStep, JobStatus, type ScreenshotJob } from "../domain/import-flow";
 import { ImportMode, newId, type ItemEdit } from "../domain/merge";
-import { blockRules, itemRule } from "../domain/rules";
-import { fmt, formatShort, summarize, Tone, TONE_WORD, viewBlock } from "../domain/status";
+import { itemRule } from "../domain/rules";
+import { formatNumber, formatShort, summarize, Tone, TONE_WORD, viewBlock } from "../domain/status";
 import { useCoverStore } from "../stores/cover";
-import { BLOCK_DEFINITIONS, createEmptyDocument, ScreenshotType, tierName, Unit, type BlockId, type CoverMapDocument, type PolicyItem } from "../types/cover";
+import { BLOCK_DEFINITIONS, createEmptyDocument, findBlock, ScreenshotType, tierName, Unit, type BlockId, type CoverMapDocument, type PolicyItem } from "../types/cover";
 import { compressImageToDataUrl, hashFileSha256 } from "../utils/image";
-import { AMOUNT_ERROR, parseAmount } from "../composables/modal";
+import { getFiles, getInputValue, isChecked } from "../utils/dom";
 import ShotViewer from "../components/ShotViewer.vue";
 
 const router = useRouter();
@@ -191,11 +194,11 @@ const beforeDoc = computed(() => (showMode.value && mode.value === ImportMode.Re
 const touched = computed<BlockId[]>(() => plan.value.touched);
 const diffs = computed(() =>
   touched.value.map((id, i) => {
-    const before = viewBlock(beforeDoc.value.blocks.find((b) => b.id === id)!);
-    const after = viewBlock(plan.value.doc.blocks.find((b) => b.id === id)!);
+    const before = viewBlock(findBlock(beforeDoc.value.blocks, id));
+    const after = viewBlock(findBlock(plan.value.doc.blocks, id));
     const def = BLOCK_DEFINITIONS[id];
-    const items = after.block.items.filter((it) => newIds.value.has(it.id) || shownExisting.value.has(it.id));
-    return { id, def, before, after, items, defaultOpen: i === 0 || items.some((it) => itemRule(it, def.unit)) };
+    const items = after.block.items.filter((it) => newIds.value.has(it.id) || shownExisting.value.has(it.id)).map((item) => ({ item, ruleHit: itemRule(item, def.unit) }));
+    return { id, def, before, after, items, defaultOpen: i === 0 || items.some((it) => it.ruleHit) };
   }),
 );
 // 進到第 4 步時決定哪幾張先展開；之後改好金額也不會自己收起來
@@ -209,24 +212,19 @@ function toggleOpen(id: BlockId) {
   else set.add(id);
   openIds.value = set;
 }
-const recheckItems = computed(() => diffs.value.reduce((n, d) => n + d.items.filter((it) => itemRule(it, d.def.unit)).length, 0));
+const recheckItems = computed(() => diffs.value.reduce((n, d) => n + d.items.filter((it) => it.ruleHit).length, 0));
 
 function toggleItem(item: PolicyItem, on: boolean) {
   edit(item.id, { included: on });
 }
-// 金額輸入中的文字（離開欄位才重新排版）；改了金額就算核對過
-const amountDrafts = reactive<Record<string, string>>({});
-function onAmountInput(item: PolicyItem, v: string) {
-  amountDrafts[item.id] = v;
-  const n = parseAmount(v);
-  if (n !== null) edit(item.id, { amount: n });
+// 改了金額就算核對過
+const drafts = useAmountDrafts();
+function onAmountInput(item: PolicyItem, text: string) {
+  const amount = drafts.update(item.id, text);
+  if (amount !== null) edit(item.id, { amount });
 }
-/** 格式看不懂：保留使用者打的字並提示，不寫入 0、不算核對過 */
-const amountInvalid = (id: string) => id in amountDrafts && parseAmount(amountDrafts[id]) === null;
 function onAmountChange(item: PolicyItem) {
-  if (amountInvalid(item.id)) return;
-  delete amountDrafts[item.id];
-  edit(item.id, { verified: true });
+  if (drafts.commit(item.id)) edit(item.id, { verified: true });
 }
 
 // 看截圖：縮圖還在這次操作的記憶體裡，收進圖鑑後就不會保存
@@ -236,35 +234,18 @@ const itemShot = computed(() => {
   return m;
 });
 const viewing = ref<ScreenshotJob | null>(null);
-const shortVal = (v: number, unit: Unit) => (unit === Unit.Wan ? fmt(v) : formatShort(v, unit).replace(/\/[日月]$/, ""));
+const shortVal = (v: number, unit: Unit) => (unit === Unit.Wan ? formatNumber(v) : formatShort(v, unit).replace(/\/[日月]$/, ""));
 const unitShort = (unit: Unit) => (unit === Unit.Wan ? "萬" : unit);
 
 const beforeSummary = computed(() => summarize(beforeDoc.value));
 const afterSummary = computed(() => summarize(plan.value.doc));
-const recheckCount = (d: CoverMapDocument) => d.blocks.filter((b) => viewBlock(b).tone !== Tone.Gap && blockRules(b).length > 0).length;
+const recheckCount = (d: CoverMapDocument) => d.blocks.filter((b) => createCardViewModel(b).recheck).length;
 const tally = computed(() => [
   { tone: Tone.Ok, a: beforeSummary.value.ok, b: afterSummary.value.ok },
   { tone: Tone.Low, a: beforeSummary.value.low, b: afterSummary.value.low },
   { tone: Tone.Gap, a: beforeSummary.value.gap, b: afterSummary.value.gap },
 ]);
-const updatedCards = computed(() =>
-  touched.value.map((id) => {
-    const v = viewBlock(plan.value.doc.blocks.find((b) => b.id === id)!);
-    const def = BLOCK_DEFINITIONS[id];
-    return {
-      id,
-      label: `No.${String(def.no).padStart(2, "0")}`,
-      title: def.label,
-      desc: def.desc,
-      icon: def.icon,
-      seed: def.no,
-      tone: v.tone,
-      level: v.level,
-      value: v.tone === Tone.Gap ? undefined : formatShort(v.current, def.unit),
-      recheck: v.tone !== Tone.Gap && blockRules(v.block).length > 0,
-    };
-  }),
-);
+const updatedCards = computed(() => touched.value.map((id) => createCardViewModel(findBlock(plan.value.doc.blocks, id))));
 
 function commit() {
   const doc: CoverMapDocument = JSON.parse(JSON.stringify(plan.value.doc));
@@ -417,7 +398,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
               </div>
             </div>
 
-            <input ref="fileInput" type="file" accept="image/*,.heic,.heif" multiple class="sr-only" tabindex="-1" aria-hidden="true" @change="addFiles(($event.target as HTMLInputElement).files)" />
+            <input ref="fileInput" type="file" accept="image/*,.heic,.heif" multiple class="sr-only" tabindex="-1" aria-hidden="true" @change="addFiles(getFiles($event))" />
             <button
               type="button"
               :disabled="!ack || jobs.length >= MAX_SCREENSHOT_COUNT"
@@ -563,7 +544,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                   >
                     <span class="mf-state flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-card" :class="TONE_STYLES[d.after.tone].text"><MfIcon :name="d.def.icon" /></span>
                     <span class="block min-w-0">
-                      <span class="mf-state block text-caption font-semibold tabular-nums" :class="TONE_STYLES[d.after.tone].text">No.{{ String(d.def.no).padStart(2, "0") }} · {{ tierName(d.id) }}</span>
+                      <span class="mf-state block text-caption font-semibold tabular-nums" :class="TONE_STYLES[d.after.tone].text">{{ formatCardNumber(d.id) }} · {{ tierName(d.id) }}</span>
                       <b class="text-base text-ink">{{ d.def.label }}</b>
                     </span>
                     <span class="ml-auto flex items-baseline gap-1.5 text-sm tabular-nums">
@@ -589,12 +570,12 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                   <div class="min-h-0">
                   <ul class="divide-y divide-line">
                     <li
-                      v-for="it in d.items"
+                      v-for="{ item: it, ruleHit } in d.items"
                       :key="it.id"
                       class="mf-state grid grid-cols-[16px_minmax(0,1fr)] gap-x-3 gap-y-2 border-l-4 px-4 py-3 [border-left-style:dashed] sm:grid-cols-[16px_minmax(0,1fr)_auto] sm:px-5"
-                      :class="[it.included ? 'bg-surface' : 'bg-canvas/60', it.included && itemRule(it, d.def.unit) ? 'border-l-src-uncertain' : 'border-l-transparent']"
+                      :class="[it.included ? 'bg-surface' : 'bg-canvas/60', it.included && ruleHit ? 'border-l-src-uncertain' : 'border-l-transparent']"
                     >
-                      <input type="checkbox" :checked="it.included" class="mt-2.5 h-4 w-4 accent-cover-600" :aria-label="`${it.company} ${it.name} 算進去`" @change="toggleItem(it, ($event.target as HTMLInputElement).checked)" />
+                      <input type="checkbox" :checked="it.included" class="mt-2.5 h-4 w-4 accent-cover-600" :aria-label="`${it.company} ${it.name} 算進去`" @change="toggleItem(it, isChecked($event))" />
                       <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-1.5">
                           <input
@@ -604,7 +585,7 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                             aria-label="保險公司"
                             class="mf-state w-28 min-w-0 rounded-control border border-line px-2 py-1 text-sm font-semibold line-through outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100 sm:w-32"
                             :class="it.included ? 'text-ink decoration-transparent' : 'text-ink-subtle decoration-ink-subtle'"
-                            @input="editText(it.id, { company: ($event.target as HTMLInputElement).value })"
+                            @input="editText(it.id, { company: getInputValue($event) })"
                           />
                           <input
                             type="text"
@@ -613,18 +594,18 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                             aria-label="險種名稱"
                             class="mf-state min-w-0 flex-1 basis-48 rounded-control border border-line px-2 py-1 text-sm font-semibold line-through outline-none hover:border-line-strong focus:border-module-500 focus:ring-2 focus:ring-module-100"
                             :class="it.included ? 'text-ink decoration-transparent' : 'text-ink-subtle decoration-ink-subtle'"
-                            @input="editText(it.id, { name: ($event.target as HTMLInputElement).value })"
+                            @input="editText(it.id, { name: getInputValue($event) })"
                           />
                           <template v-if="it.included">
-                            <span v-if="itemRule(it, d.def.unit)" class="rounded-full border border-dashed border-src-uncertain px-2 py-px text-caption font-medium text-ink-muted">? 再確認</span>
+                            <span v-if="ruleHit" class="rounded-full border border-dashed border-src-uncertain px-2 py-px text-caption font-medium text-ink-muted">? 再確認</span>
                             <span v-else-if="it.verified" class="rounded-full bg-module-50 px-2 py-px text-caption font-semibold text-src-verified">✓ 確認過</span>
                             <span v-else class="rounded-full bg-canvas px-2 py-px text-caption font-medium text-src-ai">✦ AI 讀的</span>
                           </template>
                         </div>
                         <div v-if="!it.included && it.excluded_reason" class="mt-1 text-caption text-ink-subtle">沒算進去：和明細頁重複了<template v-if="!newIds.has(it.id)">（原本就在圖鑑裡）</template> · {{ it.source_file }}</div>
                         <div v-else class="mt-1 text-caption text-ink-subtle">截圖寫：「{{ it.raw_text }}」· {{ it.source_file }}</div>
-                        <p v-if="amountInvalid(it.id)" :id="`amt-err-${it.id}`" class="mt-1 text-caption font-semibold text-gap-text">金額{{ AMOUNT_ERROR }}</p>
-                        <div v-if="it.included && itemRule(it, d.def.unit)" class="mt-1 text-caption text-ink-muted">{{ itemRule(it, d.def.unit)!.message.split("：").slice(1).join("：") }}</div>
+                        <p v-if="drafts.isInvalid(it.id)" :id="`amt-err-${it.id}`" class="mt-1 text-caption font-semibold text-gap-text">金額{{ AMOUNT_ERROR }}</p>
+                        <div v-if="it.included && ruleHit" class="mt-1 text-caption text-ink-muted">{{ ruleHit.detail }}</div>
                       </div>
                       <div class="col-start-2 flex items-center gap-2 sm:col-start-auto sm:justify-end sm:self-start">
                         <button v-if="itemShot.get(it.id)" type="button" class="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-muted hover:bg-canvas" @click="viewing = itemShot.get(it.id)!">
@@ -632,18 +613,18 @@ const stamp = (tone: Tone) => `mf-state border-2 ${TONE_STYLES[tone].border} ${T
                         </button>
                         <label
                           class="flex items-center gap-1.5 rounded-control border bg-surface px-2 py-1 focus-within:ring-2"
-                          :class="amountInvalid(it.id) ? 'border-gap focus-within:ring-gap-line' : 'border-line-strong focus-within:border-module-500 focus-within:ring-module-100'"
+                          :class="drafts.isInvalid(it.id) ? 'border-gap focus-within:ring-gap-line' : 'border-line-strong focus-within:border-module-500 focus-within:ring-module-100'"
                         >
                           <span class="sr-only">{{ it.company }} {{ it.name }} 金額（{{ d.def.unit }}）</span>
                           <input
                             type="text"
                             inputmode="decimal"
-                            :value="amountDrafts[it.id] ?? fmt(it.amount)"
-                            :aria-invalid="amountInvalid(it.id)"
-                            :aria-describedby="amountInvalid(it.id) ? `amt-err-${it.id}` : undefined"
+                            :value="drafts.getText(it.id, it.amount)"
+                            :aria-invalid="drafts.isInvalid(it.id)"
+                            :aria-describedby="drafts.isInvalid(it.id) ? `amt-err-${it.id}` : undefined"
                             class="mf-state w-20 min-w-0 bg-transparent text-right text-sm tabular-nums outline-none"
                             :class="it.included ? 'font-semibold text-ink' : 'text-ink-subtle'"
-                            @input="onAmountInput(it, ($event.target as HTMLInputElement).value)"
+                            @input="onAmountInput(it, getInputValue($event))"
                             @change="onAmountChange(it)"
                           />
                           <span class="shrink-0 text-caption text-ink-subtle">{{ unitShort(d.def.unit) }}</span>

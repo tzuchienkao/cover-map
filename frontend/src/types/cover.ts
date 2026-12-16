@@ -115,6 +115,9 @@ export const PILLAR = { name: "留給家人的", id: "life" } as const satisfies
 export const tierName = (id: BlockId) =>
   id === PILLAR.id ? PILLAR.name : TIERS.find((t) => t.ids.includes(id))!.name;
 
+/** 文件讀進來時一定會補齊 8 個區塊（見 domain/schema.ts），所以找得到 */
+export const findBlock = (blocks: readonly CoverBlock[], id: BlockId) => blocks.find((b) => b.id === id)!;
+
 export function createEmptyBlock(id: BlockId): CoverBlock {
   return { id, target: BLOCK_DEFINITIONS[id].defaultTarget, uncertain: false, verified: false, items: [], note: "" };
 }

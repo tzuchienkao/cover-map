@@ -25,12 +25,6 @@ export function levelOf(current: number, target: number): 0 | 1 | 2 | 3 {
   return target > 0 && current / target >= 0.5 ? 2 : 1;
 }
 
-/** 這張卡是否還要再確認：AI 標記或任一筆命中規則，且使用者還沒按「我看過了」 */
-export function needsRecheck(block: CoverBlock, ruleHits: number): boolean {
-  if (block.verified) return false;
-  return block.uncertain || ruleHits > 0;
-}
-
 export interface BlockView {
   block: CoverBlock;
   current: number;
@@ -66,13 +60,13 @@ export function summarize(doc: CoverMapDocument) {
   };
 }
 
-const nf = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
-export const fmt = (n: number) => nf.format(n);
+const numberFormat = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
+export const formatNumber = (n: number) => numberFormat.format(n);
 
 /** 卡片上的短格式：30 萬、1.2 萬/月、2,000/日 */
 export function formatShort(value: number, unit: Unit): string {
-  if (unit === Unit.Wan) return `${fmt(value)} 萬`;
+  if (unit === Unit.Wan) return `${formatNumber(value)} 萬`;
   const per = unit === Unit.YuanPerMonth ? "月" : "日";
-  if (value >= YUAN_PER_WAN) return `${fmt(Math.round(value / (YUAN_PER_WAN / 10)) / 10)} 萬/${per}`;
-  return `${fmt(value)}/${per}`;
+  if (value >= YUAN_PER_WAN) return `${formatNumber(Math.round(value / (YUAN_PER_WAN / 10)) / 10)} 萬/${per}`;
+  return `${formatNumber(value)}/${per}`;
 }

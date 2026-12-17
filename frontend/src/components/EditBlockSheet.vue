@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // P-3 原地編輯：改動即時反映在圖鑑上（OQ7），按「取消」還原成打開時的樣子。
 // 總額唯讀，只由算進去的明細加總（OQ3）；改某筆金額 → 該筆標為已核對並重跑規則。
-import { computed, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, reactive, ref } from "vue";
 import { track } from "../analytics";
 import { useAmountDrafts } from "../composables/amount-drafts";
 import { parseAmount } from "../domain/amount";
@@ -12,7 +12,7 @@ import { blockRules, formatRuleHit, RuleId } from "../domain/rules";
 import { formatNumber, TONE_WORD, viewBlock } from "../domain/status";
 import { useCoverStore } from "../stores/cover";
 import { BLOCK_DEFINITIONS, BLOCK_IDS, findBlock, tierName, Unit, type BlockId, type CoverBlock } from "../types/cover";
-import { getInputValue, isChecked } from "../utils/dom";
+import { focusFirstInvalid, getInputValue, isChecked } from "../utils/dom";
 import { TONE_STYLES } from "./card-styles";
 import AmountError from "./AmountError.vue";
 import AmountInput from "./AmountInput.vue";
@@ -29,6 +29,11 @@ const block = computed(() => store.block(props.blockId));
 const def = BLOCK_DEFINITIONS[props.blockId];
 // 記下整本圖鑑：移到別張卡片的明細也要能還原
 const snapshot = store.snapshotBlocks();
+
+// 編輯中別的分頁存了檔：這裡停止存檔，關掉時換成最新的內容
+store.startEditing();
+onBeforeUnmount(store.finishEditing);
+const isOutdated = computed(() => store.state.isOutdated);
 
 const view = computed(() => viewBlock(block.value));
 const hits = computed(() => blockRules(block.value));
@@ -47,6 +52,11 @@ const TARGET_KEY = "target";
 function onTargetCommit() {
   if (block.value.target <= 0) store.resetTarget(props.blockId);
 }
+function useDefaultTarget() {
+  drafts.reset(TARGET_KEY);
+  store.resetTarget(props.blockId);
+}
+const hasInvalidAmount = computed(() => [TARGET_KEY, ...block.value.items.map((i) => i.id)].some(drafts.isInvalid));
 
 const manual = reactive({ company: "", name: "", raw: "", amount: "" });
 const manualOpen = ref(block.value.items.length === 0);
@@ -71,6 +81,7 @@ function cancel() {
   emit("close");
 }
 function save() {
+  if (hasInvalidAmount.value) return focusFirstInvalid();
   // 只送「有沒有改」；自己的圖鑑不送是哪一張卡
   const changed = store.snapshotBlocks() !== snapshot;
   if (store.isDemo.value) track("demo_edit_save", { card_id: props.blockId, changed });
@@ -111,7 +122,7 @@ function save() {
       </button>
     </header>
 
-    <div class="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+    <div class="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6" :class="isOutdated && 'opacity-50'" :inert="isOutdated">
       <!-- EditSummary -->
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div class="rounded-[20px] bg-canvas p-3.5">
@@ -140,7 +151,7 @@ function save() {
             <span class="shrink-0 text-xs text-ink-subtle">{{ def.unit }}</span>
           </div>
           <AmountError :drafts="drafts" :draft-key="TARGET_KEY" class="mt-1" />
-          <button v-if="block.target !== def.defaultTarget" type="button" class="mt-1 text-caption font-semibold text-module-700 hover:underline" @click="store.resetTarget(blockId)">用建議值 {{ formatNumber(def.defaultTarget) }}</button>
+          <button v-if="block.target !== def.defaultTarget" type="button" class="mt-1 text-caption font-semibold text-module-700 hover:underline" @click="useDefaultTarget">用建議值 {{ formatNumber(def.defaultTarget) }}</button>
         </div>
         <div class="col-span-2 rounded-[20px] bg-canvas p-3.5 sm:col-span-1">
           <div class="text-xs text-ink-subtle">還差多少</div>
@@ -281,7 +292,11 @@ function save() {
       </div>
     </div>
 
-    <footer class="flex items-center gap-3 border-t border-line bg-surface px-5 py-3 sm:px-6">
+    <footer v-if="isOutdated" role="alert" class="flex flex-wrap items-center gap-3 border-t border-line bg-surface px-5 py-3 sm:px-6">
+      <p class="min-w-0 flex-1 basis-60 text-sm text-ink-muted"><b class="text-ink">另一個分頁剛剛改過圖鑑</b>，這裡先停止存檔，免得蓋掉那邊的內容。載入最新的之後再改。</p>
+      <PrimaryButton class="w-full px-6 py-2.5 sm:w-auto" @click="emit('close')">載入最新的</PrimaryButton>
+    </footer>
+    <footer v-else class="flex items-center gap-3 border-t border-line bg-surface px-5 py-3 sm:px-6">
       <span class="hidden flex-1 text-caption text-ink-subtle sm:block">改了會馬上反映在圖鑑上；按「取消」就還原</span>
       <button type="button" class="flex-1 rounded-full border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none" @click="cancel">取消</button>
       <PrimaryButton class="flex-[2] px-6 py-2.5 sm:flex-none" @click="save">存好了</PrimaryButton>

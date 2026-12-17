@@ -6,12 +6,14 @@ import type { useCoverStore } from "./cover";
 let store: ReturnType<typeof useCoverStore>;
 let saved: Map<string, string>;
 let writeCount: number;
+let listeners: Map<string, () => void>;
 
 beforeEach(async () => {
   saved = new Map();
   writeCount = 0;
   vi.resetModules();
-  vi.stubGlobal("window", { addEventListener: () => {} });
+  listeners = new Map();
+  vi.stubGlobal("window", { addEventListener: (type: string, listener: () => void) => listeners.set(type, listener) });
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => saved.get(key) ?? null,
     setItem: (key: string, value: string) => {
@@ -124,5 +126,80 @@ describe("自動存檔", () => {
     store.setNote("life", "範例");
     await vi.advanceTimersByTimeAsync(5000);
     expect(writeCount).toBe(0);
+  });
+});
+
+describe("開兩個分頁", () => {
+  const savedLifeNote = () => JSON.parse(saved.get(StorageKey.CoverDocument)!).blocks.find((b: { id: string }) => b.id === "life").note;
+  /** 另一個分頁存了檔；notify: false 表示這個分頁沒收到通知 */
+  function saveInOtherTab(note: string, { notify = true } = {}) {
+    const doc = JSON.parse(saved.get(StorageKey.CoverDocument)!);
+    doc.blocks.find((b: { id: string }) => b.id === "life").note = note;
+    saved.set(StorageKey.CoverDocument, JSON.stringify(doc));
+    if (notify) listeners.get("storage")!();
+  }
+
+  beforeEach(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+    writeCount = 0;
+  });
+
+  it("沒在編輯：自動換成最新的，不會再存一次", async () => {
+    saveInOtherTab("另一頁");
+    expect(store.block("life").note).toBe("另一頁");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(writeCount).toBe(0);
+    store.setNote("life", "接著改");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(savedLifeNote()).toBe("接著改");
+  });
+  it("正在編輯：停止存檔，按取消也不會蓋掉；關掉後換成最新的", async () => {
+    store.startEditing();
+    const before = store.snapshotBlocks();
+    store.setNote("life", "這一頁");
+    saveInOtherTab("另一頁");
+    expect(store.state.isOutdated).toBe(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    store.restoreBlocks(before);
+    await vi.advanceTimersByTimeAsync(5000);
+    listeners.get("pagehide")!();
+    expect(savedLifeNote()).toBe("另一頁");
+    store.finishEditing();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(store.state.isOutdated).toBe(false);
+    expect(store.block("life").note).toBe("另一頁");
+    expect(writeCount).toBe(0);
+  });
+  it("沒收到通知：存檔前會先發現，不會蓋掉", async () => {
+    saveInOtherTab("另一頁", { notify: false });
+    store.startEditing();
+    store.setNote("life", "這一頁");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(savedLifeNote()).toBe("另一頁");
+    expect(store.state.isOutdated).toBe(true);
+  });
+  it("正在改範例：自己的圖鑑照樣更新，範例不受影響", () => {
+    store.enterDemo();
+    store.startEditing();
+    store.setNote("life", "範例");
+    saveInOtherTab("另一頁");
+    expect(store.state.isOutdated).toBe(false);
+    expect(store.block("life").note).toBe("範例");
+    store.leaveDemo();
+    expect(store.block("life").note).toBe("另一頁");
+  });
+  it("另一個分頁清空了：這裡也跟著清空，不會寫回去", async () => {
+    saved.delete(StorageKey.CoverDocument);
+    listeners.get("storage")!();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(store.mineIsEmpty.value).toBe(true);
+    expect(saved.has(StorageKey.CoverDocument)).toBe(false);
+  });
+  it("關掉編輯時馬上存檔", async () => {
+    store.startEditing();
+    store.setNote("life", "這一頁");
+    await vi.advanceTimersByTimeAsync(0);
+    store.finishEditing();
+    expect(savedLifeNote()).toBe("這一頁");
   });
 });

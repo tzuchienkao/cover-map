@@ -318,6 +318,20 @@ describe("④ 看看結果 ⑤ 收進圖鑑", () => {
     return flow;
   }
 
+  it("金額看不懂時留在這一步，並展開那張卡片；改好才能繼續", async () => {
+    const flow = await startReview("a.png");
+    const { id, items } = flow.preview.cardChanges[0];
+    const { drafts } = flow.preview;
+    drafts.update(items[0].item.id, "1.2.3", 1000);
+    flow.preview.toggleCard(id);
+    expect(flow.preview.isCardOpen(id)).toBe(false);
+    flow.goNext();
+    expect(flow.step).toBe(ImportStep.Review);
+    expect(flow.preview.isCardOpen(id)).toBe(true);
+    drafts.update(items[0].item.id, "1200", 1000);
+    flow.goNext();
+    expect(flow.step).toBe(ImportStep.Confirm);
+  });
   it("修改會一起收進去；收進去之前不動存檔", async () => {
     const store = await getStore();
     const flow = await startReview("a.png");

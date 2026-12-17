@@ -1,19 +1,18 @@
 <script setup lang="ts">
-// 金額輸入框：輸入中保留原文字，格式正確才送出金額；錯誤訊息用 AmountError 顯示
+// 金額輸入框：輸入中保留原文字；格式看不懂時送出輸入前的金額，錯誤訊息用 AmountError 顯示
 import { getAmountErrorId, type AmountDrafts } from "../composables/amount-drafts";
 import { getInputValue } from "../utils/dom";
 
 const props = defineProps<{ amount: number; drafts: AmountDrafts; draftKey: string }>();
 const emit = defineEmits<{
-  /** 輸入中，每次解析成功就送出 */
+  /** 輸入中，每次打字都送出 */
   update: [amount: number];
   /** 離開欄位，而且格式正確 */
   commit: [];
 }>();
 
 function onInput(event: Event) {
-  const amount = props.drafts.update(props.draftKey, getInputValue(event));
-  if (amount !== null) emit("update", amount);
+  emit("update", props.drafts.update(props.draftKey, getInputValue(event), props.amount));
 }
 function onChange() {
   if (props.drafts.commit(props.draftKey)) emit("commit");

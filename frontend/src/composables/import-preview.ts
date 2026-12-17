@@ -68,6 +68,9 @@ export function useImportPreview(results: Ref<ParsedFileResult[]>, isConfirming:
 
   // ---------- 卡片的展開與收合 ----------
   const openCardIds = reactive(new Set<BlockId>());
+  const invalidCardIds = computed(() =>
+    cardChanges.value.filter((change) => change.items.some(({ item }) => drafts.isInvalid(item.id))).map((change) => change.id),
+  );
 
   function editItem(id: string, patch: ItemEdit) {
     itemEdits.set(id, { ...itemEdits.get(id), ...patch });
@@ -107,6 +110,12 @@ export function useImportPreview(results: Ref<ParsedFileResult[]>, isConfirming:
       cardChanges.value.forEach((change, index) => {
         if (index === 0 || change.items.some((row) => row.ruleHit)) openCardIds.add(change.id);
       });
+    },
+
+    hasInvalidAmount: computed(() => invalidCardIds.value.length > 0),
+    /** 展開有金額看不懂的卡片，讓使用者看得到要改哪裡 */
+    openInvalidCards() {
+      for (const id of invalidCardIds.value) openCardIds.add(id);
     },
 
     /** 收進圖鑑：套上文字修改後存檔 */

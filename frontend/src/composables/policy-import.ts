@@ -53,7 +53,9 @@ export function usePolicyImport({ onLeave, onSaved }: ImportEvents) {
         step.value = ImportStep.Review;
         break;
       case ImportStep.Review:
-        step.value = ImportStep.Confirm;
+        // 金額看不懂就留在這一步
+        if (preview.hasInvalidAmount) preview.openInvalidCards();
+        else step.value = ImportStep.Confirm;
         break;
       case ImportStep.Confirm:
         preview.save();

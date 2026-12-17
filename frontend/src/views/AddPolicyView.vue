@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // P-4 加入保單：① 通關密碼 → ② 放截圖 → ③ AI 整理中 → ④ 看看結果 → ⑤ 收進圖鑑
 // 流程在 usePolicyImport，這裡只負責排版與換頁。截圖與縮圖只在這次操作的記憶體裡；存檔只記檔名與雜湊（OQ4）。
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
 import ConfirmStep from "../components/import/ConfirmStep.vue";
 import ImportHeader from "../components/import/ImportHeader.vue";
@@ -15,6 +15,7 @@ import { usePolicyImport } from "../composables/policy-import";
 import { DEMO_ROUTE, RoutePath } from "../constants/routes";
 import { ImportStep, type ScreenshotJob } from "../domain/import-flow";
 import { useCoverStore } from "../stores/cover";
+import { focusFirstInvalid } from "../utils/dom";
 
 const router = useRouter();
 const store = useCoverStore();
@@ -33,6 +34,12 @@ const viewingScreenshot = ref<ScreenshotJob | null>(null);
 const scrollToTop = () => window.scrollTo({ top: 0 });
 
 // ---------- 底部動作列 ----------
+async function goNext() {
+  flow.goNext();
+  if (flow.step !== ImportStep.Review || !preview.hasInvalidAmount) return;
+  await nextTick(); // 等卡片展開
+  focusFirstInvalid();
+}
 const isPasscodeStep = computed(() => flow.step === ImportStep.Passcode);
 const backLabel = computed(() => (flow.step === ImportStep.Screenshots ? "取消" : "上一步"));
 const nextLabel = computed(() => {
@@ -89,7 +96,7 @@ const footerNote = computed(() => {
       <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-8 lg:px-10">
         <p class="hidden flex-1 text-caption text-ink-subtle sm:block">{{ footerNote }}</p>
         <button type="button" class="flex-1 rounded-full border border-line-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink-muted hover:bg-canvas sm:flex-none" @click="flow.goBack">{{ backLabel }}</button>
-        <PrimaryButton :disabled="!flow.canGoNext" class="flex-[2] px-6 py-2.5 transition duration-200 ease-standard sm:flex-none" @click="flow.goNext">{{ nextLabel }}</PrimaryButton>
+        <PrimaryButton :disabled="!flow.canGoNext" class="flex-[2] px-6 py-2.5 transition duration-200 ease-standard sm:flex-none" @click="goNext">{{ nextLabel }}</PrimaryButton>
       </div>
     </footer>
   </div>

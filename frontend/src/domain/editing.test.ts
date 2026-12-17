@@ -27,17 +27,39 @@ describe("金額草稿", () => {
   it("輸入中保留原文字，離開欄位才重新排版", () => {
     const drafts = useAmountDrafts();
     expect(drafts.getText("a", 1000)).toBe("1,000");
-    expect(drafts.update("a", "2000")).toBe(2000);
+    expect(drafts.update("a", "2000", 1000)).toBe(2000);
     expect(drafts.getText("a", 2000)).toBe("2000");
     expect(drafts.commit("a")).toBe(true);
     expect(drafts.getText("a", 2000)).toBe("2,000");
   });
   it("格式錯誤時不能離開，文字留著", () => {
     const drafts = useAmountDrafts();
-    expect(drafts.update("a", "abc")).toBeNull();
+    expect(drafts.update("a", "abc", 5)).toBe(5);
     expect(drafts.isInvalid("a")).toBe(true);
     expect(drafts.commit("a")).toBe(false);
     expect(drafts.getText("a", 5)).toBe("abc");
+  });
+  it("打 1.2.3：金額回到輸入前的數字，不會留下 1.2；改對後照常套用", () => {
+    const drafts = useAmountDrafts();
+    let amount = 10;
+    const type = (text: string) => (amount = drafts.update("a", text, amount));
+    type("1.2");
+    expect(amount).toBe(1.2);
+    type("1.2.");
+    type("1.2.3");
+    expect(amount).toBe(10);
+    type("12");
+    expect(amount).toBe(12);
+    expect(drafts.commit("a")).toBe(true);
+    type("x");
+    expect(amount).toBe(12);
+  });
+  it("改用建議值時，看不懂的文字一起清掉", () => {
+    const drafts = useAmountDrafts();
+    drafts.update("a", "abc", 5);
+    drafts.reset("a");
+    expect(drafts.isInvalid("a")).toBe(false);
+    expect(drafts.getText("a", 20)).toBe("20");
   });
 });
 

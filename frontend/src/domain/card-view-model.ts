@@ -20,6 +20,7 @@ export function createCardViewModel(block: CoverBlock) {
     tone,
     level,
     value: isCollected ? formatShort(current, definition.unit) : undefined,
-    recheck: isCollected && blockRules(block).length > 0,
+    // 還沒收集的卡片，只有裡面真的有保單看不準時才提醒
+    recheck: blockRules(block).some((hit) => isCollected || hit.itemId),
   };
 }

@@ -2,7 +2,7 @@
 // 不顯示 AI 自由生成的原因。
 
 import { BLOCK_DEFINITIONS, ScreenshotType, Unit, YUAN_PER_WAN, type CoverBlock, type PolicyItem } from "../types/cover";
-import { formatItemLabel } from "./policy-item";
+import { formatItemLabel, isSameCompany } from "./policy-item";
 import { formatNumber } from "./status";
 
 /** 編號見規劃文件「待確認提示規則」；Fallback 是 AI 說不確定、但沒有命中其他規則 */
@@ -66,6 +66,9 @@ const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(Math.abs(b) *
 const R3_KEYWORDS = ["單位", "元/次", "元／次", "/次", "／次"];
 const R3_YEARLY = ["年給付", "每年"];
 
+/** 年給付已經由程式或 AI 除以 12，只要請使用者看一下，不用再算一次 */
+const isYearlyConverted = (item: PolicyItem, nums: NumberToken[], unit: Unit) => nums.some((n) => near(toBlockUnit(n, unit) / 12, item.amount));
+
 function r3Keyword(item: PolicyItem, unit: Unit): string | null {
   const k = R3_KEYWORDS.find((w) => item.raw_text.includes(w));
   if (k) return k;
@@ -79,14 +82,17 @@ export function itemRule(item: PolicyItem, unit: Unit): RuleHit | null {
   const target = { itemId: item.id, itemLabel: formatItemLabel(item) };
   const nums = parseNumbers(raw);
 
-  if (!item.amount && nums.length > 0) {
+  if (!item.amount) {
     return { rule: RuleId.AmountUnreadable, ...target, detail: "看不出金額或單位，請自己填一下。" };
   }
   const kw = r3Keyword(item, unit);
+  if (kw && R3_YEARLY.includes(kw) && isYearlyConverted(item, nums, unit)) {
+    return { rule: RuleId.NeedsConversion, ...target, detail: `截圖寫的是「${kw}」，已經除以 12，算成每月 ${formatNumber(item.amount)} 元，請看一下對不對。` };
+  }
   if (kw) {
     return { rule: RuleId.NeedsConversion, ...target, detail: `截圖寫的是「${kw}」，要照條款換算成 ${unit}。` };
   }
-  if (item.amount && nums.length > 0 && !nums.some((n) => near(toBlockUnit(n, unit), item.amount))) {
+  if (nums.length > 0 && !nums.some((n) => near(toBlockUnit(n, unit), item.amount))) {
     return {
       rule: RuleId.AmountMismatch,
       ...target,
@@ -95,6 +101,10 @@ export function itemRule(item: PolicyItem, unit: Unit): RuleHit | null {
   }
   return null;
 }
+
+/** 公司、險種與金額都一樣：可能是兩張截圖拍到同一筆 */
+const isSamePolicy = (a: PolicyItem, b: PolicyItem) =>
+  a.name.replace(/\s/g, "") === b.name.replace(/\s/g, "") && near(a.amount, b.amount) && isSameCompany(a, b);
 
 export function blockRules(block: CoverBlock): RuleHit[] {
   if (block.verified) return [];
@@ -105,14 +115,21 @@ export function blockRules(block: CoverBlock): RuleHit[] {
     if (hit) hits.push(hit);
   }
   const included = block.items.filter((i) => i.included);
-  const hasDetail = included.some((i) => i.screenshot_type === ScreenshotType.Detail);
-  if (hasDetail) {
-    for (const i of included) {
-      if (i.screenshot_type === ScreenshotType.Summary && !i.verified && !hits.some((h) => h.itemId === i.id)) {
-        hits.push({ rule: RuleId.PossibleDuplicate, itemId: i.id, itemLabel: formatItemLabel(i), detail: "總覽頁和明細頁可能算了兩次，請看看要不要拿掉一筆。" });
-      }
+  const details = included.filter((i) => i.screenshot_type === ScreenshotType.Detail);
+  for (const i of included) {
+    if (i.screenshot_type !== ScreenshotType.Summary || i.verified || hits.some((h) => h.itemId === i.id)) continue;
+    if (details.some((d) => isSameCompany(d, i))) {
+      hits.push({ rule: RuleId.PossibleDuplicate, itemId: i.id, itemLabel: formatItemLabel(i), detail: "總覽頁和明細頁可能算了兩次，請看看要不要拿掉一筆。" });
     }
   }
+  const isHit = (i: PolicyItem) => hits.some((h) => h.itemId === i.id);
+  included.forEach((i, index) => {
+    if (i.verified || isHit(i)) return;
+    // 兩筆裡只提醒一筆：已經提醒過的不再比對，核對過的不管在前在後都算數
+    if (included.some((other, otherIndex) => other !== i && !isHit(other) && (otherIndex < index || other.verified) && isSamePolicy(other, i))) {
+      hits.push({ rule: RuleId.PossibleDuplicate, itemId: i.id, itemLabel: formatItemLabel(i), detail: "和另一筆一樣，可能算了兩次，請看看要不要拿掉一筆。" });
+    }
+  });
   if (hits.length === 0 && block.uncertain) {
     hits.push({ rule: RuleId.Fallback, detail: FALLBACK_MESSAGE });
   }

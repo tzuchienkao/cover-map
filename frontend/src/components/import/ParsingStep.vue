@@ -31,7 +31,8 @@ const failureNote = computed(() =>
   <section>
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 v-if="!queue.isFinished" class="text-[26px] font-bold text-ink" aria-live="polite">
+        <h2 v-if="pause" class="text-[26px] font-bold text-ink" aria-live="polite">先暫停，整理好 <span class="tabular-nums text-module-600">{{ queue.doneJobs.length }}</span><span class="text-ink-subtle"> / {{ queue.jobs.length }}</span> 張</h2>
+        <h2 v-else-if="!queue.isFinished" class="text-[26px] font-bold text-ink" aria-live="polite">
           AI 正在整理第 <span class="tabular-nums text-module-600">{{ queue.currentPosition }}</span><span class="text-ink-subtle"> / {{ queue.jobs.length }}</span> 張
         </h2>
         <h2 v-else class="text-[26px] font-bold text-ink" aria-live="polite">整理好了 <span class="tabular-nums text-module-600">{{ queue.doneJobs.length }}</span><span class="text-ink-subtle"> / {{ queue.jobs.length }}</span> 張</h2>
@@ -57,6 +58,7 @@ const failureNote = computed(() =>
         <p class="flex items-start gap-2 rounded-2xl bg-ok-bg px-3 py-2.5 text-ok-text"><span class="font-bold">✓</span><span>還沒整理的截圖都沒有送出，<b>你的圖鑑也沒有任何變動</b>。</span></p>
         <div class="mt-4 flex flex-wrap gap-2">
           <RouterLink :to="RoutePath.Collection" class="rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas">改成自己輸入</RouterLink>
+          <button v-if="queue.doneJobs.length" type="button" class="rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-canvas" @click="queue.stop">剩下的先不要，用整理好的 {{ queue.doneJobs.length }} 張</button>
           <PrimaryButton class="px-5 py-2" @click="queue.run">再試一次</PrimaryButton>
         </div>
       </div>

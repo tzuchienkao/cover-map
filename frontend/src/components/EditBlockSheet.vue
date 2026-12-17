@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // P-3 原地編輯：改動即時反映在圖鑑上（OQ7），按「取消」還原成打開時的樣子。
 // 總額唯讀，只由算進去的明細加總（OQ3）；改某筆金額 → 該筆標為已核對並重跑規則。
-import { computed, onBeforeUnmount, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref } from "vue";
 import { track } from "../analytics";
 import { useAmountDrafts } from "../composables/amount-drafts";
-import { parseAmount } from "../domain/amount";
+import { AMOUNT_ERROR, parseAmount } from "../domain/amount";
 import { formatCardNumber } from "../domain/card-view-model";
 import { newId } from "../domain/merge";
 import { formatItemLabel } from "../domain/policy-item";
 import { blockRules, formatRuleHit, RuleId } from "../domain/rules";
 import { formatNumber, TONE_WORD, viewBlock } from "../domain/status";
 import { useCoverStore } from "../stores/cover";
-import { BLOCK_DEFINITIONS, BLOCK_IDS, findBlock, tierName, Unit, type BlockId, type CoverBlock } from "../types/cover";
+import { BLOCK_DEFINITIONS, BLOCK_IDS, findBlock, tierName, Unit, type BlockId, type CoverBlock, type PolicyItem } from "../types/cover";
 import { focusFirstInvalid, getInputValue, isChecked } from "../utils/dom";
 import { TONE_STYLES } from "./card-styles";
 import AmountError from "./AmountError.vue";
@@ -60,7 +60,22 @@ const hasInvalidAmount = computed(() => [TARGET_KEY, ...block.value.items.map((i
 
 const manual = reactive({ company: "", name: "", raw: "", amount: "" });
 const manualOpen = ref(block.value.items.length === 0);
-const canAdd = computed(() => manual.name.trim() !== "" && (parseAmount(manual.amount) ?? 0) > 0);
+/** 按過「存好了」但還沒填完，把缺的欄位標出來 */
+const manualChecked = ref(false);
+const hasManual = computed(() => Object.values(manual).some((text) => text.trim() !== ""));
+const isNameMissing = computed(() => manual.name.trim() === "");
+const isManualAmountInvalid = computed(() => parseAmount(manual.amount) === null);
+const isManualAmountMissing = computed(() => parseAmount(manual.amount) === 0);
+const canAdd = computed(() => !isNameMissing.value && !isManualAmountInvalid.value && !isManualAmountMissing.value);
+/** 「加入」不能按的原因 */
+const manualHint = computed(() => {
+  if (!hasManual.value || canAdd.value) return "";
+  if (isManualAmountInvalid.value) return `金額${AMOUNT_ERROR}`;
+  const missing = [isNameMissing.value && "險種名稱", isManualAmountMissing.value && "大於 0 的金額"].filter(Boolean).join("和");
+  return `還要填${missing}，才能加入${manualChecked.value ? "；不加這筆的話，請把欄位清空" : ""}`;
+});
+const isManualNameError = computed(() => manualChecked.value && hasManual.value && isNameMissing.value);
+const isManualAmountError = computed(() => isManualAmountInvalid.value || (manualChecked.value && hasManual.value && isManualAmountMissing.value));
 function addManual() {
   if (!canAdd.value) return;
   store.addItem(props.blockId, {
@@ -74,14 +89,35 @@ function addManual() {
     manual: true,
   });
   Object.assign(manual, { company: "", name: "", raw: "", amount: "" });
+  manualChecked.value = false;
+}
+
+/** 剛移到單位不同的卡片時，說明金額怎麼換算 */
+const moveNote = ref("");
+function moveItem(item: PolicyItem, toId: BlockId) {
+  const amount = item.amount;
+  const to = BLOCK_DEFINITIONS[toId];
+  const moved = store.moveItem(props.blockId, item.id, toId);
+  if (!moved) return;
+  moveNote.value =
+    `「${formatItemLabel(moved)}」改放到${to.label}了` +
+    (moved.amount === amount ? "。" : `，金額從 ${formatNumber(amount)} ${def.unit}換算成 ${formatNumber(moved.amount)} ${to.unit}，存檔後請打開那張卡片看一下。`);
 }
 
 function cancel() {
   store.restoreBlocks(snapshot);
   emit("close");
 }
-function save() {
+async function save() {
   if (hasInvalidAmount.value) return focusFirstInvalid();
+  // 填好但沒按「加入」的也一起存；還沒填完就先留在這裡
+  addManual();
+  if (hasManual.value) {
+    manualChecked.value = true;
+    manualOpen.value = true;
+    await nextTick();
+    return focusFirstInvalid();
+  }
   // 只送「有沒有改」；自己的圖鑑不送是哪一張卡
   const changed = store.snapshotBlocks() !== snapshot;
   if (store.isDemo.value) track("demo_edit_save", { card_id: props.blockId, changed });
@@ -259,7 +295,7 @@ function save() {
                 :aria-label="`${formatItemLabel(item)} 放在哪張卡片`"
                 :value="blockId"
                 class="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 text-xs text-ink-muted outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100"
-                @change="store.moveItem(blockId, item.id, getInputValue($event) as BlockId)"
+                @change="moveItem(item, getInputValue($event) as BlockId)"
               >
                 <option v-for="id in BLOCK_IDS" :key="id" :value="id">{{ id === blockId ? `${BLOCK_DEFINITIONS[id].label}（這張）` : `改放：${BLOCK_DEFINITIONS[id].label}` }}</option>
               </select>
@@ -267,11 +303,12 @@ function save() {
           </div>
         </div>
         <p v-else class="mt-2 rounded-[20px] border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-subtle">這張卡片還沒有保單。可以用「加入保單」讓 AI 整理，或在下面自己加一筆。</p>
+        <p v-if="moveNote" role="status" class="mt-2 rounded-2xl bg-cover-50 px-3 py-2.5 text-caption text-module-700">{{ moveNote }}</p>
         <p v-if="block.items.some((i) => i.source_file)" class="mt-2 text-caption text-ink-subtle">我們只記下截圖檔名，不會保存截圖；要對照時請打開你裝置上的原圖。</p>
       </div>
 
       <!-- ManualItemForm -->
-      <details class="group rounded-[20px] border border-dashed border-line-strong" :open="manualOpen">
+      <details class="group rounded-[20px] border border-dashed border-line-strong" :open="manualOpen" @toggle="manualOpen = ($event.target as HTMLDetailsElement).open">
         <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-module-700">
           <svg viewBox="0 0 20 20" class="h-4 w-4 transition group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
           自己加一筆
@@ -279,10 +316,30 @@ function save() {
         <p class="px-4 pb-3 text-caption text-ink-muted">這裡只放商業保險，勞保、健保、車險、火險先不用填。</p>
         <form class="grid grid-cols-1 gap-2 px-4 pb-4 sm:grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_112px_auto]" @submit.prevent="addManual">
           <input v-model="manual.company" type="text" placeholder="保險公司" aria-label="保險公司" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
-          <input v-model="manual.name" type="text" placeholder="險種名稱" aria-label="險種名稱" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
+          <input
+            v-model="manual.name"
+            type="text"
+            placeholder="險種名稱"
+            aria-label="險種名稱"
+            :aria-invalid="isManualNameError"
+            :aria-describedby="manualHint ? 'manual-hint' : undefined"
+            class="w-full min-w-0 rounded-control border px-2.5 py-1.5 text-sm outline-none"
+            :class="isManualNameError ? 'border-gap' : 'border-line-strong focus:border-module-500'"
+          />
           <input v-model="manual.raw" type="text" placeholder="截圖上的文字（選填）" aria-label="截圖上的文字" class="sm:col-span-2 md:col-span-1 w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-sm outline-none focus:border-module-500" />
-          <input v-model="manual.amount" type="text" inputmode="decimal" :placeholder="`金額（${def.unit}）`" :aria-label="`金額（${def.unit}）`" class="w-full min-w-0 rounded-control border border-line-strong px-2.5 py-1.5 text-right text-sm tabular-nums outline-none focus:border-module-500" />
+          <input
+            v-model="manual.amount"
+            type="text"
+            inputmode="decimal"
+            :placeholder="`金額（${def.unit}）`"
+            :aria-label="`金額（${def.unit}）`"
+            :aria-invalid="isManualAmountError"
+            :aria-describedby="manualHint ? 'manual-hint' : undefined"
+            class="w-full min-w-0 rounded-control border px-2.5 py-1.5 text-right text-sm tabular-nums outline-none"
+            :class="isManualAmountError ? 'border-gap text-gap-text' : 'border-line-strong focus:border-module-500'"
+          />
           <PrimaryButton type="submit" flat :disabled="!canAdd" class="whitespace-nowrap px-4 py-1.5">加入</PrimaryButton>
+          <p v-if="manualHint" id="manual-hint" class="col-span-full text-caption" :class="isManualAmountError || isManualNameError ? 'font-semibold text-gap-text' : 'text-ink-muted'">{{ manualHint }}</p>
         </form>
       </details>
 

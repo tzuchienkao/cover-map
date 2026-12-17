@@ -25,6 +25,13 @@ export function levelOf(current: number, target: number): 0 | 1 | 2 | 3 {
   return target > 0 && current / target >= 0.5 ? 2 : 1;
 }
 
+/** 還沒達標時最多 99%，不會四捨五入成 100% */
+function toPercent(current: number, target: number): number {
+  if (target <= 0) return 0;
+  const percent = Math.round((current / target) * 100);
+  return current < target ? Math.min(percent, 99) : percent;
+}
+
 export interface BlockView {
   block: CoverBlock;
   current: number;
@@ -43,7 +50,7 @@ export function viewBlock(block: CoverBlock): BlockView {
     tone: toneOf(current, target),
     level: levelOf(current, target),
     gap: Math.max(0, Math.round((target - current) * 100) / 100),
-    pct: target > 0 ? Math.round((current / target) * 100) : 0,
+    pct: toPercent(current, target),
   };
 }
 

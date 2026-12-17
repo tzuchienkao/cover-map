@@ -8,6 +8,7 @@ import { getTapeColor, getTiltClass, INFO_STYLE, TONE_STYLES } from "./card-styl
 import type { IconName } from "./icons";
 import MfIcon from "./MfIcon.vue";
 import PaperTape from "./PaperTape.vue";
+import RecheckBadge from "./RecheckBadge.vue";
 import StampBadge from "./StampBadge.vue";
 
 /** 燈號，或沒有燈號的說明卡片 */
@@ -57,12 +58,13 @@ const clickable = computed(() => props.interactive && props.tone !== "info");
       :class="bandH"
     >
       <span class="absolute left-3 top-2 text-caption font-semibold tabular-nums text-ink-subtle">{{ label }}</span>
+      <RecheckBadge v-if="recheck" />
       <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-xl font-bold text-line-strong" aria-hidden="true">?</span>
     </div>
     <div class="flex flex-1 flex-col px-3 pb-3 pt-2">
       <h3 class="font-bold text-ink-muted">{{ title }}</h3>
       <p v-if="desc" class="text-caption text-ink-subtle" :class="!descAlways && 'hidden sm:block'">{{ desc }}</p>
-      <p class="mt-auto pt-2 text-caption font-bold text-gap-text">還沒收集 <span v-if="clickable" class="hidden sm:inline-block">· 看看怎麼補 →</span></p>
+      <p class="mt-auto pt-2 text-caption font-bold text-gap-text">還沒收集 <span v-if="clickable" class="hidden sm:inline-block">· {{ recheck ? "看不出金額，點開確認" : "看看怎麼補" }} →</span></p>
     </div>
     <button
       v-if="clickable"
@@ -87,11 +89,7 @@ const clickable = computed(() => props.interactive && props.tone !== "info");
     <PaperTape :color="tape" />
     <div class="relative flex w-full items-center justify-center rounded-t-[20px]" :class="[bandH, style.band]">
       <span class="absolute left-3 top-2 text-caption font-semibold tabular-nums" :class="style.text">{{ label }}</span>
-      <span
-        v-if="recheck"
-        class="absolute right-2 top-2 rounded-full border border-dashed border-src-uncertain bg-surface px-1.5 text-caption text-ink-muted"
-        aria-hidden="true"
-      ><span class="sm:hidden">?</span><span class="hidden sm:inline">再確認</span></span>
+      <RecheckBadge v-if="recheck" />
       <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card" :class="style.text">
         <MfIcon v-if="icon" :name="icon" />
       </span>

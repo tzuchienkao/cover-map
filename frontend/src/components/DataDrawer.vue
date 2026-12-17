@@ -36,6 +36,7 @@ const usedBytes = computed(() => {
 const usedLabel = computed(() => `${(usedBytes.value / BYTES_PER_MB).toFixed(usedBytes.value < 100 * BYTES_PER_KB ? 2 : 1)} / ${STORAGE_QUOTA_MB} MB`);
 
 const saveNote = computed(() => {
+  if (state.saveError) return "剛剛的改動沒有存到，請先下載備份";
   if (mineIsEmpty.value) return "還沒有自己的資料";
   if (!state.savedAt) return "自動存在這台裝置";
   return `自動存好了 · ${formatDateTime(state.savedAt)}`;
@@ -145,7 +146,7 @@ onMounted(async () => {
       <span class="flex h-10 w-10 items-center justify-center rounded-full bg-cover-50 text-module-600"><MfIcon name="book" cls="h-5 w-5" /></span>
       <div class="min-w-0 flex-1">
         <h2 id="drawer-title" class="text-lg font-bold text-ink">我的資料</h2>
-        <p class="text-caption text-ink-subtle">{{ saveNote }}</p>
+        <p class="text-caption" :class="state.saveError ? 'font-semibold text-gap-text' : 'text-ink-subtle'">{{ saveNote }}</p>
       </div>
       <button type="button" aria-label="關閉" class="rounded-full p-2 text-ink-subtle hover:bg-canvas hover:text-ink" @click="emit('close')"><MfIcon name="close" cls="h-5 w-5" /></button>
     </header>

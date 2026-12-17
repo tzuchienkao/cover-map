@@ -31,7 +31,7 @@ const editId = computed(() => {
 
 const subtitle = computed(() => {
   if (isDemo.value) return "範例資料 · 開始收集後會換成你的";
-  if (state.saveError) return "這台裝置的儲存空間滿了，改動可能沒有存到";
+  if (state.saveError) return "改動沒有存到";
   const at = state.savedAt;
   if (!at || isEmpty.value) return "自動存在這台裝置";
   const today = new Date().toDateString() === at.toDateString();
@@ -84,6 +84,11 @@ const remaining = computed(() => summary.value.total - summary.value.collected);
             <StampBadge color="demo" size="large" class="shrink-0 -rotate-6">範例</StampBadge>
             <p class="min-w-0 flex-1 text-sm text-ink-muted"><b class="text-ink">這是範例圖鑑</b>，數字都是假的，隨便點都沒關係，也不會用到 AI 額度。</p>
             <PrimaryButton :to="RoutePath.AddPolicy" class="w-full px-5 py-2 text-center sm:w-auto" @click="trackAdd">開始收集我的 →</PrimaryButton>
+          </div>
+
+          <div v-if="state.saveError" role="alert" class="mb-8 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] border-2 border-gap-line bg-gap-bg px-5 py-3.5">
+            <p class="min-w-0 flex-1 basis-60 text-sm text-gap-text"><b>剛剛的改動沒有存到。</b>可能是這台裝置的儲存空間滿了，或瀏覽器不讓網站存資料。關掉分頁前，請先下載備份。</p>
+            <PrimaryButton class="w-full px-5 py-2 sm:w-auto" @click="data.open()">去下載備份</PrimaryButton>
           </div>
 
           <!-- P-6A 空圖鑑 -->

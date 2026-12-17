@@ -1,6 +1,6 @@
 // Worker 回應 → 圖鑑明細。總覽頁與明細頁重複時自動排除總覽頁那筆。
 
-import { setItemIncluded } from "./policy-item";
+import { isSameCompany, setItemIncluded } from "./policy-item";
 import {
   BLOCK_DEFINITIONS,
   createEmptyDocument,
@@ -47,14 +47,14 @@ export const newId = (prefix = "it") =>
   `${prefix}-${Date.now().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /**
- * 同一區塊有算進去的明細頁項目時，把還沒核對的總覽頁項目標為重複、不算進去。
+ * 同一區塊有同一家公司、算進去的明細頁項目時，把還沒核對的總覽頁項目標為重複、不算進去。
  * `keep` 回傳 true 的項目（使用者自己勾選過的）不動。回傳被排除的項目。
  */
 export function excludeDuplicateSummaries(items: PolicyItem[], keep: (i: PolicyItem) => boolean = () => false): PolicyItem[] {
-  if (!items.some((i) => i.included && i.screenshot_type === ScreenshotType.Detail)) return [];
+  const details = items.filter((i) => i.included && i.screenshot_type === ScreenshotType.Detail);
   const out: PolicyItem[] = [];
   for (const i of items) {
-    if (i.screenshot_type === ScreenshotType.Summary && i.included && !i.verified && !keep(i)) {
+    if (i.screenshot_type === ScreenshotType.Summary && i.included && !i.verified && !keep(i) && details.some((d) => isSameCompany(d, i))) {
       i.included = false;
       i.excluded_reason = ExcludedReason.DuplicateSummary;
       out.push(i);

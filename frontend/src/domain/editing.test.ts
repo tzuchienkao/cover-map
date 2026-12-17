@@ -4,7 +4,7 @@ import { createEmptyBlock, type PolicyItem } from "../types/cover";
 import { formatDate, formatDateTime, formatMonthDay } from "../utils/date";
 import { parseAmount } from "./amount";
 import { createCardViewModel, formatCardNumber } from "./card-view-model";
-import { formatItemLabel, setItemIncluded } from "./policy-item";
+import { convertUnit, formatItemLabel, isSameCompany, setItemIncluded } from "./policy-item";
 import { formatRuleHit, itemRule } from "./rules";
 
 const item = (p: Partial<PolicyItem> = {}): PolicyItem => ({
@@ -64,6 +64,31 @@ describe("金額草稿", () => {
 });
 
 describe("保單明細", () => {
+  it("換到單位不同的卡片時換算金額", () => {
+    expect(convertUnit(2000, "元/日", "萬元")).toBe(0.2);
+    expect(convertUnit(1.5, "萬元", "元/月")).toBe(15000);
+    expect(convertUnit(2000, "元/日", "元/月")).toBe(2000);
+  });
+  it.each([
+    ["甲人壽", "甲人壽保險股份有限公司", true],
+    ["乙產險", "乙產物保險", true],
+    ["臺甲人壽", "台甲人壽", true],
+    ["甲人壽", "甲產險", false],
+    ["甲人壽", "乙人壽", false],
+    ["", "乙人壽", true],
+    ["保險存摺", "乙人壽", true],
+  ])("是不是同一家公司：%s／%s → %s", (a, b, same) => {
+    expect(isSameCompany({ company: a }, { company: b })).toBe(same);
+    expect(isSameCompany({ company: b }, { company: a })).toBe(same);
+  });
+  it("看不出金額時，還沒收集的卡片也標再確認", () => {
+    const block = createEmptyBlock("long_term_care");
+    expect(createCardViewModel(block).recheck).toBe(false);
+    block.items.push(item({ raw_text: "一次金 50 萬元" }));
+    expect(createCardViewModel(block)).toMatchObject({ tone: "gap", recheck: true });
+    block.items = [item({ raw_text: "終身保障" })];
+    expect(createCardViewModel(block).recheck).toBe(true);
+  });
   it("把自動排除的勾回來，就算核對過；一般勾選不會", () => {
     const excluded = item({ included: false, excluded_reason: "duplicate_summary" });
     setItemIncluded(excluded, true);

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // ⑤ 收進圖鑑：看收進去前後的差別，選擇要加進現有的還是整本換掉
 import type { ImportPreview } from "../../composables/import-preview";
+import { ImportMode } from "../../domain/merge";
 import { TONE_WORD } from "../../domain/status";
 import { getTiltClass } from "../card-styles";
 import CoverCard from "../CoverCard.vue";
@@ -9,7 +10,7 @@ import StampBadge from "../StampBadge.vue";
 import StarHeading from "../StarHeading.vue";
 import { IMPORT_MODE_OPTIONS } from "./messages";
 
-defineProps<{ preview: ImportPreview; isDemo: boolean }>();
+defineProps<{ preview: ImportPreview; isDemo: boolean; skippedCount: number }>();
 </script>
 
 <template>
@@ -55,6 +56,9 @@ defineProps<{ preview: ImportPreview; isDemo: boolean }>();
           <span><b class="block text-sm text-ink">{{ option.title }}</b><span class="text-caption text-ink-muted">{{ option.description }}</span></span>
         </label>
       </fieldset>
+      <p v-if="skippedCount && preview.mode === ImportMode.Replace" role="alert" class="mt-4 max-w-3xl rounded-2xl bg-low-bg px-4 py-3 text-sm text-low-text">
+        有 {{ skippedCount }} 張之前整理過的截圖，這次沒有重新讀。整本換掉後，<b>那幾張的保單也會一起清掉</b>。想留著的話，請回到「放截圖」按「再整理一次」，或改選「加進現有的圖鑑」。
+      </p>
     </template>
     <p v-else-if="isDemo" class="mt-6 text-caption text-ink-subtle">收進去後會離開範例，回到你自己的圖鑑；範例資料不會被收進去。</p>
     <p class="mt-6 text-caption text-ink-subtle">資料只存在這台裝置的瀏覽器。截圖不會存起來，只記下檔名，用來避免重複整理。</p>

@@ -13,6 +13,7 @@ vi.mock("../utils/image", () => ({
     return `data:${file.name}`;
   },
   hashFileSha256: async (file: File) => `hash-${file.name}`,
+  isLoadableImage: async (url: string) => !url.includes("unsupported"),
 }));
 
 type Reply = Response | Promise<Response> | Error;
@@ -142,6 +143,24 @@ describe("② 放截圖", () => {
     await flow.queue.addFiles([new File(["x"], "note.txt", { type: "text/plain" }), new File(["x"], "b.HEIC")]);
     expect(flow.queue.screenshots.map((job) => job.name)).toEqual(["a.png", "b.HEIC"]);
   });
+  it("沒放進來的會說明原因；再放一次就重新計算", async () => {
+    const flow = await startWithScreenshots("a.png");
+    await flow.queue.addFiles([image("a.png"), image("unsupported.heic"), new File(["x"], "保單.pdf", { type: "application/pdf" })]);
+    expect(flow.queue.skipped).toEqual({ notImage: 1, duplicate: 1, unsupported: 1 });
+    expect(flow.queue.screenshots).toHaveLength(1);
+    expect(revoked).toEqual(["blob:unsupported.heic"]);
+    await flow.queue.addFiles([image("b.png")]);
+    expect(flow.queue.skipped).toEqual({ notImage: 0, duplicate: 0, unsupported: 0 });
+  });
+  it("之前整理過的會跳過，可以選擇再整理一次", async () => {
+    const store = await getStore();
+    store.state.mine.parsed_files.push({ name: "a.png", hash: "hash-a.png" });
+    const flow = await startWithScreenshots("a.png");
+    expect(flow.canGoNext).toBe(false);
+    flow.queue.parseAgain(flow.queue.screenshots[0]);
+    expect(flow.queue.parsedBeforeCount).toBe(0);
+    expect(flow.canGoNext).toBe(true);
+  });
   it("最多 10 張，多的不放並提示；拿掉一張就清掉提示與縮圖", async () => {
     const flow = await startWithScreenshots();
     await flow.queue.addFiles(images(12));
@@ -189,6 +208,18 @@ describe("③ AI 整理中", () => {
     await flow.queue.run();
     expect(sent).toEqual(["a.png", "b.png", "b.png", "c.png"]);
     expect(flow.queue).toMatchObject({ pauseReason: null, isFinished: true });
+  });
+  it("暫停後不等了：跳過剩下的，用整理好的繼續", async () => {
+    respond = (name) => (name.includes("b.png") ? reply({ code: "AI_CALL_FAILED" }, 502) : reply(policy(1000)));
+    const flow = await startWithScreenshots("a.png", "b.png");
+    flow.goNext();
+    await waitUntilStopped(flow);
+    expect(flow.canGoNext).toBe(false);
+    flow.queue.stop();
+    expect(getStatuses(flow)).toEqual([JobStatus.Done, JobStatus.Skipped]);
+    expect(flow.queue.pauseReason).toBeNull();
+    flow.goNext();
+    expect(flow.step).toBe(ImportStep.Review);
   });
   it("離線時不送出", async () => {
     isOnline = false;
@@ -331,6 +362,10 @@ describe("④ 看看結果 ⑤ 收進圖鑑", () => {
     drafts.update(items[0].item.id, "1200", 1000);
     flow.goNext();
     expect(flow.step).toBe(ImportStep.Confirm);
+  });
+  it("兩張截圖拍到同一筆：核對時就提醒可能算了兩次", async () => {
+    const flow = await startReview("a.png", "b.png");
+    expect(flow.preview.cardChanges[0].items.map((row) => row.ruleHit?.rule)).toEqual([undefined, "R4"]);
   });
   it("修改會一起收進去；收進去之前不動存檔", async () => {
     const store = await getStore();

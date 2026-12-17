@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StorageKey } from "../constants/storage";
+import { createCardViewModel } from "../domain/card-view-model";
 import { createSampleDocument } from "../domain/sample";
 import type { useCoverStore } from "./cover";
 
@@ -34,6 +35,18 @@ describe("編輯圖鑑", () => {
     store.moveItem("life", id, "cancer");
     expect(store.block("life").items.map((i) => i.id)).not.toContain(id);
     expect(store.block("cancer").items).toMatchObject([{ id, verified: true }]);
+  });
+  it("移到單位不同的卡片：換算金額；對不上原文就要再確認", () => {
+    store.confirmBlock("medical_expense");
+    const add = (id: string, raw_text: string) =>
+      store.addItem("hospital_daily", { id, company: "", name: id, raw_text, amount: 2000, included: true, verified: true });
+    add("有單位", "每日 2,000 元");
+    expect(store.moveItem("hospital_daily", "有單位", "medical_expense")).toMatchObject({ amount: 0.2, verified: false });
+    expect(store.block("medical_expense").verified).toBe(true);
+    add("沒單位", "2000");
+    store.moveItem("hospital_daily", "沒單位", "medical_expense");
+    expect(store.block("medical_expense").verified).toBe(false);
+    expect(createCardViewModel(store.block("medical_expense")).recheck).toBe(true);
   });
   it("移到同一張卡片不會有變化", () => {
     const before = store.snapshotBlocks();

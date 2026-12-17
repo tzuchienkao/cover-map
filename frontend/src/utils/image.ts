@@ -37,6 +37,15 @@ export async function compressImageToDataUrl(
   });
 }
 
+/** 這個瀏覽器打不打得開這張圖；例如 Chrome 不支援 HEIC */
+export const isLoadableImage = (url: string): Promise<boolean> =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    img.src = url;
+  });
+
 /** 用原始檔案內容算雜湊，用來判斷這張截圖之前是否整理過 */
 export async function hashFileSha256(file: Blob): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());

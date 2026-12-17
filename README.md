@@ -56,6 +56,14 @@
 - **Storage**：瀏覽器 `localStorage` + JSON 匯出／匯入（敏感保單資料不進伺服器資料庫）
 - **Dev Environment**：Docker（`docker compose up`：前端 :5173、Worker :8787）+ Wrangler CLI
 
+**啟動**
+- 只看前端（範例、手動輸入，不需要帳號）：`docker compose up frontend`，打開 http://localhost:5173
+- 前後端一起（AI 整理截圖，需要 Cloudflare 帳號）：
+  1. `cp .env.example .env`，填入 `CLOUDFLARE_API_TOKEN` 與 `CLOUDFLARE_ACCOUNT_ID`
+  2. 新增 `worker/.dev.vars`，寫入 `ADMIN_PASSCODE=自己設定的密碼`
+  3. `docker compose up`
+- 兩個檔案都已列入 `.gitignore`，不要提交
+
 **設定**
 - 前端：`VITE_WORKER_URL` 指定 Worker 網址（未設定時用 `http://localhost:8787`）
 - 前端使用統計：`VITE_GA_ID`（GA4 評估 ID，`G-` 開頭；未設定時不載入 GA4，也不顯示相關介面）、`VITE_GA_DEBUG=1`（事件顯示在 GA4 DebugView）。只在正式環境設定，避免混入測試流量

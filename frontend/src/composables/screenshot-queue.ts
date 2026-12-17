@@ -5,7 +5,7 @@ import { MAX_SCREENSHOT_COUNT } from "../constants/limits";
 import { JobStatus, type ScreenshotJob } from "../domain/import-flow";
 import { newId } from "../domain/merge";
 import { useCoverStore } from "../stores/cover";
-import { compressImageToDataUrl, hashFileSha256 } from "../utils/image";
+import { compressImageToDataUrl, hashFileSha256, isLoadableImage } from "../utils/image";
 
 export type ScreenshotQueue = ReturnType<typeof useScreenshotQueue>;
 
@@ -26,23 +26,38 @@ export function useScreenshotQueue({ onPasscodeMissing, onPasscodeRejected }: Qu
   const isPrivacyConfirmed = ref(false);
   const screenshots = reactive<ScreenshotJob[]>([]);
   const hasOverflow = ref(false);
+  /** 上一次放檔案時沒放進來的張數，依原因分開 */
+  const skipped = reactive({ notImage: 0, duplicate: 0, unsupported: 0 });
+  const clearSkipped = () => Object.assign(skipped, { notImage: 0, duplicate: 0, unsupported: 0 });
   const isFull = computed(() => screenshots.length >= MAX_SCREENSHOT_COUNT);
   const parsedBeforeCount = computed(() => screenshots.filter((job) => job.parsedBefore).length);
 
   async function addFiles(list: Iterable<File> | null | undefined) {
     if (!list || !isPrivacyConfirmed.value) return;
-    const files = [...list].filter(isImageFile);
+    clearSkipped();
+    const picked = [...list];
+    const files = picked.filter(isImageFile);
+    skipped.notImage = picked.length - files.length;
     const room = MAX_SCREENSHOT_COUNT - screenshots.length;
     hasOverflow.value = files.length > room;
     const knownHashes = store.knownHashes();
     for (const file of files.slice(0, Math.max(0, room))) {
       const hash = await hashFileSha256(file);
-      if (screenshots.some((job) => job.hash === hash)) continue;
+      if (screenshots.some((job) => job.hash === hash)) {
+        skipped.duplicate++;
+        continue;
+      }
+      const url = URL.createObjectURL(file);
+      if (!(await isLoadableImage(url))) {
+        URL.revokeObjectURL(url);
+        skipped.unsupported++;
+        continue;
+      }
       screenshots.push({
         id: newId("job"),
         name: file.name,
         file,
-        url: URL.createObjectURL(file),
+        url,
         hash,
         parsedBefore: knownHashes.has(hash),
         status: JobStatus.Waiting,
@@ -53,7 +68,13 @@ export function useScreenshotQueue({ onPasscodeMissing, onPasscodeRejected }: Qu
     URL.revokeObjectURL(job.url);
     screenshots.splice(screenshots.indexOf(job), 1);
     hasOverflow.value = false;
+    clearSkipped();
   }
+  /** 之前整理過的也要重新讀一次 */
+  function parseAgain(job: ScreenshotJob) {
+    job.parsedBefore = false;
+  }
+
   // ---------- AI 整理 ----------
   /** 要整理的截圖；之前整理過的不再送出 */
   const jobs = computed(() => screenshots.filter((job) => !job.parsedBefore));
@@ -148,7 +169,9 @@ export function useScreenshotQueue({ onPasscodeMissing, onPasscodeRejected }: Qu
   /** 剩下的先不要：正在整理的那張會跑完 */
   function stop() {
     isStopRequested.value = true;
-    if (!isRunning.value) skipWaiting();
+    if (isRunning.value) return;
+    skipWaiting();
+    pauseReason.value = null; // 剩下的不整理了，直接看整理好的
   }
   /** 回到放截圖：沒讀好的下次重新整理；正在整理的那張會跑完，不必重送 */
   function reset() {
@@ -164,6 +187,7 @@ export function useScreenshotQueue({ onPasscodeMissing, onPasscodeRejected }: Qu
     isPrivacyConfirmed,
     screenshots,
     hasOverflow,
+    skipped,
     isFull,
     parsedBeforeCount,
     setPrivacyConfirmed(value: boolean) {
@@ -171,6 +195,7 @@ export function useScreenshotQueue({ onPasscodeMissing, onPasscodeRejected }: Qu
     },
     addFiles,
     removeScreenshot,
+    parseAgain,
 
     jobs,
     doneJobs,

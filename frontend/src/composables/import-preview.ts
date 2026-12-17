@@ -2,7 +2,7 @@
 import { computed, reactive, ref, type Ref } from "vue";
 import { createCardViewModel } from "../domain/card-view-model";
 import { ImportMode, type ItemEdit, type ParsedFileResult } from "../domain/merge";
-import { itemRule } from "../domain/rules";
+import { blockRules } from "../domain/rules";
 import { summarize, Tone, viewBlock } from "../domain/status";
 import { useCoverStore } from "../stores/cover";
 import { BLOCK_DEFINITIONS, createEmptyDocument, findBlock, type BlockId, type CoverMapDocument, type PolicyItem } from "../types/cover";
@@ -45,6 +45,7 @@ export function useImportPreview(results: Ref<ParsedFileResult[]>, isConfirming:
     plan.value.touched.map((id) => {
       const definition = BLOCK_DEFINITIONS[id];
       const after = viewBlock(findBlock(plan.value.doc.blocks, id));
+      const hits = new Map(blockRules(after.block).map((hit) => [hit.itemId, hit]));
       return {
         id,
         definition,
@@ -52,7 +53,7 @@ export function useImportPreview(results: Ref<ParsedFileResult[]>, isConfirming:
         after,
         items: after.block.items
           .filter((item) => listedItemIds.value.has(item.id))
-          .map((item) => ({ item, ruleHit: itemRule(item, definition.unit), isExisting: !newItemIds.value.has(item.id) })),
+          .map((item) => ({ item, ruleHit: hits.get(item.id) ?? null, isExisting: !newItemIds.value.has(item.id) })),
       };
     }),
   );

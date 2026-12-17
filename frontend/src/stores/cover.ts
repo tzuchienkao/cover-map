@@ -5,7 +5,8 @@ import { computed, reactive, toRaw, watch } from "vue";
 import { AUTO_SAVE_DELAY_MS } from "../constants/limits";
 import { StorageKey } from "../constants/storage";
 import { applyImport, type ImportMode, type ItemEdit, type ParsedFileResult } from "../domain/merge";
-import { setItemIncluded } from "../domain/policy-item";
+import { convertUnit, setItemIncluded } from "../domain/policy-item";
+import { itemRule } from "../domain/rules";
 import { createSampleDocument } from "../domain/sample";
 import { ImportError, parseDocument } from "../domain/schema";
 import { summarize } from "../domain/status";
@@ -78,6 +79,7 @@ function replaceWithoutSaving(doc: CoverMapDocument | null) {
   skipNextSave = true;
   state.mine = doc ?? createEmptyDocument(DocumentMode.Mine);
   state.hasSaved = doc !== null;
+  state.saveError = false;
   state.savedAt = doc && new Date(doc.updated_at);
 }
 
@@ -183,12 +185,16 @@ export function useCoverStore() {
       const target = block(blockId);
       target.items = target.items.filter((i) => i.id !== itemId);
     },
-    /** 移到別張卡片；使用者自己選的位置，視為核對過 */
-    moveItem(fromId: BlockId, itemId: string, toId: BlockId) {
+    /** 移到別張卡片。單位相同就視為核對過；單位不同會換算金額，並重新檢查要不要再確認。回傳移過去的那筆 */
+    moveItem(fromId: BlockId, itemId: string, toId: BlockId): PolicyItem | undefined {
       const moving = item(fromId, itemId);
       if (!moving || fromId === toId) return;
+      const [from, to] = [BLOCK_DEFINITIONS[fromId].unit, BLOCK_DEFINITIONS[toId].unit];
+      const moved: PolicyItem = { ...moving, amount: convertUnit(moving.amount, from, to), verified: from === to };
+      if (itemRule(moved, to)) block(toId).verified = false; // 整張確認過的卡片也要重新提示
       this.removeItem(fromId, itemId);
-      this.addItem(toId, { ...moving, verified: true });
+      this.addItem(toId, moved);
+      return moved;
     },
     /** 「我看過了，沒問題」 */
     confirmBlock(id: BlockId) {

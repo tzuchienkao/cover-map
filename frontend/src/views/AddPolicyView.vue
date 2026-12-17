@@ -47,7 +47,7 @@ const nextLabel = computed(() => {
     case ImportStep.Screenshots:
       return queue.jobs.length ? `開始整理 ${queue.jobs.length} 張` : "開始整理";
     case ImportStep.Parsing:
-      return queue.isFinished ? "看看結果" : "整理中…";
+      return queue.isFinished ? "看看結果" : queue.pauseReason ? "暫停中" : "整理中…";
     case ImportStep.Review:
       return "下一步";
     default:
@@ -82,7 +82,7 @@ const footerNote = computed(() => {
             <ScreenshotStep v-else-if="flow.step === ImportStep.Screenshots" :queue="queue" />
             <ParsingStep v-else-if="flow.step === ImportStep.Parsing" :queue="queue" />
             <ReviewStep v-else-if="flow.step === ImportStep.Review" :preview="preview" :jobs="queue.doneJobs" @view-screenshot="viewingScreenshot = $event" />
-            <ConfirmStep v-else :preview="preview" :is-demo="store.isDemo.value" />
+            <ConfirmStep v-else :preview="preview" :is-demo="store.isDemo.value" :skipped-count="queue.parsedBeforeCount" />
           </Transition>
         </div>
       </section>

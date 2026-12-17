@@ -21,7 +21,7 @@ function createPyramidCard(id: BlockId) {
     glow: props.highlight.includes(id),
     ariaLabel:
       card.tone === Tone.Gap
-        ? `${card.title}，還沒收集`
+        ? `${card.title}，還沒收集${card.recheck ? "，有保單要再確認" : ""}`
         : `${card.title}，${card.value}，${TONE_WORD[card.tone]}${card.recheck ? "，要再確認" : ""}`,
   };
 }

@@ -47,6 +47,10 @@ describe("status", () => {
     expect(v.gap).toBe(2000);
     expect(v.pct).toBe(33);
   });
+  it("還沒達標時不會顯示 100%", () => {
+    expect(viewBlock(block("life", [item({ amount: 498 })], { target: 500 })).pct).toBe(99);
+    expect(viewBlock(block("life", [item({ amount: 500 })], { target: 500 })).pct).toBe(100);
+  });
   it("短格式", () => {
     expect(formatShort(30, "萬元")).toBe("30 萬");
     expect(formatShort(12000, "元/月")).toBe("1.2 萬/月");
@@ -81,6 +85,20 @@ describe("rules", () => {
   it("R3 需依條款換算", () => {
     expect(blockRules(block("medical_expense", [item({ raw_text: "3 單位", amount: 35 })]))[0].rule).toBe("R3");
     expect(blockRules(block("long_term_care", [item({ raw_text: "年給付 41,600 元", amount: 3467 })]))[0].rule).toBe("R3");
+  });
+  it("R3 年給付已經除以 12 時，不會要使用者再換算", () => {
+    const detail = (amount: number) => blockRules(block("long_term_care", [item({ raw_text: "年給付 41,600 元", amount })]))[0].detail;
+    expect(detail(3467)).toContain("已經除以 12");
+    expect(detail(41600)).toContain("要照條款換算");
+  });
+  it("R4 公司、險種、金額都一樣的兩筆，只提醒後面那筆", () => {
+    const same = (id: string, p: Partial<PolicyItem> = {}) => item({ id, name: "終身壽險", raw_text: "100 萬元", amount: 100, screenshot_type: "detail", ...p });
+    const flagged = (...items: PolicyItem[]) => blockRules(block("life", items)).map((h) => h.itemId);
+    expect(flagged(same("a"), same("b"))).toEqual(["b"]);
+    expect(flagged(same("a"), same("b", { verified: true }))).toEqual(["a"]);
+    expect(flagged(same("a"), same("b", { included: false }))).toEqual([]);
+    expect(flagged(same("a"), same("b", { name: "定期壽險" }))).toEqual([]);
+    expect(flagged(same("a"), same("b", { amount: 200, raw_text: "200 萬元" }))).toEqual([]);
   });
   it("R4 總覽頁與明細頁同時算進去", () => {
     const hits = blockRules(block("life", [
@@ -117,6 +135,13 @@ describe("merge", () => {
     const plan = applyImport(base, [result("a.png", "detail", 100)], "replace");
     expect(plan.doc.blocks[0]).toMatchObject({ target: 99, items: [] });
     expect(base.blocks[0].items).toHaveLength(1);
+  });
+  it("不同公司的總覽頁與明細頁不算重複，也不用再確認", () => {
+    const other = result("a.png", "summary", 300);
+    other.response.blocks[0].items[0].company = "另一家人壽";
+    const plan = applyImport(createEmptyDocument(), [other, result("b.png", "detail", 100)], "merge");
+    expect(plan).toMatchObject({ added: 2, duplicates: 0 });
+    expect(blockRules(plan.doc.blocks.find((b) => b.id === "life")!).filter((h) => h.rule === "R4")).toEqual([]);
   });
   it("取消勾選明細頁後，總覽頁那筆自動算回來", () => {
     const first = applyImport(createEmptyDocument(), [result("a.png", "summary", 600), result("b.png", "detail", 600)], "merge");

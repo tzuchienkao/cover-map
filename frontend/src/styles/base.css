@@ -89,3 +89,8 @@
   transition-duration: var(--duration-slow);
   transition-timing-function: var(--ease-standard);
 }
+
+/* iOS 點到小於 16px 的輸入框會自動放大畫面，而且不會縮回來；觸控裝置一律用 16px */
+@media (pointer: coarse) {
+  :is(input, select, textarea):is(.text-xs, .text-sm) { font-size: 1rem; }
+}

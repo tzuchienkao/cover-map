@@ -297,7 +297,7 @@ async function save() {
                 class="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 text-xs text-ink-muted outline-none focus:border-module-500 focus:ring-2 focus:ring-module-100"
                 @change="moveItem(item, getInputValue($event) as BlockId)"
               >
-                <option v-for="id in BLOCK_IDS" :key="id" :value="id">{{ id === blockId ? `${BLOCK_DEFINITIONS[id].label}（這張）` : `改放：${BLOCK_DEFINITIONS[id].label}` }}</option>
+                <option v-for="id in BLOCK_IDS" :key="id" :value="id">{{ id === blockId ? BLOCK_DEFINITIONS[id].label : `改放：${BLOCK_DEFINITIONS[id].label}` }}</option>
               </select>
             </div>
           </div>
